@@ -17,9 +17,11 @@
   {{ end }}
   {{ if .image }}{{ partial "river-dynamics.html" . }}{{ else }}{{ partial "controller-math.html" . }}{{ end }}
   {{ with .river_examples }}
-    {{ range where hugo.Data.story.spotlights "id" "in" . }}
-      {{ partial "river-figure.html" . }}
-    {{ end }}
+    <div class="river-examples">
+      {{ range where hugo.Data.story.spotlights "id" "in" . }}
+        {{ partial "river-figure.html" . }}
+      {{ end }}
+    </div>
   {{ end }}
   {{ partial "next-section.html" .next }}
 </section>

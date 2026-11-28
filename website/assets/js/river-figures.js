@@ -54,39 +54,6 @@ function lakeOntarioRise(names, rows) {
   };
 }
 
-/** Stack the three terms of the flow balance for each policy on the same scale. */
-function confluenceFlow(names, rows) {
-  const colors = [theme("flow-lake"), theme("flow-ottawa"), theme("flow-other")];
-  return {
-    type: "bar",
-    data: {
-      labels: names.map(name => {
-        const [first, ...rest] = name.split(" ");
-        return [first, rest.join(" ")];
-      }),
-      datasets: rows.map((row, i) => ({
-        label: row.period, data: row.values, backgroundColor: colors[i], maxBarThickness: 70
-      }))
-    },
-    options: {
-      scales: {
-        x: { stacked: true, grid: { display: false } },
-        y: { stacked: true, beginAtZero: true, ticks: { maxTicksLimit: 4 } }
-      },
-      plugins: {
-        legend: { display: true, position: "bottom", onClick: null, labels: { boxWidth: 11 } },
-        datalabels: {
-          align: "center", anchor: "center", offset: 0, font: { size: 11, weight: 600 },
-          backgroundColor: ctx => colors[ctx.datasetIndex],
-          color: ctx => theme(ctx.datasetIndex === 2 ? "ink" : "paper"),
-          formatter: value => Math.round(value).toLocaleString("en-CA")
-        },
-        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${Math.round(ctx.raw).toLocaleString("en-CA")} m³/s` } }
-      }
-    }
-  };
-}
-
 /** Trace end-of-period storage and label each policy at its last point. */
 function ottawaStorage(names, rows) {
   return {
@@ -135,7 +102,7 @@ function chartConfig(figure) {
     period: row.cells[0].textContent,
     values: Array.from(row.querySelectorAll("td"), cell => Number(cell.dataset.value))
   }));
-  const chartTypes = { "lake-ontario": lakeOntarioRise, "ottawa-river": ottawaStorage, confluence: confluenceFlow };
+  const chartTypes = { "lake-ontario": lakeOntarioRise, "ottawa-river": ottawaStorage };
   const config = chartTypes[figure.dataset.river](names, rows);
   config.options.plugins.title = { text: table.caption.textContent };
   return config;

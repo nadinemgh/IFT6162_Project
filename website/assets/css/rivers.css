@@ -134,10 +134,79 @@ mi[mathvariant="bold"] {
   padding: clamp(1rem, 2.25vw, 2rem);
 }
 
-.spotlight > .river-graph {
+.river-examples {
+  display: grid;
   grid-column: 1 / -1;
-  width: min(100%, 48rem);
-  margin: clamp(1.5rem, 3vw, 2.5rem) auto 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: clamp(1rem, 2vw, 2rem);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.confluence-diagram {
+  align-self: center;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  border-block: 1px solid var(--hairline);
+  background: var(--panel);
+  text-align: center;
+  color: var(--muted);
+  font-size: .94rem;
+}
+
+.confluence-sources, .confluence-arrows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.confluence-diagram strong {
+  display: block;
+  margin-bottom: .25rem;
+  color: var(--ink);
+  font: 500 clamp(1.2rem, 2vw, 1.65rem)/1.2 var(--serif);
+}
+
+.confluence-arrows {
+  align-items: center;
+  width: 52%;
+  aspect-ratio: 4 / 1;
+  margin: .5rem auto;
+}
+
+.confluence-arrows span {
+  position: relative;
+  height: 2px;
+  color: var(--flow-lake);
+  background: currentcolor;
+  transform: rotate(29deg);
+}
+
+.confluence-arrows span::after {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  width: .55rem;
+  height: .55rem;
+  border-block-start: 2px solid;
+  border-inline-end: 2px solid;
+  content: "";
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.confluence-arrows span + span {
+  color: var(--flow-ottawa);
+  transform: scaleX(-1) rotate(29deg);
+}
+
+.confluence-lake {
+  width: fit-content;
+  margin-inline: auto;
+  padding: .5rem 1.4rem;
+  border-radius: .3rem;
+  background: var(--ice);
+}
+
+.confluence-diagram figcaption {
+  margin-top: .9rem;
+  font-size: .9rem;
 }
 
 .figure-period {
@@ -149,10 +218,6 @@ mi[mathvariant="bold"] {
   position: relative;
   height: clamp(11rem, 17vw, 14rem);
   margin-block: 1.15rem;
-}
-
-.confluence-plot {
-  height: 17rem;
 }
 
 .figure-note {
