@@ -10,11 +10,7 @@ lake_balance:
     - ['29{,}700', 'Effective lake area divided by nominal step duration (m²/s). Converting the native flows from tens of m³/s to m³/s changes the divisor from 2,970 to 29,700. The replay rounds each level change to six decimals.']
 
 lake_rating:
-  latex: |-
-    \begin{aligned}
-    Q_t ={}& 555.823\left(\frac{h_t+h_{t+1}}{2}-69.509\right)^{3/2} \\
-           & {}+10u_t
-    \end{aligned}
+  latex: 'Q_t = 555.823\left(\frac{h_t+h_{t+1}}{2}-69.509\right)^{3/2} + 10u_t'
   symbols:
     - ['Q_t', 'Total modeled Lake Ontario outflow (m³/s).']
     - ['h_t,\ h_{t+1}', 'Start and end levels in quarter-month t. Their average is the midpoint level (m, IGLD 1985).']
@@ -49,12 +45,12 @@ pointe_claire_stage:
 
 lake_cost:
   title: Cost function
-  latex: |-
-    \begin{aligned}
-    c_k^{L} ={}& [h_{k+1}-75.50]_+^2 + [h_k^D-F(h_k)]_+^2\\
-               &+0.25[74.00-h_{k+1}]_+^2\\
-               &+0.01\big((Q_k-Q_{k-1})/1000\big)^2 .
-    \end{aligned}
+  latex: >-
+    c_k^{L} =
+    \underbrace{[h_{k+1}-75.50]_+^2}_{\text{High water on Lake Ontario}}
+    + \underbrace{[h_k^D-F(h_k)]_+^2}_{\text{Pointe-Claire above target}}
+    + \underbrace{0.25[74.00-h_{k+1}]_+^2}_{\text{Low water on Lake Ontario}}
+    + \underbrace{0.01\big((Q_k-Q_{k-1})/1000\big)^2}_{\text{Change in dam release}} .
   symbols:
     - ['k,\ c_k^L', 'Step in the plan and Lake Ontario’s cost for that step (objective units).']
     - ['[z]_+', 'Positive part, max(0, z). Only the amount beyond a threshold incurs a penalty.']

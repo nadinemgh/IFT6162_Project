@@ -40,6 +40,7 @@ spotlights:
     content: "Give Lake Ontario one forecast of Ottawa water arriving at Lake St. Louis. It scores every release schedule against that forecast, then checks whether Ottawa can operate within the downstream capacity left by the proposed schedule."
     style: "method"
     strategy: "ordinary"
+    river_examples: [lake-ontario, ottawa-river]
     next: { id: "anticipating-mpc", label: "Stackelberg MPC" }
   - id: anticipating-mpc
     title: "Stackelberg MPC"

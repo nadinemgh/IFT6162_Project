@@ -334,11 +334,6 @@ h1 {
   outline: none;
 }
 
-.spotlight:focus-visible > .content h2, .replay:focus-visible .replay-heading h2 {
-  border-inline-start: 3px solid var(--focus);
-  padding-inline-start: .3em;
-}
-
 .method-diagram {
   background: var(--ice);
   padding: clamp(1rem, 3vw, 2.4rem);

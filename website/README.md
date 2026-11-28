@@ -26,7 +26,7 @@ If your browser requests reduced motion, select **Animate section transitions** 
 | Arrow scrolling and section fades | [story-motion.js](assets/js/story-motion.js) and [site.css](assets/css/site.css) |
 | Flood context, Plan 2014, simulator links and study constraints | [overview.html](layouts/_partials/overview.html) |
 | River and MPC equations and their symbol lists | [data/equations.yaml](data/equations.yaml) |
-| Each river’s model and operator optimization, alongside its figures | [river-dynamics.html](layouts/_partials/river-dynamics.html) |
+| Each river’s model, operator optimization and replay | [river-dynamics.html](layouts/_partials/river-dynamics.html) |
 | Fixed Ottawa forecast and plan-dependent best response in the two scoring rules | [controller-math.html](layouts/_partials/controller-math.html) |
 | May 2017 figure data and captions | [river-figure.html](layouts/_partials/river-figure.html) and [confluence-figure.html](layouts/_partials/confluence-figure.html) |
 | River chart styles, tooltips and PNG export | [river-figures.js](assets/js/river-figures.js) |
@@ -38,7 +38,7 @@ If your browser requests reduced motion, select **Animate section transitions** 
 
 Hugo typesets the LaTeX at build time using its built-in KaTeX renderer. Edit an equation as you would in Overleaf, without the surrounding display delimiters. Each topic takes its heading, equation and symbol list from one entry in `equations.yaml`. The river sections define the operators’ problems. The two MPC sections show how each method uses Ottawa arrivals to score a Lake Ontario plan. The two adapted Story templates are under [themes/hugo-story](themes/hugo-story/LICENSE.md). Credits appear below the map and each photograph.
 
-Both rivers and Model outcomes share the selected year and MPC. The river plots follow one quarter-month cursor. Play advances every 300 ms. The three May 2017 figures are fixed worked examples.
+Both rivers and Model outcomes share the selected year and MPC. The river plots follow one quarter-month cursor. Play advances every 300 ms. The confluence figure illustrates the flow balance. After the forecast-based MPC equations, two May 2017 figures compare the Lake Ontario rise and Ottawa storage under filtered Plan 2014 and forecast-based MPC.
 
 ## Check and build
 

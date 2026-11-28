@@ -45,15 +45,19 @@
   margin-block: .4rem;
 }
 
+.controller-math {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
 .math-topic + .math-topic {
   margin-top: 1.5rem;
 }
 
 .math-topic .display-equation {
+  display: flex;
   margin: .5rem 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 
 .math-source {
@@ -130,7 +134,7 @@ mi[mathvariant="bold"] {
   padding: clamp(1rem, 2.25vw, 2rem);
 }
 
-.controller-math, .spotlight > .river-graph {
+.spotlight > .river-graph {
   grid-column: 1 / -1;
   width: min(100%, 48rem);
   margin: clamp(1.5rem, 3vw, 2.5rem) auto 0;
