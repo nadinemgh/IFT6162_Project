@@ -285,7 +285,7 @@ h1 {
   grid-row: 1;
 }
 
-.spotlight:where(.reverse) > figure {
+.spotlight:where(.reverse) > .content + figure {
   grid-column: 1;
   grid-row: 1;
 }
@@ -488,7 +488,7 @@ h1 {
     row-gap: 1.35rem;
   }
 
-  .spotlight:where(.reverse) .content, .spotlight:where(.reverse) > figure {
+  .spotlight:where(.reverse) .content, .spotlight:where(.reverse) > .content + figure {
     grid-column: auto;
     grid-row: auto;
   }
@@ -644,14 +644,13 @@ h1 {
   border-top: 1px solid var(--hairline);
 }
 
-.river-details h3, .math-topic h3, .river-replay > h3, .overview h3, .technology h3 {
+.river-details h3, .river-graph h3, .river-replay > h3, .overview h3, .technology h3 {
   font: 400 clamp(1.55rem, 2.3vw, 2.15rem)/1.14 var(--serif);
   letter-spacing: -.025em;
 }
 
 .math-topic h3 {
-  grid-column: 1 / -1;
-  margin: 0;
+  font: 700 1rem/1.4 var(--sans);
 }
 
 .content h3, .river-equations p + h3 {
@@ -681,35 +680,19 @@ h1 {
   margin-block: .4rem;
 }
 
-.controller-math {
-  grid-column: 1 / -1;
-}
-
-.river-example {
-  margin-block: 0 clamp(2rem, 4vw, 3.5rem);
-}
-
-.math-topic {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: .85rem clamp(2rem, 6vw, 6rem);
-  padding-block: clamp(1.5rem, 3vw, 2.5rem);
-  border-top: 1px solid var(--hairline);
+.math-topic + .math-topic {
+  margin-top: 1.5rem;
 }
 
 .math-topic .display-equation {
-  min-width: 0;
-  margin: 0;
-}
-
-.math-topic:last-of-type {
-  border-top: 2px solid var(--water);
+  margin: .5rem 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .math-source {
-  max-width: 70ch;
-  margin: 0;
+  margin-top: .85rem;
   color: var(--muted);
 }
 
@@ -733,10 +716,6 @@ mi[mathvariant="bold"] {
 
 .symbols dt {
   color: var(--water);
-}
-
-.math-topic .symbols {
-  margin: 0;
 }
 
 .model-facts {
@@ -786,6 +765,12 @@ mi[mathvariant="bold"] {
   padding: clamp(1rem, 2.25vw, 2rem);
 }
 
+.controller-math, .spotlight > .river-graph {
+  grid-column: 1 / -1;
+  width: min(100%, 48rem);
+  margin: clamp(1.5rem, 3vw, 2.5rem) auto 0;
+}
+
 .figure-period {
   margin-top: .4rem;
   font-size: .9rem;
@@ -826,7 +811,7 @@ mi[mathvariant="bold"] {
 }
 
 @media (width <= 48rem) {
-  .river-details, .math-topic, .model-facts, .technology-columns {
+  .river-details, .model-facts, .technology-columns {
     grid-template-columns: minmax(0, 1fr);
   }
 
