@@ -10,7 +10,7 @@ from pathlib import Path
 
 from export_replay import POLICIES, SERIES, START, YEARS, checked_case, read_csv
 from simulate_peaks import WEBSITE, digest, verify_source
-from spring_profiles import LEVELS, QUARTERS, annual_change, ottawa_ids, profiles
+from spring_profiles import LEVELS, QUARTERS, QUARTERS_PER_INPUT, annual_change, profiles
 
 
 def reference_curves(baselines):
@@ -193,8 +193,7 @@ def export_year(year, source, metadata, original, replay, config, roughness, rou
     lake_profiles = metadata["profiles"]["lake_ontario"]
     ottawa_profiles = metadata["profiles"]["ottawa"]
     for li, lake in enumerate(lake_profiles):
-        for oi in ottawa_ids(li, lake_profiles, ottawa_profiles):
-            ottawa = ottawa_profiles[oi]
+        for oi, ottawa in enumerate(ottawa_profiles):
             path = source / str(year) / f"{li}-{oi}"
             hashes = json.loads((path / "checksums.json").read_bytes())
             if any(digest(path / f) != hashes[f] for f in ("runs.csv", "trajectories.csv")):
@@ -291,6 +290,9 @@ def main():
         or manifest["reference_sha256"] != replay["trace_sha256"]
         or manifest["heights_m3_s"] != LEVELS
         or manifest["quarters"] != list(QUARTERS)
+        or manifest["quarters_per_input"] != QUARTERS_PER_INPUT
+        or manifest["profiles_module_sha256"]
+        != digest(Path(__file__).with_name("spring_profiles.py"))
         or manifest["profiles"] != {river: profiles(river) for river in LEVELS}
     ):
         raise ValueError("Wrong simulator or grid definition")
@@ -317,7 +319,7 @@ def main():
         for year in YEARS:
             baselines[year][policy] = [r for r in records if int(r["year"]) == year]
     metadata = {
-        "schema": 3,
+        "schema": 4,
         "revision": replay["revision"],
         "native_revision": replay["native_revision"],
         "limits": {
@@ -328,6 +330,7 @@ def main():
             "ottawa_storage_max_million_m3": config["storage_maximum_m3"] / 1e6,
         },
         "quarters": list(QUARTERS),
+        "quarters_per_input": QUARTERS_PER_INPUT,
         "heights_m3_s": LEVELS,
         "reference_inflows": reference_curves(baselines),
         "profiles": manifest["profiles"],

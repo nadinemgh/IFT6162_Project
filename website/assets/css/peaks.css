@@ -82,7 +82,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  height: 11rem;
+  height: 7.8rem;
 }
 
 .quarter-scale {
@@ -92,6 +92,7 @@
 }
 
 .quarter-column {
+  grid-column: span 3;
   flex-direction: column-reverse;
   touch-action: none;
   cursor: crosshair;
@@ -103,15 +104,9 @@
 
 .quarter-block {
   flex: 1;
-  border: 1px solid transparent;
+  border: 1px solid var(--hairline);
   border-radius: 2px;
   background: var(--panel);
-  cursor: default;
-}
-
-.quarter-block[data-available] {
-  border-color: var(--map-line);
-  cursor: crosshair;
 }
 
 .quarter-block[data-filled] {

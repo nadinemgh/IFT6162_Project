@@ -40,24 +40,19 @@ export function startPeakExplorer(Chart, theme) {
   const body = section.querySelector("[data-peak-body]");
   const retry = section.querySelector("[data-peak-retry]");
   const outcome = section.querySelector("[data-outcome]");
-  const rivers = ["lake_ontario", "ottawa"];
   const cache = new Map();
-  const painted = { lake_ontario: new Map(), ottawa: new Map() };
   let editors, plots, data, scales, runs, scenario, previousView, active = false, wantedYear;
 
   function selectPair(lake, ottawa) {
     const selected = runs.get(lake, ottawa);
     if (!selected) return;
     scenario = selected;
-    rivers.forEach((river, i) => {
-      editors[i](data, scenario.profile_ids[i], runs.choices(i, scenario.profile_ids[1 - i]), painted[river]);
-    });
+    editors.forEach((show, i) => show(data, scenario.profile_ids[i]));
     renderResponse();
   }
 
-  function selectRiver(river, id, quarter, height) {
-    if (painted[river].get(quarter) === height) return;
-    painted[river].set(quarter, height);
+  function selectRiver(river, settings) {
+    const id = runs.profileId(river, settings);
     const [lake, ottawa] = scenario.profile_ids;
     if (river === "lake_ontario") selectPair(id, ottawa);
     else selectPair(lake, id);
@@ -99,7 +94,9 @@ export function startPeakExplorer(Chart, theme) {
       }
       const loaded = await cache.get(year);
       if (wantedYear !== year) return;
-      if (loaded.schema !== 3 || String(loaded.year) !== year) throw new Error("Unexpected inflow data");
+      if (loaded.schema !== 4 || loaded.quarters_per_input !== 3 || String(loaded.year) !== year) {
+        throw new Error("Unexpected four-interval inflow data");
+      }
       data = loaded;
       runs = savedRuns(data);
       scales = resultScales(data);
@@ -127,10 +124,7 @@ export function startPeakExplorer(Chart, theme) {
   const yearControl = section.querySelector("[data-replay-controls]");
   yearControl.addEventListener("change", () => loadYear(yearControl.elements.year.value));
   document.addEventListener("flood-year-change", event => loadYear(event.detail));
-  section.querySelector("[data-peak-reset]").addEventListener("click", () => {
-    for (const river of rivers) painted[river].clear();
-    selectPair(0, 0);
-  });
+  section.querySelector("[data-peak-reset]").addEventListener("click", () => selectPair(0, 0));
   retry.addEventListener("click", () => loadYear(yearControl.elements.year.value));
   outcome.addEventListener("change", renderResponse);
   function activate() {

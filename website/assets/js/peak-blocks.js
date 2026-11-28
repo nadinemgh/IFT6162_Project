@@ -1,9 +1,9 @@
-import { monthLabel } from "./peak-chart-data.js";
+import { dateLabel, monthLabel } from "./peak-chart-data.js";
 
 const signed = new Intl.NumberFormat("en-CA", { signDisplay: "exceptZero" });
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
-/** Sample the brush at each crossed quarter, including when the pointer moves quickly. */
+/** Sample the brush at each crossed input interval, including when the pointer moves quickly. */
 export function strokePoints(from, to) {
   const points = [];
   const length = Math.abs(to.column - from.column);
@@ -15,11 +15,11 @@ export function strokePoints(from, to) {
   return points;
 }
 
-/** Create one keyboard slider per quarter-month and one pointer surface for drawing. */
-export function peakBlocks(grid, quarters, levels, onSelect, onInspect) {
+/** Draw each three-quarter-month input as one keyboard slider and one stack of blocks. */
+export function peakBlocks(grid, quarters, quartersPerInput, levels, onSelect, onInspect) {
   const columns = [];
   const bars = [];
-  let values, choices, active = 0, pointer, previous;
+  let values, active = 0, pointer, previous;
 
   function label(text, className, parent = grid) {
     const node = document.createElement("span");
@@ -36,13 +36,15 @@ export function peakBlocks(grid, quarters, levels, onSelect, onInspect) {
   for (const q of quarters) label(String((q - 1) % 4 + 1), "quarter-number");
   const axis = label("", "quarter-scale");
   for (const height of [...levels].reverse()) label(signed.format(height), "quarter-tick", axis);
-  for (const [index, q] of quarters.entries()) {
+  const starts = quarters.filter((_, i) => i % quartersPerInput === 0);
+  for (const [index, q] of starts.entries()) {
     const column = document.createElement("div");
     column.className = "quarter-column";
     column.dataset.index = index;
     column.setAttribute("role", "slider");
     column.setAttribute("aria-orientation", "vertical");
-    column.setAttribute("aria-label", monthLabel(q) + ", quarter-month " + ((q - 1) % 4 + 1));
+    column.title = dateLabel(q) + " to " + dateLabel(q + quartersPerInput - 1);
+    column.setAttribute("aria-label", column.title);
     column.setAttribute("aria-valuemin", levels[0]);
     column.setAttribute("aria-valuemax", levels.at(-1));
     column.tabIndex = index === 0 ? 0 : -1;
@@ -62,14 +64,11 @@ export function peakBlocks(grid, quarters, levels, onSelect, onInspect) {
     onInspect(index);
   }
 
-  function selectHeight(column, height) {
-    const profileId = choices[column].get(height);
-    if (profileId !== undefined) onSelect(profileId, column, height);
-  }
-
   function edit(from, to) {
     inspect(to.column);
-    for (const { column, row } of strokePoints(from, to)) selectHeight(column, levels[row]);
+    const next = values.slice();
+    for (const { column, row } of strokePoints(from, to)) next[column] = levels[row];
+    if (next.some((value, i) => value !== values[i])) onSelect(next);
   }
 
   /** Map the cursor to the nearest block, including the gaps between rectangles. */
@@ -78,8 +77,8 @@ export function peakBlocks(grid, quarters, levels, onSelect, onInspect) {
     const last = columns.at(-1).getBoundingClientRect();
     const x = event.clientX, y = event.clientY;
     if (x < first.left || x > last.right || (starting && (y < first.top || y > first.bottom))) return;
-    const spacing = (last.left - first.left) / (quarters.length - 1);
-    const column = clamp(Math.round((x - first.left - first.width / 2) / spacing), 0, quarters.length - 1);
+    const spacing = (last.left - first.left) / (columns.length - 1);
+    const column = clamp(Math.round((x - first.left - first.width / 2) / spacing), 0, columns.length - 1);
     const row = clamp(Math.floor((first.bottom - y) / first.height * levels.length), 0, levels.length - 1);
     return { column, row };
   }
@@ -119,30 +118,24 @@ export function peakBlocks(grid, quarters, levels, onSelect, onInspect) {
       event.preventDefault();
       columns[clamp(index + (event.key === "ArrowRight" ? 1 : -1), 0, columns.length - 1)].focus();
     } else {
-      const available = levels.filter(height => choices[index].has(height));
-      const row = available.indexOf(values[index]);
-      const next = { ArrowUp: row + 1, ArrowDown: row - 1, Home: 0, End: available.length - 1 }[event.key];
+      const row = levels.indexOf(values[index]);
+      const next = { ArrowUp: row + 1, ArrowDown: row - 1, Home: 0, End: levels.length - 1 }[event.key];
       if (next === undefined) return;
       event.preventDefault();
-      selectHeight(index, available[clamp(next, 0, available.length - 1)]);
+      const point = { column: index, row: clamp(next, 0, levels.length - 1) };
+      edit(point, point);
     }
   });
 
-  return function show(selected, options) {
+  return function show(selected) {
     values = selected;
-    choices = options;
     for (const [i, column] of columns.entries()) {
-      const available = choices[i];
-      column.setAttribute("aria-disabled", available.size === 1);
-      column.setAttribute("aria-valuemin", Math.min(...available.keys()));
-      column.setAttribute("aria-valuemax", Math.max(...available.keys()));
       column.setAttribute("aria-valuenow", values[i]);
       column.setAttribute("aria-valuetext", signed.format(values[i]) + " m³/s from the reference.");
       bars[i].forEach((bar, j) => {
         const height = levels[j];
         bar.toggleAttribute("data-filled", height <= values[i]);
         bar.toggleAttribute("data-top", height === values[i]);
-        bar.toggleAttribute("data-available", available.has(height));
       });
     }
   };

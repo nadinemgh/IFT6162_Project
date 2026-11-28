@@ -1,35 +1,39 @@
-/** Look up an exact pair and the river curves that can be selected with its partner held fixed. */
+/** Read one adjustment for each interval from a quarter-month forcing curve. */
+export function settingsFor(profile, quartersPerInput) {
+  return profile.spring_changes_m3_s.filter((_, i) => i % quartersPerInput === 0);
+}
+
+/** Index the exact simulated profiles and check the whole Cartesian grid before enabling edits. */
 export function savedRuns(data) {
+  const ids = {};
+  for (const river of ["lake_ontario", "ottawa"]) {
+    const levels = data.heights_m3_s[river];
+    const profiles = data.profiles[river];
+    const lookup = new Map();
+    for (const [id, profile] of profiles.entries()) {
+      const settings = settingsFor(profile, data.quarters_per_input);
+      const curve = profile.spring_changes_m3_s;
+      if (curve.length !== data.quarters.length || curve.some((v, q) =>
+        v !== settings[Math.floor(q / data.quarters_per_input)] || !levels.includes(v))) {
+        throw new Error("Invalid inflow profile for " + river);
+      }
+      lookup.set(settings.join(","), id);
+    }
+    const complete = levels.length ** (data.quarters.length / data.quarters_per_input);
+    if (lookup.size !== complete || profiles.length !== complete) throw new Error("Incomplete profiles for " + river);
+    ids[river] = lookup;
+  }
   const pairs = new Map();
-  const partners = [new Map(), new Map()];
   for (const run of data.scenarios) {
     const [lake, ottawa] = run.profile_ids;
+    if (!data.profiles.lake_ontario[lake] || !data.profiles.ottawa[ottawa]) throw new Error("Unknown inflow profile");
     pairs.set(lake + "," + ottawa, run);
-    for (const [map, fixed, selectable] of [[partners[0], ottawa, lake], [partners[1], lake, ottawa]]) {
-      if (!map.has(fixed)) map.set(fixed, new Set());
-      map.get(fixed).add(selectable);
-    }
+  }
+  if (pairs.size !== ids.lake_ontario.size * ids.ottawa.size || pairs.size !== data.scenarios.length) {
+    throw new Error("Incomplete paired simulation grid");
   }
   return {
     get: (lake, ottawa) => pairs.get(lake + "," + ottawa),
-    choices: (riverIndex, partnerId) => partners[riverIndex].get(partnerId)
+    profileId: (river, settings) => ids[river].get(settings.join(","))
   };
-}
-
-/** Offer only recorded curves agreeing with the brush and every earlier painted quarter. */
-export function quarterChoices(profiles, selectableIds, currentId, painted) {
-  const current = profiles[currentId].spring_changes_m3_s;
-  const choices = current.map(value => new Map([[value, currentId]]));
-  for (const id of selectableIds) {
-    if (id === currentId) continue;
-    const values = profiles[id].spring_changes_m3_s;
-    const conflicts = [...painted].filter(([q, v]) => values[q] !== v);
-    if (conflicts.length > 1) continue;
-    const singleEdit = values.filter((v, i) => v !== current[i]).length === 1;
-    values.forEach((v, q) => {
-      if (conflicts.length && conflicts[0][0] !== q) return;
-      if (!choices[q].has(v) || (singleEdit && v !== current[q])) choices[q].set(v, id);
-    });
-  }
-  return choices;
 }

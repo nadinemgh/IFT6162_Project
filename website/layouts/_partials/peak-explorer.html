@@ -4,7 +4,7 @@
       data-year{{ . }}="{{ $file | relURL }}?v={{ os.ReadFile (printf "static/%s" $file) | sha256 | first 12 }}"
     {{ end }}>
   <h3 id="peak-title">Change the spring inflows</h3>
-  <p>Click or drag across the blocks to draw the spring inflows. Each column is one quarter-month. The bars you touch set the curve. The other bars fill in from a simulation that agrees with every choice you’ve made.</p>
+  <p>Draw the inflows for April through June. Each river has four intervals. Set each one below, at or above its reference inflow. The change holds for three quarter-months while both controllers replan every quarter-month.</p>
   {{ partial "replay-controls.html" (dict "label" "Inflow experiment" "yearOnly" true) }}
   <p data-peak-loading role="status">Loading the simulated springs…</p>
   <button type="button" data-peak-retry hidden>Retry loading</button>
@@ -14,7 +14,7 @@
         <fieldset class="peak-input" data-peak-editor="{{ .key }}">
           <legend>{{ .title }}</legend>
           <p class="peak-axis">Change from reference (m³/s)</p>
-          <div class="quarter-scroll"><div class="peak-blocks" data-blocks role="group" aria-label="{{ .title }} quarter-month drawing" aria-describedby="brush-help"></div></div>
+          <div class="quarter-scroll"><div class="peak-blocks" data-blocks role="group" aria-label="{{ .title }} four-interval drawing" aria-describedby="brush-help"></div></div>
           <output></output>
           <p class="peak-flow" data-peak-flow></p>
           <details class="inflow-history">
@@ -27,7 +27,7 @@
         </fieldset>
       {{ end }}
     </div>
-    <p class="peak-note" id="brush-help">Outlined levels are available to draw. Repaint a quarter to change it, or reset to start a different curve. Left and right move between quarters. Up and down change the level. Ottawa’s reservoir and inflows are synthetic.</p>
+    <p class="peak-note" id="brush-help">Click a block or drag across intervals. The dark top block marks the selected level. Left and right move between intervals. Up and down adjust the flow. Ottawa’s reservoir and inflows are synthetic.</p>
     <button type="button" data-peak-reset>Reset both inflows</button>
     <div class="peak-response">
       <h4>How did the operators respond?</h4>
@@ -48,7 +48,7 @@
     </div>
   </div>
   <details class="peak-checks"><summary>How we checked these scenarios</summary>
-    <p>Each selectable pair of inflows was run in Python with filtered Plan 2014, forecast-based MPC and Stackelberg MPC. The bars and response charts use the same inputs. The files contain the April through June results for both rivers.</p>
+    <p>Each river has 81 possible curves. We ran all 6,561 pairs in each flood year with filtered Plan 2014, forecast-based MPC and Stackelberg MPC. The bars and response charts use the same inputs. The files contain the April through June results for both rivers.</p>
     <p>Each policy starts with the same water in storage and in transit. Forecasts use information available at each decision. We checked the lake and reservoir balances, routing, executed releases, downstream flow ceiling and Pointe-Claire water level before exporting the traces. The 75.50 m Lake Ontario threshold contributes to the cost in these runs.</p>
     <p>Resetting both inputs reproduces the original runs. Each scenario identifies its source trace by SHA-256. <a href="{{ "experiments/peaks-2017.json.gz" | relURL }}" download>2017 JSON (gzip)</a> · <a href="{{ "experiments/peaks-2019.json.gz" | relURL }}" download>2019 JSON (gzip)</a></p>
   </details>

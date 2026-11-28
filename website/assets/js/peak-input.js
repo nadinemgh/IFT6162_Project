@@ -1,6 +1,6 @@
 import { peakBlocks } from "./peak-blocks.js";
 import { dateLabel, fillTable } from "./peak-chart-data.js";
-import { quarterChoices } from "./inflow-match.js";
+import { settingsFor } from "./inflow-match.js";
 
 const signed = new Intl.NumberFormat("en-CA", { signDisplay: "exceptZero" });
 const flow = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 1 });
@@ -23,7 +23,7 @@ function inflowChart(canvas, Chart) {
   });
 }
 
-/** Connect one twelve-column editor, its saved examples, readout and accessible chart. */
+/** Connect four editable intervals to their twelve quarter-month inputs and accessible table. */
 export function peakInput(fieldset, Chart, theme, onChange) {
   const river = fieldset.dataset.peakEditor;
   const isOttawa = river === "ottawa";
@@ -32,12 +32,16 @@ export function peakInput(fieldset, Chart, theme, onChange) {
   let blocks, chart, data, values, active = 0;
 
   function readout() {
-    const change = values[active];
-    fieldset.querySelector("output").textContent = dateLabel(data.quarters[active]) + " · " +
+    const start = active * data.quarters_per_input;
+    const end = start + data.quarters_per_input;
+    const change = values[start];
+    fieldset.querySelector("output").textContent = dateLabel(data.quarters[start]) + " to " +
+      dateLabel(data.quarters[end - 1]) + " · " +
       (change ? signed.format(change) + " m³/s" : "no change");
     if (isOttawa) {
-      const base = data.reference_inflows[data.year].ottawa_m3_s[active];
-      fieldset.querySelector("[data-peak-flow]").textContent = "Reservoir inflow " + flow.format(base + change) + " m³/s";
+      const base = data.reference_inflows[data.year].ottawa_m3_s.slice(start, end);
+      fieldset.querySelector("[data-peak-flow]").textContent = "Quarter-month inflows · " +
+        base.map(v => flow.format(v + change)).join(" / ") + " m³/s";
     }
   }
 
@@ -69,16 +73,16 @@ export function peakInput(fieldset, Chart, theme, onChange) {
 
   details.addEventListener("toggle", drawHistory);
   tablePanel.addEventListener("toggle", drawHistory);
-  return function show(yearData, id, selectableIds, painted) {
+  return function show(yearData, id) {
     data = yearData;
     const profiles = data.profiles[river];
     const profile = profiles[id];
     values = profile.spring_changes_m3_s;
     if (!blocks) {
-      blocks = peakBlocks(fieldset.querySelector("[data-blocks]"), data.quarters, data.heights_m3_s[river],
-        (id, q, height) => onChange(river, id, q, height), i => { active = i; readout(); });
+      blocks = peakBlocks(fieldset.querySelector("[data-blocks]"), data.quarters, data.quarters_per_input,
+        data.heights_m3_s[river], settings => onChange(river, settings), i => { active = i; readout(); });
     }
-    blocks(values, quarterChoices(profiles, selectableIds, id, painted));
+    blocks(settingsFor(profile, data.quarters_per_input));
     readout();
     drawHistory();
   };

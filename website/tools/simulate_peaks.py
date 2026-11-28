@@ -5,15 +5,17 @@ import hashlib
 import io
 import json
 import os
+import pickle
 import subprocess
 import sys
 import tempfile
 import zipfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from functools import lru_cache
 from pathlib import Path
 
 from export_replay import POLICIES, YEARS, checked_case, read_csv
-from spring_profiles import LEVELS, QUARTERS, annual_change, ottawa_ids, profiles
+from spring_profiles import LEVELS, QUARTERS, QUARTERS_PER_INPUT, annual_change, profiles
 
 WEBSITE = Path(__file__).resolve().parents[1]
 
@@ -35,6 +37,25 @@ def verify_source(simulator, revision):
             actual = (simulator / item.filename).read_bytes().replace(b"\r\n", b"\n")
             if actual != files.read(item).replace(b"\r\n", b"\n"):
                 raise ValueError(f"Simulator differs from {revision} at {item.filename}")
+
+
+def cache_follower_solves():
+    """Reuse the pinned pure solver's result for byte-identical inputs within one worker."""
+    from reservoir_control.experiments import coupled_planning, fixed_schedule_replay
+    from reservoir_control.systems.ottawa.hard_follower import solve_hard_follower
+
+    @lru_cache(maxsize=8192)
+    def solve_serialized(key):
+        """Run the original feasibility and optimality checks on a new problem."""
+        return solve_hard_follower(*pickle.loads(key))
+
+    def solve(problem, tolerance):
+        """Key all solver inputs, including tolerances, without rounding any values."""
+        return solve_serialized(pickle.dumps((problem, tolerance), protocol=5))
+
+    # These are the two simulator call sites. Both only read the returned decision.
+    coupled_planning.solve_hard_follower = solve
+    fixed_schedule_replay.solve_hard_follower = solve
 
 
 def run_batch(output, case, base, costs, lake_id, selected_ids):
@@ -143,9 +164,11 @@ def main():
         "native_revision": replay["native_revision"],
         "reference_sha256": replay["trace_sha256"],
         "driver_sha256": digest(Path(__file__)),
+        "profiles_module_sha256": digest(Path(__file__).with_name("spring_profiles.py")),
         "native_input_sha256": plan["upstream"]["files"],
         "recovery": replay["recovery"],
         "quarters": list(QUARTERS),
+        "quarters_per_input": QUARTERS_PER_INPUT,
         "heights_m3_s": LEVELS,
         "profiles": {river: profiles(river) for river in LEVELS},
     }
@@ -177,7 +200,7 @@ def main():
             if result != reference:
                 raise ValueError(f"Reference replay mismatch for {year} {arm}")
         print(f"Reproduced all three {year} reference trajectories.", flush=True)
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers, initializer=cache_follower_solves) as pool:
         jobs = []
         lake_profiles = profiles("lake_ontario")
         ottawa_profiles = profiles("ottawa")
@@ -189,7 +212,7 @@ def main():
                     float
                 ) + annual_change(profile)
                 case = annual_cases(edited, starts, [year], base, design)[0]
-                selected = ottawa_ids(lake_id, lake_profiles, ottawa_profiles)
+                selected = range(len(ottawa_profiles))
                 for start in range(0, len(selected), 8):
                     jobs.append(
                         pool.submit(
