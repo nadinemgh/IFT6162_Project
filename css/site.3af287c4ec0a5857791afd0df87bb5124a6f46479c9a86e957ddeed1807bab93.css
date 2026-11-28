@@ -20,8 +20,8 @@
   --controller: var(--water);
   --flow-lake: var(--water);
   --flow-ottawa: var(--baseline);
-  --flow-other: var(--spring);
   --limit: #764d21;
+  --hard-limit: #a12e36;
   --limit-secondary: #856e78;
   --focus: #086288;
   --panel: #f4f8fa;
@@ -365,11 +365,6 @@ h1 {
   outline: none;
 }
 
-.spotlight:focus-visible > .content h2, .replay:focus-visible .replay-heading h2 {
-  border-inline-start: 3px solid var(--focus);
-  padding-inline-start: .3em;
-}
-
 .method-diagram {
   background: var(--ice);
   padding: clamp(1rem, 3vw, 2.4rem);
@@ -680,15 +675,19 @@ h1 {
   margin-block: .4rem;
 }
 
+.controller-math {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
 .math-topic + .math-topic {
   margin-top: 1.5rem;
 }
 
 .math-topic .display-equation {
+  display: flex;
   margin: .5rem 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 
 .math-source {
@@ -765,10 +764,79 @@ mi[mathvariant="bold"] {
   padding: clamp(1rem, 2.25vw, 2rem);
 }
 
-.controller-math, .spotlight > .river-graph {
+.river-examples {
+  display: grid;
   grid-column: 1 / -1;
-  width: min(100%, 48rem);
-  margin: clamp(1.5rem, 3vw, 2.5rem) auto 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: clamp(1rem, 2vw, 2rem);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.confluence-diagram {
+  align-self: center;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  border-block: 1px solid var(--hairline);
+  background: var(--panel);
+  text-align: center;
+  color: var(--muted);
+  font-size: .94rem;
+}
+
+.confluence-sources, .confluence-arrows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.confluence-diagram strong {
+  display: block;
+  margin-bottom: .25rem;
+  color: var(--ink);
+  font: 500 clamp(1.2rem, 2vw, 1.65rem)/1.2 var(--serif);
+}
+
+.confluence-arrows {
+  align-items: center;
+  width: 52%;
+  aspect-ratio: 4 / 1;
+  margin: .5rem auto;
+}
+
+.confluence-arrows span {
+  position: relative;
+  height: 2px;
+  color: var(--flow-lake);
+  background: currentcolor;
+  transform: rotate(29deg);
+}
+
+.confluence-arrows span::after {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  width: .55rem;
+  height: .55rem;
+  border-block-start: 2px solid;
+  border-inline-end: 2px solid;
+  content: "";
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.confluence-arrows span + span {
+  color: var(--flow-ottawa);
+  transform: scaleX(-1) rotate(29deg);
+}
+
+.confluence-lake {
+  width: fit-content;
+  margin-inline: auto;
+  padding: .5rem 1.4rem;
+  border-radius: .3rem;
+  background: var(--ice);
+}
+
+.confluence-diagram figcaption {
+  margin-top: .9rem;
+  font-size: .9rem;
 }
 
 .figure-period {
@@ -780,10 +848,6 @@ mi[mathvariant="bold"] {
   position: relative;
   height: clamp(11rem, 17vw, 14rem);
   margin-block: 1.15rem;
-}
-
-.confluence-plot {
-  height: 17rem;
 }
 
 .figure-note {
@@ -1353,5 +1417,237 @@ th[scope="rowgroup"] {
 
   .spring-impacts dd {
     margin: 0;
+  }
+}
+.peak-explorer {
+  padding-block: 1.5rem 2.5rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.peak-explorer h3, .reference-title {
+  font: 400 clamp(1.8rem, 3.2vw, 2.7rem)/1.15 var(--serif);
+}
+
+.peak-explorer > p, .peak-note, .peak-checks p, .reference-title + p {
+  max-width: 78ch;
+  margin-top: .7rem;
+}
+
+.peak-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.9rem, 2vw, 1.8rem);
+  margin-block: 1rem;
+}
+
+.peak-input, .peak-result {
+  min-width: 0;
+  margin: 0;
+  padding: .85rem clamp(.65rem, 1.5vw, 1.2rem);
+  border: 1px solid var(--hairline);
+  background: var(--paper);
+}
+
+.peak-input legend, .peak-result figcaption {
+  padding-inline: .25rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.peak-canvas {
+  position: relative;
+  height: clamp(14rem, 20vw, 18rem);
+}
+
+.peak-axis, .quarter-month-group, .quarter-number, .quarter-tick, .peak-flow, .inflow-history, .peak-guide {
+  color: var(--muted);
+  font-size: .88rem;
+}
+
+.peak-axis {
+  margin-block: .35rem .15rem;
+}
+
+.quarter-scroll {
+  overflow: auto hidden;
+  padding: .3rem .18rem;
+}
+
+.peak-blocks {
+  display: grid;
+  grid-template-columns: max-content repeat(12, minmax(0, 1fr));
+  gap: .2rem clamp(2px, .35vw, 5px);
+  min-width: 15rem;
+  text-align: center;
+}
+
+.quarter-month-group {
+  grid-column: span 4;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 650;
+}
+
+.quarter-number, .quarter-tick {
+  font-size: .77rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.quarter-tick {
+  align-self: center;
+  line-height: 1;
+  text-align: right;
+}
+
+.quarter-scale, .quarter-column {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: 11rem;
+}
+
+.quarter-scale {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  padding-right: .15rem;
+}
+
+.quarter-column {
+  flex-direction: column-reverse;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.quarter-column:focus-visible {
+  outline-offset: 1px;
+}
+
+.quarter-block {
+  flex: 1;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: var(--panel);
+  cursor: default;
+}
+
+.quarter-block[data-available] {
+  border-color: var(--map-line);
+  cursor: crosshair;
+}
+
+.quarter-block[data-filled] {
+  background: var(--spring);
+}
+
+.quarter-block[data-top] {
+  background: var(--water);
+  border-color: var(--water);
+}
+
+.peak-input output {
+  display: block;
+  margin-block: .65rem .25rem;
+  color: var(--ink);
+  font-size: .93rem;
+  font-weight: 600;
+}
+
+.inflow-history summary, .peak-result summary {
+  color: var(--water);
+}
+
+.peak-flow {
+  margin-bottom: .4rem;
+}
+
+.inflow-history p {
+  margin-top: .4rem;
+}
+
+.peak-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .5rem 1.25rem;
+}
+
+.peak-controls label {
+  display: grid;
+  gap: .15rem;
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+.peak-controls select, .peak-explorer button {
+  min-height: 2.5rem;
+  padding: .3rem .7rem;
+  border: 1px solid var(--hairline);
+  border-radius: .2rem;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+}
+
+[data-peak-reset], .peak-checks, .peak-response {
+  margin-top: 1rem;
+}
+
+.peak-note, .peak-checks {
+  color: var(--muted);
+  font-size: .92rem;
+}
+
+.peak-response h4 {
+  margin: 1.6rem 0 .7rem;
+  font: 400 clamp(1.55rem, 2.5vw, 2rem)/1.2 var(--serif);
+}
+
+.peak-response [role="status"] {
+  margin-top: .8rem;
+}
+
+.peak-result details {
+  font-size: .88rem;
+}
+
+.peak-guide {
+  margin: .4rem 0;
+}
+
+.peak-guide::before {
+  display: inline-block;
+  width: 1.5rem;
+  margin-right: .4rem;
+  border-top: 3px dotted var(--hard-limit);
+  vertical-align: middle;
+  content: "";
+}
+
+.peak-guide[data-kind="target"]::before {
+  border-top: 2px dashed var(--limit);
+}
+
+.peak-grid:has(> .peak-result[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.peak-explorer .table-wrap {
+  max-height: 21rem;
+  overflow: auto;
+}
+
+.peak-result[hidden] {
+  display: none;
+}
+
+@media (width <= 780px) {
+  .peak-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width <= 920px) {
+  .inflow-editors {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
