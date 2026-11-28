@@ -136,11 +136,12 @@ async function startReplay() {
     pause();
     for (const form of controls) {
       form.elements.year.value = state.year;
-      form.elements.policy.value = state.policy;
+      if (form.elements.policy) form.elements.policy.value = state.policy;
     }
     for (const spring of document.querySelectorAll("[data-flood-year]")) {
       spring.hidden = spring.dataset.floodYear !== state.year;
     }
+    document.dispatchEvent(new CustomEvent("flood-year-change", { detail: state.year }));
     updateResults(selection(data));
     updateQuarter();
   }
@@ -162,7 +163,7 @@ async function startReplay() {
     for (const radio of form.querySelectorAll("input[type=radio]")) {
       radio.addEventListener("change", () => {
         state.year = form.elements.year.value;
-        state.policy = form.elements.policy.value;
+        state.policy = form.elements.policy?.value ?? state.policy;
         updateCase();
       });
     }

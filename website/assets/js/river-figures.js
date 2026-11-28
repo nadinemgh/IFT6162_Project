@@ -3,6 +3,7 @@ import {
   LineController, LineElement, PointElement, Title, Tooltip, Legend
 } from "chart.js";
 import DataLabels from "chartjs-plugin-datalabels";
+import { startPeakExplorer } from "./peak-explorer.js";
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale,
   LineController, LineElement, PointElement, Title, Tooltip, Legend, DataLabels);
@@ -142,3 +143,4 @@ function showFigure(figure) {
 }
 
 document.fonts.ready.then(() => document.querySelectorAll(".river-graph").forEach(showFigure));
+document.fonts.ready.then(() => startPeakExplorer(Chart, theme));

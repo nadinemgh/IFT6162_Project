@@ -1,0 +1,211 @@
+"""Run the two spring inflow controls against the website's pinned simulator."""
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import zipfile
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+from export_replay import POLICIES, YEARS, checked_case, read_csv
+from spring_profiles import LEVELS, QUARTERS, annual_change, ottawa_ids, profiles
+
+WEBSITE = Path(__file__).resolve().parents[1]
+
+
+def digest(path):
+    """Hash the bytes of a stored input or result."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verify_source(simulator, revision):
+    """Check the running Python modules and configs against the named team commit."""
+    archive = subprocess.check_output(
+        ["git", "-C", WEBSITE.parent, "archive", "--format=zip", revision, "src", "configs"]
+    )
+    with zipfile.ZipFile(io.BytesIO(archive)) as files:
+        for item in files.infolist():
+            if item.is_dir():
+                continue
+            actual = (simulator / item.filename).read_bytes().replace(b"\r\n", b"\n")
+            if actual != files.read(item).replace(b"\r\n", b"\n"):
+                raise ValueError(f"Simulator differs from {revision} at {item.filename}")
+
+
+def run_batch(output, case, base, costs, lake_id, selected_ids):
+    """Run each Ottawa profile against this Lake Ontario supply and keep the private CSVs."""
+    from reservoir_control.experiments.coupled_cases import prepared_case
+    from reservoir_control.experiments.final_coupled_study import (
+        NativeReference,
+        OntarioModel,
+        evaluate,
+    )
+
+    model = OntarioModel(NativeReference())
+    year = case["year"]
+    directory = output / str(year)
+    directory.mkdir(exist_ok=True)
+    ottawa = profiles("ottawa")
+    for ottawa_id in selected_ids:
+        dest = directory / f"{lake_id}-{ottawa_id}"
+        if dest.is_dir():
+            hashes = json.loads((dest / "checksums.json").read_bytes())
+            if not all(
+                digest(dest / file) == hashes[file] for file in ("runs.csv", "trajectories.csv")
+            ):
+                raise ValueError(f"Saved run has changed in {dest}")
+            continue
+        change = annual_change(ottawa[ottawa_id])
+        inflow = [
+            a + b for a, b in zip(case["scenario"]["realized_net_inflow_m3_s"], change, strict=True)
+        ]
+        if min(inflow) < 0:
+            raise ValueError("Ottawa inflow fell below zero")
+        edited = prepared_case(
+            case["name"],
+            year,
+            case["trajectory"],
+            case["start"],
+            base,
+            inflow,
+            case["scenario"]["downstream_capacity_m3_s"],
+            case["design"],
+        )
+        with tempfile.TemporaryDirectory(dir=directory) as scratch:
+            ready = Path(scratch) / "finished"
+            ready.mkdir()
+            evaluate(
+                model,
+                [edited],
+                costs,
+                [],
+                ready,
+                recovery_mode="peak_protected",
+                controllers=list(POLICIES.values()),
+            )
+            hashes = {file: digest(ready / file) for file in ("runs.csv", "trajectories.csv")}
+            (ready / "checksums.json").write_text(json.dumps(hashes), encoding="utf-8")
+            ready.rename(dest)
+    return year, lake_id
+
+
+def main():
+    """Reproduce both references before dispatching the independent scenario batches."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("simulator", type=Path, help="Checkout of the website simulator revision")
+    parser.add_argument("reference_runs", type=Path, help="Original three event-run directories")
+    parser.add_argument("output", type=Path, help="Private directory for CSVs and the manifest")
+    parser.add_argument("--workers", type=int, default=1, help="Number of simultaneous batches")
+    args = parser.parse_args()
+    if args.workers < 1:
+        parser.error("--workers must be positive")
+    for name in (
+        "OPENBLAS_NUM_THREADS",
+        "OMP_NUM_THREADS",
+        "MKL_NUM_THREADS",
+        "NUMEXPR_NUM_THREADS",
+    ):
+        os.environ[name] = "1"
+    simulator = args.simulator.resolve()
+    sys.path.insert(0, str(simulator / "src"))
+    from reservoir_control.experiments.final_coupled_study import (
+        CONFIG,
+        NativeReference,
+        OntarioModel,
+        annual_cases,
+        load_follower_config,
+        load_inputs,
+        load_protocol,
+        load_settings,
+        start_states,
+    )
+
+    replay = json.loads((WEBSITE / "static/replay.json").read_bytes())
+    verify_source(simulator, replay["revision"])
+    native = NativeReference()
+    plan = json.loads((args.reference_runs / "rule_curve_events/plan.json").read_bytes())
+    if native.provenance()["files"] != plan["upstream"]["files"]:
+        raise ValueError("Native simulator or historical inputs differ from the reference")
+    for policy, arm in POLICIES.items():
+        if (
+            digest(args.reference_runs / f"{arm}_events/trajectories.csv")
+            != replay["trace_sha256"][policy]
+        ):
+            raise ValueError(f"Wrong reference trajectories for {arm}")
+    output = args.output.resolve()
+    manifest = {
+        "revision": replay["revision"],
+        "native_revision": replay["native_revision"],
+        "reference_sha256": replay["trace_sha256"],
+        "driver_sha256": digest(Path(__file__)),
+        "native_input_sha256": plan["upstream"]["files"],
+        "recovery": replay["recovery"],
+        "quarters": list(QUARTERS),
+        "heights_m3_s": LEVELS,
+        "profiles": {river: profiles(river) for river in LEVELS},
+    }
+    output.mkdir(parents=True, exist_ok=True)
+    manifest_path = output / "manifest.json"
+    if manifest_path.exists() and json.loads(manifest_path.read_bytes()) != manifest:
+        raise ValueError("Use a new output directory for a changed experiment")
+    if not manifest_path.exists() and any(output.iterdir()):
+        raise ValueError("Choose an empty or matching output directory")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    frame = load_inputs(native)
+    starts = start_states(OntarioModel(native), frame, YEARS)
+    design = load_settings(CONFIG, "annual")
+    base = load_follower_config()
+    costs = {**load_protocol(), "incomplete_penalty": design["incomplete_penalty"]}
+    if costs != plan["costs"]:
+        raise ValueError("Controller costs differ from the reference")
+    for case in annual_cases(frame, starts, YEARS, base, design):
+        year = case["year"]
+        run_batch(output, case, base, costs, 0, [0])
+        directory = output / str(year) / "0-0"
+        rows = read_csv(directory / "trajectories.csv")
+        summaries = {r["arm"]: r for r in read_csv(directory / "runs.csv")}
+        for policy, arm in POLICIES.items():
+            reference = replay["years"][str(year)]["policies"][policy]
+            result = checked_case(
+                [r for r in rows if r["arm"] == arm], summaries[arm], replay["lake_ontario_limit_m"]
+            )
+            if result != reference:
+                raise ValueError(f"Reference replay mismatch for {year} {arm}")
+        print(f"Reproduced all three {year} reference trajectories.", flush=True)
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        jobs = []
+        lake_profiles = profiles("lake_ontario")
+        ottawa_profiles = profiles("ottawa")
+        for year in YEARS:
+            for lake_id, profile in enumerate(lake_profiles):
+                edited = frame.copy()
+                mask = edited["Year"] == year
+                edited.loc[mask, "ontNTS"] = edited.loc[mask, "ontNTS"].astype(
+                    float
+                ) + annual_change(profile)
+                case = annual_cases(edited, starts, [year], base, design)[0]
+                selected = ottawa_ids(lake_id, lake_profiles, ottawa_profiles)
+                for start in range(0, len(selected), 8):
+                    jobs.append(
+                        pool.submit(
+                            run_batch,
+                            output,
+                            case,
+                            base,
+                            costs,
+                            lake_id,
+                            selected[start : start + 8],
+                        )
+                    )
+        for job in as_completed(jobs):
+            year, lake_id = job.result()
+            print(f"Finished {year} Lake Ontario profile {lake_id}.", flush=True)
+
+
+if __name__ == "__main__":
+    main()

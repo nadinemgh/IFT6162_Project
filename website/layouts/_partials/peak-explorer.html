@@ -1,0 +1,55 @@
+<section id="spring-inflows" class="peak-explorer" aria-labelledby="peak-title"
+    {{ range slice "2017" "2019" }}
+      {{ $file := printf "experiments/peaks-%s.json.gz" . }}
+      data-year{{ . }}="{{ $file | relURL }}?v={{ os.ReadFile (printf "static/%s" $file) | sha256 | first 12 }}"
+    {{ end }}>
+  <h3 id="peak-title">Change the spring inflows</h3>
+  <p>Click or drag across the blocks to draw the spring inflows. Each column is one quarter-month. The bars you touch set the curve. The other bars fill in from a simulation that agrees with every choice you’ve made.</p>
+  {{ partial "replay-controls.html" (dict "label" "Inflow experiment" "yearOnly" true) }}
+  <p data-peak-loading role="status">Loading the simulated springs…</p>
+  <button type="button" data-peak-retry hidden>Retry loading</button>
+  <div data-peak-body hidden>
+    <div class="peak-grid inflow-editors">
+      {{ range slice (dict "key" "lake_ontario" "title" "Lake Ontario net supply") (dict "key" "ottawa" "title" "Ottawa reservoir inflow") }}
+        <fieldset class="peak-input" data-peak-editor="{{ .key }}">
+          <legend>{{ .title }}</legend>
+          <p class="peak-axis">Change from reference (m³/s)</p>
+          <div class="quarter-scroll"><div class="peak-blocks" data-blocks role="group" aria-label="{{ .title }} quarter-month drawing" aria-describedby="brush-help"></div></div>
+          <output></output>
+          <p class="peak-flow" data-peak-flow></p>
+          <details class="inflow-history">
+            <summary>See the quarter-month inflows</summary>
+            <div class="peak-canvas"><canvas aria-label="{{ .title }} quarter-month inputs in m³/s" role="img"></canvas></div>
+            {{ if eq .key "lake_ontario" }}<p>Each bar is the change added to the historical supply for that quarter-month. The simulator uses the original quarter-month supplies.</p>
+            {{ else }}<p>The bars show the selected synthetic inflow. The pale lines show the unedited 2017 and 2019 model inputs.</p>{{ end }}
+            <details><summary>View inflow values</summary><div class="table-wrap"><table></table></div></details>
+          </details>
+        </fieldset>
+      {{ end }}
+    </div>
+    <p class="peak-note" id="brush-help">Outlined levels are available to draw. Repaint a quarter to change it, or reset to start a different curve. Left and right move between quarters. Up and down change the level. Ottawa’s reservoir and inflows are synthetic.</p>
+    <button type="button" data-peak-reset>Reset both inflows</button>
+    <div class="peak-response">
+      <h4>How did the operators respond?</h4>
+      <div class="peak-controls">
+        <label>Show <select data-outcome><option value="levels">Water levels</option><option value="releases">Dam releases</option><option value="flow">Combined downstream flow</option><option value="storage">Ottawa storage</option></select></label>
+      </div>
+      <p data-peak-finding role="status"></p>
+      <div class="peak-grid">
+        {{ range seq 2 }}
+          <figure class="peak-result">
+            <figcaption></figcaption>
+            <div class="peak-canvas"><canvas role="img"></canvas></div>
+            <p class="peak-guide"></p>
+            <details><summary>View chart values</summary><div class="table-wrap"><table></table></div></details>
+          </figure>
+        {{ end }}
+      </div>
+    </div>
+  </div>
+  <details class="peak-checks"><summary>How we checked these scenarios</summary>
+    <p>Each selectable pair of inflows was run in Python with filtered Plan 2014, forecast-based MPC and Stackelberg MPC. The bars and response charts use the same inputs. The files contain the April through June results for both rivers.</p>
+    <p>Each policy starts with the same water in storage and in transit. Forecasts use information available at each decision. We checked the lake and reservoir balances, routing, executed releases, downstream flow ceiling and Pointe-Claire water level before exporting the traces. The 75.50 m Lake Ontario threshold contributes to the cost in these runs.</p>
+    <p>Resetting both inputs reproduces the original runs. Each scenario identifies its source trace by SHA-256. <a href="{{ "experiments/peaks-2017.json.gz" | relURL }}" download>2017 JSON (gzip)</a> · <a href="{{ "experiments/peaks-2019.json.gz" | relURL }}" download>2019 JSON (gzip)</a></p>
+  </details>
+</section>

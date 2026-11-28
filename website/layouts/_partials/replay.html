@@ -5,15 +5,17 @@
 {{ end }}
 <section class="replay" id="replay" tabindex="-1" data-source="{{ "replay.json" | relURL }}" aria-labelledby="replay-title">
   <div class="container">
-    <div class="spring-overview">
-      <div>
-        <header class="replay-heading">
+    <header class="replay-heading">
           <hgroup>
             <h2 id="replay-title">Model outcomes</h2>
             <p>What changed in the flood springs?</p>
           </hgroup>
-          <p>Choose a spring to compare the two MPCs and filtered Plan 2014 at both shorelines. Each replay uses historical Lake Ontario conditions and a synthetic Ottawa reservoir.</p>
-        </header>
+    </header>
+    {{ partial "peak-explorer.html" . }}
+    <div class="spring-overview">
+      <div>
+        <h3 class="reference-title">The reference springs</h3>
+        <p>These results use the original inflows for the selected year. Compare the two MPCs and filtered Plan 2014 at both shorelines.</p>
         <div data-replay-panel hidden>
           {{ partial "replay-controls.html" (dict "id" "results" "label" "Results" "timeline" false) }}
         </div>

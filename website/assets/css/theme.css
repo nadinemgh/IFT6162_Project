@@ -20,8 +20,8 @@
   --controller: var(--water);
   --flow-lake: var(--water);
   --flow-ottawa: var(--baseline);
-  --flow-other: var(--spring);
   --limit: #764d21;
+  --hard-limit: #a12e36;
   --limit-secondary: #856e78;
   --focus: #086288;
   --panel: #f4f8fa;
