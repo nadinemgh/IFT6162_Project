@@ -60,7 +60,7 @@ function ottawaStorage(names, rows) {
   return {
     type: "line",
     data: {
-      labels: rows.map(row => row.period),
+      labels: rows.map(row => row.label),
       datasets: names.map((label, i) => ({
         label, data: rows.map(row => row.values[i]),
         borderColor: policyColors[i], backgroundColor: policyColors[i], borderWidth: 2.5,
@@ -77,7 +77,7 @@ function ottawaStorage(names, rows) {
             autoSkip: false, maxRotation: 0,
             /** Stack the month over its quarter on narrow charts. */
             callback(index) {
-              const period = rows[index].period;
+              const period = rows[index].label;
               return this.chart.width < 400 ? period.split(" ") : period;
             }
           }
@@ -95,16 +95,64 @@ function ottawaStorage(names, rows) {
   };
 }
 
-/** Use the full-precision values Hugo put in the figure's accessible data table. */
+/** Plot the release at each rounded midpoint, with a five-centimetre close-up. */
+function planRuleCurve(names, rows, closeup) {
+  const colors = [theme("baseline"), theme("ink"), theme("water")];
+  const dashes = [[6, 3], [], [2, 3]];
+  const levels = closeup ? rows.filter(row => Number(row.label) >= 75 && Number(row.label) <= 75.05) : rows;
+  return {
+    type: "line",
+    data: {
+      datasets: names.map((label, i) => ({
+        label, data: levels.map(row => ({ x: Number(row.label), y: row.values[i] })),
+        hidden: closeup && label !== "Average",
+        // The rounded level changes halfway between adjacent centimetres.
+        stepped: "middle", pointRadius: closeup ? 2.5 : 0,
+        borderColor: colors[i], backgroundColor: colors[i], borderDash: dashes[i],
+        borderWidth: 2
+      }))
+    },
+    options: {
+      interaction: { mode: "index", intersect: false },
+      layout: { padding: { right: 60 } },
+      scales: {
+        x: {
+          type: "linear", min: Number(levels[0].label), max: Number(levels.at(-1).label),
+          title: { display: true, text: "Forecast midpoint level (m IGLD 1985)" },
+          grid: { display: false },
+          ticks: { stepSize: closeup ? 0.01 : 0.5, maxRotation: 0, callback: level => level.toFixed(2) }
+        },
+        y: { ticks: { maxTicksLimit: 5 } }
+      },
+      plugins: {
+        datalabels: {
+          display: ctx => ctx.dataIndex === levels.length - 1,
+          // Keep the nearby dry and average labels apart on short plots.
+          align: ctx => closeup ? "right" : [30, -30, "right"][ctx.datasetIndex],
+          color: ctx => ctx.dataset.borderColor, formatter: (_, ctx) => ctx.dataset.label
+        },
+        tooltip: { callbacks: {
+          title: items => `Midpoint ${items[0].parsed.x.toFixed(2)} m`,
+          label: ctx => `${ctx.dataset.label}: ${ctx.formattedValue} m³/s`
+        } }
+      }
+    }
+  };
+}
+
+/** Read each figure's numerical values from its accessible data table. */
 function chartConfig(figure) {
   const table = figure.querySelector("table");
   const names = Array.from(table.tHead.rows[0].cells).slice(1).map(th => th.textContent);
   const rows = Array.from(table.tBodies[0].rows, row => ({
-    period: row.cells[0].textContent,
+    label: row.cells[0].textContent,
     values: Array.from(row.querySelectorAll("td"), cell => Number(cell.dataset.value))
   }));
-  const chartTypes = { "lake-ontario": lakeOntarioRise, "ottawa-river": ottawaStorage };
-  const config = chartTypes[figure.dataset.river](names, rows);
+  const chartTypes = {
+    "lake-ontario": lakeOntarioRise, "ottawa-river": ottawaStorage, "rule-curve": planRuleCurve
+  };
+  const closeup = figure.querySelector(".curve-zoom input")?.checked;
+  const config = chartTypes[figure.dataset.figure](names, rows, closeup);
   config.options.plugins.title = { text: table.caption.textContent };
   return config;
 }
@@ -118,7 +166,7 @@ function posterPng(figure) {
   config.options.responsive = false;
   config.options.devicePixelRatio = 4;
   const title = config.options.plugins.title;
-  title.text = [figure.querySelector("h3").textContent, figure.querySelector(".figure-period").textContent, title.text];
+  title.text = [figure.querySelector("h3, h4").textContent, figure.querySelector(".figure-period").textContent, title.text];
   const chart = new Chart(canvas, config);
   chart.ctx.globalCompositeOperation = "destination-over";
   chart.ctx.fillStyle = theme("paper");
@@ -135,11 +183,22 @@ function showFigure(figure) {
   if (!canvas.getContext("2d")) return;
   const config = chartConfig(figure);
   plot.hidden = false;
-  new Chart(canvas, config);
+  const chart = new Chart(canvas, config);
   figure.querySelector(".figure-data").open = false;
   const download = figure.querySelector(".figure-download");
   download.href = posterPng(figure);
   download.hidden = false;
+  const zoom = figure.querySelector(".curve-zoom");
+  if (zoom) {
+    zoom.hidden = false;
+    zoom.addEventListener("change", () => {
+      const view = chartConfig(figure);
+      chart.data = view.data;
+      chart.options = view.options;
+      chart.update("none");
+      download.href = posterPng(figure);
+    });
+  }
 }
 
 document.fonts.ready.then(() => document.querySelectorAll(".river-graph").forEach(showFigure));

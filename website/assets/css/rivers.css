@@ -18,6 +18,11 @@
   font: 700 1rem/1.4 var(--sans);
 }
 
+.river-details h4 {
+  margin: 0;
+  font: 650 1.1rem/1.35 var(--sans);
+}
+
 .content h3, .river-equations p + h3 {
   margin-top: 1.6rem;
 }
@@ -65,11 +70,6 @@
   color: var(--muted);
 }
 
-mi[mathvariant="bold"] {
-  font-weight: 700;
-  text-transform: none;
-}
-
 .symbols {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -104,7 +104,16 @@ mi[mathvariant="bold"] {
   gap: 1.25rem;
 }
 
-.flood-photo img {
+.target-levels {
+  max-width: 54ch;
+  margin-top: 1rem;
+}
+
+.plan-target-figure {
+  align-self: center;
+}
+
+.flood-photo img, .plan-target-figure img {
   aspect-ratio: auto;
 }
 
@@ -238,6 +247,33 @@ mi[mathvariant="bold"] {
 
 .figure-data table {
   margin-block: .5rem;
+}
+
+.curve-zoom {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: fit-content;
+  margin-top: .75rem;
+  font-size: .94rem;
+  cursor: pointer;
+}
+
+.curve-zoom input {
+  margin: 0;
+  accent-color: var(--controller);
+}
+
+.curve-table {
+  max-height: 17rem;
+  overflow: auto;
+  margin-top: .75rem;
+}
+
+.curve-table th[scope="col"] {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
 }
 
 .figure-download {

@@ -8,7 +8,7 @@
 {{ $mayFourth := 19 }}
 {{ $planRise := mul 100 (sub (index $plan.lake_ontario_level_m $mayFourth) (index $plan.lake_ontario_level_m $mayThird)) }}
 {{ $mpcRise := mul 100 (sub (index $mpc.lake_ontario_level_m $mayFourth) (index $mpc.lake_ontario_level_m $mayThird)) }}
-<figure class="river-graph" data-river="{{ .id }}">
+<figure class="river-graph" data-figure="{{ .id }}">
   <figcaption>
     <h3 id="{{ .id }}-figure-title">{{ if $lake }}How much did Lake Ontario rise?{{ else }}Where did the water go?{{ end }}</h3>
     <p class="figure-period">2017 replay · {{ if $lake }}Last quarter-month of May{{ else }}Four model periods per month{{ end }}</p>
