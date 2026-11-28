@@ -39,7 +39,7 @@ OUTPUT_PATH = Path("experiments") / "mpc_shooting"
 WANDB_PROJECT = "bilevel_reservoirs"
 POLICY_ID = 0
 START_STEP = 48
-N_STEPS = 48
+N_STEPS = 200
 PREDICTION_HORIZON = 4
 SHOOTING_MAXITER = 20
 
