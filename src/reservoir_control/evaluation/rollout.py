@@ -29,7 +29,6 @@ class IncompleteEpisodeError(RuntimeError):
 def run_episode(
     session: EnvironmentSession,
     controller: Callable[[Any, Mapping[str, Any]], Any],
-    *,
     max_steps: int,
     seed: int | None = None,
     options: dict | None = None,

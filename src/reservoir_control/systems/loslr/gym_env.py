@@ -52,7 +52,7 @@ class OntarioOttawaEnv(gym.Env):
             dtype=np.float32,
         )
 
-    def reset(self, *, seed=None, options=None):
+    def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         year = int((options or {}).get("year", self.np_random.choice(self.years)))
         if year not in self.years:

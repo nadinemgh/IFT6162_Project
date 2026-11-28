@@ -69,7 +69,7 @@ class SharedContractChecks(unittest.TestCase):
 
     def test_episode_runner_does_not_invent_terminal_flags_or_call_other_controller(self):
         class Session:
-            def reset(self, *, seed=None, options=None):
+            def reset(self, seed=None, options=None):
                 self.count = 0
                 return EpisodeStart([0.0])
 
@@ -87,7 +87,7 @@ class SharedContractChecks(unittest.TestCase):
 
     def test_gym_boundary_preserves_terminal_observation_and_requires_reset(self):
         class Session:
-            def reset(self, *, seed=None, options=None):
+            def reset(self, seed=None, options=None):
                 return EpisodeStart(np.array([1.0], np.float32))
 
             def step(self, action):

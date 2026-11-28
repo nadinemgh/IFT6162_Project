@@ -10,7 +10,7 @@ from reservoir_control.systems.loslr.physics import FLOW_SCALE
 
 
 def prepared_case(
-    name, year, trajectory, start, base, inflows, capacities, design_label, *, bank=None
+    name, year, trajectory, start, base, inflows, capacities, design_label, bank=None
 ):
     trajectory = trajectory.copy()
     p = len(trajectory)

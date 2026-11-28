@@ -103,7 +103,7 @@ class Ontario(Agent):
 
 
 class AdjustFlow(Mechanism):
-    def __init__(self, *, constraint_fn: Callable = planLimits, **kwargs):
+    def __init__(self, constraint_fn: Callable = planLimits, **kwargs):
         super().__init__(**kwargs)
 
         self.constraint_fn = constraint_fn
@@ -140,7 +140,7 @@ class AdjustFlow(Mechanism):
 
         return limits["ontFlow"], limits["ontRegime"]
 
-    def apply(self, mdp: MDPState, action, *, september_rule="off") -> MDPState:
+    def apply(self, mdp: MDPState, action, september_rule="off") -> MDPState:
         t = mdp.t
         data = mdp.params
         flow, regime = self.constrain(

@@ -60,8 +60,15 @@ def gae(rewards, values, next_values, terminated, truncated, gamma, lam):
 
 class PPOAgent:
     def __init__(
-        self, config=PPOConfig(), *, action_low, action_high, seed=123, observation_scales=None
+        self,
+        config=PPOConfig(),
+        action_low=None,
+        action_high=None,
+        seed=123,
+        observation_scales=None,
     ):
+        if action_low is None or action_high is None:
+            raise TypeError("PPOAgent requires action_low and action_high")
         torch.manual_seed(seed)
         self.config = config
         self.seed = seed
@@ -74,7 +81,7 @@ class PPOAgent:
         self.steps = 0
 
     @torch.no_grad()
-    def act(self, observation, *, deterministic=False):
+    def act(self, observation, deterministic=False):
         observation_tensor = torch.as_tensor(observation, dtype=torch.float32).reshape(1, -1)
         distribution = self.model.distribution(observation_tensor)
         latent = distribution.mean if deterministic else distribution.sample()

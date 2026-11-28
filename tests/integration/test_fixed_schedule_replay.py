@@ -1,19 +1,27 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from gymnasium.spaces import Box
 
 from reservoir_control.experiments.coupled_forecast import (
+    capped_follower,
     forecast_f_ceiling,
     forecast_forcing,
+    forecast_trajectory,
     native_step,
+    stage_flow_boundary,
 )
+from reservoir_control.experiments.coupled_planning import MPC_ARMS, CoupledPlanner
 from reservoir_control.experiments.fixed_schedule_replay import replay
 from reservoir_control.study_config import REPO_ROOT, load_follower_config
+from reservoir_control.systems.loslr.coupled import f_limit_target, load_protocol
 from reservoir_control.systems.loslr.data import read_trace, trace_path
 from reservoir_control.systems.loslr.operator import AdjustFlow
 from reservoir_control.systems.ottawa.forecasts import forecast_bank, recession_bank
+from reservoir_control.systems.ottawa.hard_follower import FollowerTolerances, make_problem
+from reservoir_control.systems.ottawa.routing import TransitState
 
 pytestmark = pytest.mark.integration
 
@@ -128,3 +136,106 @@ def test_forecast_f_ceiling_brackets_native_limit(inputs):
             assert allowed == 580.0
         else:
             assert regime == "F" and allowed < 580.0
+
+
+def test_hard_shoreline_checks_every_ontario_lead(inputs):
+    trajectory, _, _ = inputs
+    rows = trajectory.iloc[:2].to_dict("records")
+    rows[0].update(ontNTS_QM1=5800.0, ontNTS_QM2=5830.0)
+    limits = SimpleNamespace(constrain=lambda forcing, start, end, flow, *args, **kw: (flow, "RF"))
+    args = (
+        rows,
+        [5800.0, 5800.0],
+        np.zeros(2),
+        [2000.0, 2000.0],
+        [15000.0, 15000.0],
+        (75.50, 580.0, 1.0),
+        limits,
+        FollowerTolerances(),
+    )
+    assert forecast_trajectory(*args)[1] == "admissible"
+    frame, reason, detail = forecast_trajectory(*args, shoreline_cap_m=75.50)
+    assert frame is None
+    assert reason == "ontario_shoreline_lead_2"
+    assert detail["forecast_end_m"] > 75.50
+
+
+def test_strict_pointe_claire_stage_limits_routed_flow_and_follower(inputs):
+    trajectory, config, _ = inputs
+    rows = trajectory.iloc[:1].to_dict("records")
+    state = (74.444, 580.0, 1.0)
+    schedule = [5800.0]
+    roughness = rows[0]["ptclaireR"]
+    boundary = stage_flow_boundary(f_limit_target(state[0]), roughness)
+    problem = make_problem(
+        config, {"downstream_capacity_m3_s": [15000.0]}, 0, 3e9, 900.0, TransitState(()), [900.0]
+    )
+    capped = capped_follower(problem, rows, schedule, state[0], hard_stage=True)
+    assert capped.downstream_capacity_m3_s[0] == pytest.approx(boundary, abs=0.001)
+    limits = SimpleNamespace(constrain=lambda forcing, start, end, flow, *args, **kw: (flow, "RF"))
+    for change, expected in ((-1.0, "admissible"), (1.0, "pointe_claire_stage_lead_1")):
+        _, reason, _ = forecast_trajectory(
+            rows,
+            schedule,
+            np.array([0.0]),
+            [boundary + change - schedule[0]],
+            problem.downstream_capacity_m3_s,
+            state,
+            limits,
+            FollowerTolerances(),
+            hard_stage=True,
+        )
+        assert reason == expected
+
+
+@pytest.mark.parametrize("arm", MPC_ARMS)
+def test_wider_search_changes_later_release_to_stay_below_shoreline(inputs, arm):
+    trajectory, config, _ = inputs
+    rows = trajectory.iloc[:2].to_dict("records")
+    rows[0].update(ontNTS_QM1=6000.0, ontNTS_QM2=7000.0)
+    scenario = {"downstream_capacity_m3_s": [12000.0, 12000.0]}
+    problem = make_problem(config, scenario, 0, 3e9, 900.0, TransitState(()), [900.0, 900.0])
+
+    def constrain(forcing, start, end, flow, *args, **kwargs):
+        return (min(flow, 600.0) if forcing["QM"] == rows[0]["QM"] else flow), "RF"
+
+    context = (0, problem, 75.49, 600.0, 1.0, SimpleNamespace(constrain=constrain))
+    case = {"rows": rows, "config": config, "scenario": scenario | {"realized_net_inflow_m3_s": []}}
+    settings = (case, load_protocol(), FollowerTolerances(), "original")
+    compact = CoupledPlanner(*settings, hard_flood_checks=True)
+    wider = CoupledPlanner(*settings, hard_flood_checks=True, wider_search=True)
+    assert compact.plan(context, arm, 6000.0, 6000.0, guard_next=False)[0] is None
+    choice, retried, stage, probes = wider.plan(context, arm, 6000.0, 6000.0, guard_next=False)
+    assert retried and probes == {"wider_independent_leads": True}
+    assert stage == "wider_independent_leads"
+    assert choice.ontario_executable_release_m3_s[0] == 6000.0
+    assert choice.ontario_executable_release_m3_s[1] >= 6703.0
+
+
+@pytest.mark.parametrize("arm", MPC_ARMS)
+def test_early_release_reorders_feasible_schedules_only_inside_buffer(inputs, arm):
+    trajectory, config, _ = inputs
+    rows = trajectory.to_dict("records")
+    rows[0].update(ontNTS_QM1=6000.0, ontNTS_QM2=6000.0)
+    scenario = {"downstream_capacity_m3_s": [12000.0, 12000.0]}
+    problem = make_problem(config, scenario, 0, 3e9, 900.0, TransitState(()), [900.0, 900.0])
+    limits = SimpleNamespace(constrain=lambda forcing, start, end, flow, *args, **kw: (flow, "RF"))
+    case = {"rows": rows, "config": config, "scenario": scenario}
+    settings = (case, load_protocol(), FollowerTolerances(), "original")
+    baseline = CoupledPlanner(*settings, hard_flood_checks=True)
+    early = CoupledPlanner(*settings, hard_flood_checks=True, early_release_buffer_m=0.15)
+    for level in (75.34, 75.36):
+        context = (0, problem, level, 600.0, 1.0, limits)
+        ordinary = baseline.plan(context, arm, 6000.0, 6000.0, guard_next=False)[0]
+        choice, _, stage, _ = early.plan(context, arm, 6000.0, 6000.0, guard_next=False)
+        if level < 75.35:
+            assert stage == "ordinary"
+            assert (
+                choice.ontario_executable_release_m3_s == ordinary.ontario_executable_release_m3_s
+            )
+        else:
+            assert stage == "early_release"
+            assert (
+                choice.ontario_executable_release_m3_s[0]
+                > ordinary.ontario_executable_release_m3_s[0]
+            )

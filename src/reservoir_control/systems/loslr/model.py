@@ -102,7 +102,6 @@ class OntarioModel:
         action: ReleaseRequest | float,
         forcing: Forcing,
         time: DecisionTime,
-        *,
         decision: DecisionInputs | None = None,
     ) -> Transition[OntarioState]:
         limits = self.release_limits(state, action, time, decision=decision, forcing=forcing)
@@ -148,7 +147,6 @@ class OntarioModel:
         state: OntarioState,
         action: ReleaseRequest | float,
         time: DecisionTime,
-        *,
         decision: DecisionInputs | None = None,
         forcing: Forcing | None = None,
     ) -> dict:

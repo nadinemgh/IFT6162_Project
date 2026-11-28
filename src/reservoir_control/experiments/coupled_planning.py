@@ -11,24 +11,49 @@ from reservoir_control.experiments.coupled_forecast import (
     native_step,
 )
 from reservoir_control.systems.loslr.coupled import f_limit_target, operating_cost
-from reservoir_control.systems.loslr.physics import FLOW_SCALE
+from reservoir_control.systems.loslr.physics import CONVERSION, FLOW_SCALE
 from reservoir_control.systems.ottawa.hard_follower import solve_hard_follower
 
 OFFSETS = (0, -400, 400, -800, 800, -1200, 1200, -2000, 2000)
+WIDER_OFFSETS = (-1200, -600, 0, 600, 1200, 2000)
+MPC_ARMS = ("external_mpc", "stackelberg_mpc")
 
 
 class CoupledPlanner:
     """Generate, screen, and rank releases from the current decision context."""
 
-    def __init__(self, case, costs, tolerance, recovery_mode):
+    def __init__(
+        self,
+        case,
+        costs,
+        tolerance,
+        recovery_mode,
+        hard_flood_checks=False,
+        wider_search=False,
+        early_release_buffer_m=None,
+    ):
         self.case = case
         self.rows = case["rows"]
         self.config = case["config"]
         self.costs = costs
         self.tolerance = tolerance
         self.recovery_mode = recovery_mode
+        self.hard_flood_checks = hard_flood_checks
+        self.wider_search = wider_search
+        self.early_release_buffer_m = early_release_buffer_m
 
-    def _schedules(self, context, problem, neutral, *, profiles=False):
+    def _early_release_active(self, context, neutral):
+        if self.early_release_buffer_m is None:
+            return False
+        step, problem, level, *_ = context
+        horizon = min(len(problem.duration_seconds), ONTARIO_HORIZON)
+        issued = self.rows[step]
+        supply = np.array([issued[f"ontNTS_QM{lead}"] for lead in range(1, horizon + 1)])
+        changes = (supply - neutral) / (FLOW_SCALE * CONVERSION)
+        peak = level + np.cumsum(changes).max(initial=0.0)
+        return peak >= self.costs["ontario_flood_cap_m"] - self.early_release_buffer_m
+
+    def _schedules(self, context, problem, neutral, profiles=False, wider=False):
         k, _, level, previous, ice, mechanism = context
         horizon = len(problem.duration_seconds)
         rows = self.rows[k : k + horizon]
@@ -38,7 +63,15 @@ class CoupledPlanner:
         )
         n = min(horizon, ONTARIO_HORIZON)
         requests = [(neutral + offset, *([neutral] * (n - 1))) for offset in OFFSETS]
-        if profiles:
+        if wider:
+            room_by_lead = (
+                np.asarray(problem.downstream_capacity_m3_s, dtype=float)
+                - problem.other_downstream_m3_s
+                - arrival
+            )
+            levels = tuple(neutral + offset for offset in WIDER_OFFSETS)
+            requests = product(*(sorted({*levels, room}) for room in room_by_lead[:n]))
+        elif profiles:
             room = np.min(
                 np.subtract(problem.downstream_capacity_m3_s, problem.other_downstream_m3_s)[
                     1 : n + 1
@@ -84,14 +117,29 @@ class CoupledPlanner:
         return rows, arrival, sorted(schedules)
 
     def _screen(
-        self, context, problem, requested, neutral, arm, *, profiles=False, candidate_audit=None
+        self,
+        context,
+        problem,
+        requested,
+        neutral,
+        arm,
+        profiles=False,
+        wider=False,
+        early_release=False,
+        candidate_audit=None,
+        rejections=None,
     ):
         k, _, level, previous, ice, mechanism = context
-        rows, nominal, schedules = self._schedules(context, problem, neutral, profiles=profiles)
+        rows, nominal, schedules = self._schedules(
+            context, problem, neutral, profiles=profiles, wider=wider
+        )
         state = level, previous, ice
+        rejection_prefix = "wide_" if wider else ""
 
-        def forecast(schedule, arrivals):
-            frame, _, _ = forecast_trajectory(
+        shoreline_cap = self.costs["ontario_flood_cap_m"] if self.hard_flood_checks else None
+
+        def forecast(schedule, arrivals, hard_stage=False):
+            frame, reason, _ = forecast_trajectory(
                 rows,
                 schedule,
                 arrivals,
@@ -100,7 +148,11 @@ class CoupledPlanner:
                 state,
                 mechanism,
                 self.tolerance,
+                shoreline_cap_m=shoreline_cap,
+                hard_stage=hard_stage,
             )
+            if rejections is not None and frame is None:
+                rejections[rejection_prefix + reason] += 1
             return frame
 
         def score(frame, schedule):
@@ -143,18 +195,26 @@ class CoupledPlanner:
                             [row["ptclaireLevel"] for row in frame],
                             excess,
                         )
+
+        def rank(score, schedule):
+            return (-schedule[0] if early_release else 0.0), score, schedule
+
         best = None
-        for key, schedule in sorted(ranked):
-            capped = capped_follower(problem, rows, schedule, level)
+        for key, schedule in sorted(ranked, key=lambda item: rank(*item)):
+            capped = capped_follower(
+                problem, rows, schedule, level, hard_stage=self.hard_flood_checks
+            )
             response = solve_hard_follower(capped, self.tolerance)
             if response.status == "infeasible":
+                if rejections is not None:
+                    rejections[rejection_prefix + "ottawa_infeasible"] += 1
                 continue
             if not response.success:
                 raise ArithmeticError(response.message)
             arrivals = (
                 capped.routing_matrix @ response.release_m3_s + capped.in_transit_contribution_m3_s
             )
-            frame = forecast(schedule, arrivals)
+            frame = forecast(schedule, arrivals, hard_stage=self.hard_flood_checks)
             if frame is None:
                 continue
             if arm == "ppo" and candidate_audit is not None:
@@ -185,21 +245,24 @@ class CoupledPlanner:
                         "nominal_downstream_stage_m": nominal_stage,
                     }
                 )
-            rank = response_score, schedule
-            if best is None or rank < best[0]:
-                best = rank, capped
+            response_rank = rank(response_score, schedule)
+            if best is None or response_rank < best[0]:
+                best = response_rank, capped
         return None if best is None else best[1]
 
-    def plan(self, context, arm, requested, neutral, *, guard_next, candidate_audit=None):
+    def plan(
+        self, context, arm, requested, neutral, guard_next, candidate_audit=None, rejections=None
+    ):
         """Select an executable schedule and report any recovery attempts."""
         k, base, *_ = context
+        early_release = self._early_release_active(context, neutral)
 
         def guard(problem):
             upper = np.array(problem.storage_maximum_m3)
             upper[1:] -= 700.0 * problem.duration_seconds[0]
             return replace(problem, storage_maximum_m3=upper)
 
-        def select(problem, *, profiles=False):
+        def select(problem, profiles=False, wider=False):
             if self.recovery_mode == "peak_protected" and k >= 2:
                 known = self.case["scenario"]["realized_net_inflow_m3_s"][:k]
                 older = known[max(0, k - 4) : -1]
@@ -221,13 +284,16 @@ class CoupledPlanner:
                 neutral,
                 arm,
                 profiles=profiles,
+                wider=wider,
+                early_release=early_release,
                 candidate_audit=candidate_audit,
+                rejections=rejections,
             )
 
         ordinary = guard(base) if guard_next else base
         choice = select(ordinary, profiles=self.recovery_mode == "proactive_profiles")
         if choice is not None:
-            return choice, False, "ordinary", {}
+            return choice, False, "early_release" if early_release else "ordinary", {}
 
         realized = self.case["scenario"]["realized_net_inflow_m3_s"]
         past = (
@@ -238,11 +304,13 @@ class CoupledPlanner:
         retry = replace(base, net_inflow_m3_s=np.full(len(base.net_inflow_m3_s), past))
         guarded_retry = guard(retry)
         choice = select(guarded_retry)
-        if choice is not None or self.recovery_mode == "original":
+        if choice is not None:
             return choice, True, "guarded_persistence", {}
 
-        options = [("reserve_released", retry, False)]
-        if self.recovery_mode != "reserve":
+        options = []
+        if self.recovery_mode != "original":
+            options.append(("reserve_released", retry, False))
+        if self.recovery_mode not in ("original", "reserve"):
             options.extend(
                 [
                     ("wider_ordinary", ordinary, True),
@@ -256,4 +324,9 @@ class CoupledPlanner:
             probes[label] = candidate is not None
             if candidate is not None and self.recovery_mode != "audit":
                 return candidate, True, label, probes
+        if self.wider_search:
+            candidate = select(ordinary, wider=True)
+            probes["wider_independent_leads"] = candidate is not None
+            if candidate is not None and self.recovery_mode != "audit":
+                return candidate, True, "wider_independent_leads", probes
         return None, True, "guarded_persistence", probes

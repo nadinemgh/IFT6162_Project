@@ -110,6 +110,25 @@ for controller in rule_curve external_mpc stackelberg_mpc; do
 done
 ```
 
+**Hard flood check experiment.** Evaluate both MPC variants with the 75.50 m
+Ontario end-of-period bound and the Pointe-Claire stage tier from Plan 2014.
+The checks use forecasts. Review realized exposure and `candidate_rejections`
+separately in the output. The 2017 and 2019 pilot stopped at decisions 13
+and 16 respectively for both variants.
+Add `--wider-search` and use a fresh output directory to retry rejected
+decisions with independent release options at each Ontario forecast lead.
+This fallback uses the original issued forecast and the same hard checks.
+Add `--early-release-buffer-m 0.15` to try the early-release experiment.
+When the rule-curve forecast gets within the buffer of 75.50 m, MPC
+prefers the largest feasible first release and uses the original cost
+to break ties. The buffer is an alert distance.
+
+```sh
+uv run --locked --group ontario python -m reservoir_control.experiments.final_coupled_study \
+  --mode development --event-only --recovery peak_protected --hard-flood-checks \
+  --output results/loslr/hard_flood_events
+```
+
 **PPO.** Train five checkpoints once, or point `training_root` to an
 existing directory containing the five saved seed runs and skip the loop.
 

@@ -2,6 +2,7 @@ import json
 import logging
 from argparse import ArgumentParser
 from dataclasses import asdict
+from math import isfinite
 from pathlib import Path
 
 import torch
@@ -10,7 +11,7 @@ import reservoir_control.systems.ottawa.forecasts as forecasts
 from reservoir_control.controllers.ppo.agent import PPOAgent
 from reservoir_control.evaluation.provenance import digest, json_value
 from reservoir_control.experiments.coupled_cases import annual_cases, stress_cases
-from reservoir_control.experiments.coupled_planning import OFFSETS
+from reservoir_control.experiments.coupled_planning import MPC_ARMS, OFFSETS, WIDER_OFFSETS
 from reservoir_control.experiments.coupled_runs import ARMS, PPO, evaluate, train
 from reservoir_control.experiments.final_coupled_env import HardCoupledEnv
 from reservoir_control.study_config import COUPLED_CONFIG as CONFIG
@@ -36,6 +37,21 @@ def main():
     parser.add_argument(
         "--controller", choices=ARMS, help="Evaluate one controller (default: all four)"
     )
+    parser.add_argument(
+        "--hard-flood-checks",
+        action="store_true",
+        help="Enforce forecasted Ontario and Pointe-Claire stage bounds (default arms: both MPC variants)",
+    )
+    parser.add_argument(
+        "--wider-search",
+        action="store_true",
+        help="Search independent per-lead release offsets after hard-flood planning fails",
+    )
+    parser.add_argument(
+        "--early-release-buffer-m",
+        type=float,
+        help="Prefer higher feasible first releases when the rule-curve forecast enters this shoreline buffer",
+    )
     parser.add_argument("--seed", type=int)
     parser.add_argument(
         "--recovery",
@@ -58,11 +74,24 @@ def main():
         "--stress-design", type=Path, help="Use the declared alternative synthetic stress inputs"
     )
     args = parser.parse_args()
+    if args.wider_search and not args.hard_flood_checks:
+        parser.error("--wider-search requires --hard-flood-checks")
+    if args.early_release_buffer_m is not None and (
+        not args.hard_flood_checks
+        or not isfinite(args.early_release_buffer_m)
+        or args.early_release_buffer_m <= 0
+    ):
+        parser.error(
+            "--early-release-buffer-m requires --hard-flood-checks and a positive finite buffer"
+        )
     protocol, design = load_protocol(), load_settings(CONFIG, "annual")
     costs = {**protocol, "incomplete_penalty": design["incomplete_penalty"]}
     base = load_follower_config()
     training = args.mode in ("smoke", "train")
-    controllers = (args.controller,) if args.controller else ARMS
+    default_controllers = MPC_ARMS if args.hard_flood_checks else ARMS
+    controllers = (args.controller,) if args.controller else default_controllers
+    if args.hard_flood_checks and (training or any(arm not in MPC_ARMS for arm in controllers)):
+        parser.error("--hard-flood-checks applies only to MPC evaluation")
     if training and args.controller:
         parser.error("--controller applies only to evaluation")
     if training and args.recovery not in ("original", "profiles"):
@@ -115,6 +144,9 @@ def main():
     plan = {
         "mode": args.mode,
         "recovery": args.recovery,
+        "hard_flood_checks": args.hard_flood_checks,
+        "wider_candidate_offsets_m3_s": WIDER_OFFSETS if args.wider_search else None,
+        "early_release_buffer_m": args.early_release_buffer_m,
         "years": years,
         "case_names": [case["name"] for case in cases],
         "controllers": ("ppo",) if training else controllers,
@@ -153,6 +185,9 @@ def main():
             args.output,
             recovery_mode=args.recovery,
             controllers=controllers,
+            hard_flood_checks=args.hard_flood_checks,
+            wider_search=args.wider_search,
+            early_release_buffer_m=args.early_release_buffer_m,
         )
 
 

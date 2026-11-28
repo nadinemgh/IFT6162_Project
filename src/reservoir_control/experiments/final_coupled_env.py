@@ -1,8 +1,10 @@
+from collections import Counter
+
 import gymnasium as gym
 import numpy as np
 from gymnasium.spaces import Box
 
-from reservoir_control.experiments.coupled_planning import CoupledPlanner
+from reservoir_control.experiments.coupled_planning import MPC_ARMS, CoupledPlanner
 from reservoir_control.experiments.fixed_schedule_replay import replay_steps
 from reservoir_control.systems.loslr.adapter import decision_time
 from reservoir_control.systems.loslr.coupled import f_limit_target, operating_cost
@@ -17,12 +19,25 @@ OBSERVATION_DIM = 77
 class HardCoupledEnv(gym.Env):
     """PPO submits a rule-curve residual through the same finite execution filter."""
 
-    def __init__(self, model, cases, costs, *, native_costs=False, recovery_mode="original"):
+    def __init__(
+        self,
+        model,
+        cases,
+        costs,
+        native_costs=False,
+        recovery_mode="original",
+        hard_flood_checks=False,
+        wider_search=False,
+        early_release_buffer_m=None,
+    ):
         self.model = model
         self.rule = Plan2014(model.reference)
         self.cases = cases
         self.costs = costs
         self.native_costs = native_costs
+        self.hard_flood_checks = hard_flood_checks
+        self.wider_search = wider_search
+        self.early_release_buffer_m = early_release_buffer_m
         if recovery_mode not in (
             "original",
             "audit",
@@ -36,7 +51,7 @@ class HardCoupledEnv(gym.Env):
         self.action_space = Box(-2000.0, 2000.0, (1,), dtype=np.float32)
         self.observation_space = Box(-np.inf, np.inf, (OBSERVATION_DIM,), dtype=np.float32)
 
-    def reset(self, *, seed=None, options=None):
+    def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         index = (options or {}).get("case")
         if index is None:
@@ -63,7 +78,7 @@ class HardCoupledEnv(gym.Env):
         self.context = next(self.generator)
         return self.observation(), {"case": self.case["name"]}
 
-    def observation(self, *, neutral=None):
+    def observation(self, neutral=None):
         k, problem, level, previous, ice, _ = self.context
         row = self.rows[k]
         s = self.state
@@ -117,8 +132,18 @@ class HardCoupledEnv(gym.Env):
         )
         return self.rule.action(self.state, forecast, decision_time(row, k)).m3_s
 
-    def plan(self, arm, requested, neutral, *, candidate_audit=None):
-        planner = CoupledPlanner(self.case, self.costs, self.tolerance, self.recovery_mode)
+    def plan(self, arm, requested, neutral, candidate_audit=None, rejections=None):
+        planner = CoupledPlanner(
+            self.case,
+            self.costs,
+            self.tolerance,
+            self.recovery_mode,
+            hard_flood_checks=self.hard_flood_checks and arm in MPC_ARMS,
+            wider_search=self.wider_search and self.hard_flood_checks and arm in MPC_ARMS,
+            early_release_buffer_m=self.early_release_buffer_m
+            if self.hard_flood_checks and arm in MPC_ARMS
+            else None,
+        )
         return planner.plan(
             self.context,
             arm,
@@ -126,6 +151,7 @@ class HardCoupledEnv(gym.Env):
             neutral,
             guard_next=self.guard_next,
             candidate_audit=candidate_audit,
+            rejections=rejections,
         )
 
     def apply(self, arm, residual=0.0):
@@ -133,13 +159,16 @@ class HardCoupledEnv(gym.Env):
         neutral = self.neutral_request()
         previous_observation = self.observation(neutral=neutral)
         requested = max(0.0, neutral + residual)
-        choice, recovery, stage, probes = self.plan(arm, requested, neutral)
+        rejections = Counter() if self.hard_flood_checks and arm in MPC_ARMS else None
+        choice, recovery, stage, probes = self.plan(arm, requested, neutral, rejections=rejections)
         self.guard_next = recovery and choice is not None
         try:
             following_context = self.generator.send(choice)
         except StopIteration:
             following_context = None
         row = self.records[-1]
+        if rejections is not None:
+            row["candidate_rejections"] = dict(rejections)
         executed = row["status"] == "executed"
         violation = executed and row["ottawa_storage_violation_m3"] > self.tolerance.storage_m3
         terminated = following_context is None

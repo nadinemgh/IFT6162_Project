@@ -59,7 +59,6 @@ class RuleCurveCfg(OptimizerConfig):
     @override
     def training(
         self,
-        *,
         data_path: str | Path = Path("data"),
         forecast_lead_time: ForecastLeadTime = ForecastLeadTime.annual,
         forecast_skill: ForecastSkill = ForecastSkill.sqAR,
@@ -117,7 +116,7 @@ class RuleCurveCfg(OptimizerConfig):
         return super().environment(env=env, env_config=env_config, **kwargs)
 
     @override
-    def _env_creator(self, *, agents_cfgs=None, **kwargs):
+    def _env_creator(self, agents_cfgs=None, **kwargs):
         if agents_cfgs is not None:
             kwargs["agents_cfg_dict"] = agents_cfgs
 

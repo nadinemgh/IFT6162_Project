@@ -6,14 +6,14 @@ from reservoir_control.core.contracts import EnvironmentSession
 class GymnasiumAdapter(gym.Env):
     metadata = {"render_modes": []}
 
-    def __init__(self, session: EnvironmentSession, *, action_space, observation_space):
+    def __init__(self, session: EnvironmentSession, action_space, observation_space):
         super().__init__()
         self.session = session
         self.action_space = action_space
         self.observation_space = observation_space
         self._needs_reset = True
 
-    def reset(self, *, seed=None, options=None):
+    def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         result = self.session.reset(seed=seed, options=options)
         self._needs_reset = False

@@ -2,7 +2,7 @@ import numpy as np
 
 
 def inflow_forecast(
-    mode, realized_past, initial_estimate, horizon, rng, sigma, *, perfect_values=None
+    mode, realized_past, initial_estimate, horizon, rng, sigma, perfect_values=None
 ):
     if mode == "perfect":
         if perfect_values is None or len(perfect_values) != horizon:
@@ -41,7 +41,7 @@ def forecast_bank(realized, mode, seed, initial_estimate, sigma, maximum_horizon
     return bank
 
 
-def recession_bank(observed, persistence, *, jump_minimum_m3_s=None):
+def recession_bank(observed, persistence, jump_minimum_m3_s=None):
     """Keep lead one, then let positive departures from recent history decay."""
     if len(observed) != len(persistence):
         raise ValueError("Observation series and forecast bank must share the same clock")

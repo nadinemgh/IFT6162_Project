@@ -129,7 +129,7 @@ class OntarioPlanningAdapter:
             target_state = self.forecast_step(target_state, rule_action, estimate, time).state
         return OntarioPlanningProblem(initial, stages, target_state)
 
-    def expand(self, path, stage, *, final, problem):
+    def expand(self, path, stage, final, problem):
         estimate, time = stage
         state = path.steps[-1].state if path.steps else problem.initial_state
         rule_action = self.rule.action(state, estimate.forecast, time)

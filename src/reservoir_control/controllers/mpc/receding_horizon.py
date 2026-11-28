@@ -8,7 +8,7 @@ class PreparedProblem(Protocol):
 
 class PlanningAdapter(Protocol):
     def prepare(self, initial, decision, start) -> PreparedProblem: ...
-    def expand(self, path, stage, *, final: bool, problem: PreparedProblem) -> Iterable[Any]: ...
+    def expand(self, path, stage, final: bool, problem: PreparedProblem) -> Iterable[Any]: ...
     def rank(self, path) -> tuple: ...
 
 
@@ -19,7 +19,7 @@ class RecedingHorizonSearch:
     and ranking. The application executes the first action and replans.
     """
 
-    def __init__(self, adapter: PlanningAdapter, *, beam_width: int = 12):
+    def __init__(self, adapter: PlanningAdapter, beam_width: int = 12):
         if isinstance(beam_width, bool) or not isinstance(beam_width, int) or beam_width < 1:
             raise ValueError("Beam width must be a positive integer")
         self.adapter = adapter

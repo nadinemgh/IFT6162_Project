@@ -2,7 +2,7 @@ class NestedResponseSearch:
     def __init__(self, response, rollout, rank):
         self.response, self.rollout, self.rank = response, rollout, rank
 
-    def plan(self, schedules, *, fixed_response=None):
+    def plan(self, schedules, fixed_response=None):
         plans = []
         for schedule in schedules:
             response = self.response(schedule) if fixed_response is None else fixed_response

@@ -81,7 +81,7 @@ def f_limit_target(ontario_beginning_m):
 
 
 def operating_cost(
-    start_level, end_level, downstream, release, previous_release, c, *, terminal=False
+    start_level, end_level, downstream, release, previous_release, c, terminal=False
 ):
     upstream = max(0.0, end_level - c["ontario_flood_cap_m"])
     down = max(0.0, downstream - f_limit_target(start_level))
@@ -172,7 +172,7 @@ class CoupledPlanningAdapter:
             DURATION,
         )
 
-    def evaluate(self, state, storage, decision, time, schedule, *, response=None):
+    def evaluate(self, state, storage, decision, time, schedule, response=None):
         c = self.settings
         if response is None:
             response = self.response(state, storage, decision, schedule)
@@ -220,7 +220,7 @@ class CoupledPlanningAdapter:
                 pattern = np.r_[np.full(count, offset), np.zeros(4 - count)]
                 yield np.clip(neutral + pattern, 0.0, 11500.0)
 
-    def plan(self, state, storage, decision, time, *, anticipating):
+    def plan(self, state, storage, decision, time, anticipating):
         neutral = self.neutral(state, decision, time)
         fixed = None if anticipating else self.response(state, storage, decision, neutral)
         search = NestedResponseSearch(

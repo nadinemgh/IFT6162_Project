@@ -6,11 +6,12 @@ import pandas as pd
 import torch
 
 from reservoir_control.controllers.ppo.agent import PPOAgent, PPOConfig
+from reservoir_control.experiments.coupled_planning import MPC_ARMS
 from reservoir_control.experiments.final_coupled_env import OBSERVATION_DIM, HardCoupledEnv
 
 LOG = logging.getLogger(__name__)
 
-ARMS = ("rule_curve", "external_mpc", "stackelberg_mpc", "ppo")
+ARMS = ("rule_curve", *MPC_ARMS, "ppo")
 PPO = PPOConfig(
     observation_dim=OBSERVATION_DIM,
     hidden=32,
@@ -22,7 +23,7 @@ PPO = PPOConfig(
 )
 
 
-def train(env, seed, budget, out, *, checkpoint_steps=()):
+def train(env, seed, budget, out, checkpoint_steps=()):
     torch.set_num_threads(1)
     out.mkdir(parents=True, exist_ok=False)
     agent = PPOAgent(PPO, action_low=-2000.0, action_high=2000.0, seed=seed)
@@ -88,9 +89,27 @@ def train(env, seed, budget, out, *, checkpoint_steps=()):
 
 
 def evaluate(
-    model, cases, costs, agents, destination, *, recovery_mode="original", controllers=ARMS
+    model,
+    cases,
+    costs,
+    agents,
+    destination,
+    recovery_mode="original",
+    controllers=ARMS,
+    hard_flood_checks=False,
+    wider_search=False,
+    early_release_buffer_m=None,
 ):
-    env = HardCoupledEnv(model, cases, costs, native_costs=True, recovery_mode=recovery_mode)
+    env = HardCoupledEnv(
+        model,
+        cases,
+        costs,
+        native_costs=True,
+        recovery_mode=recovery_mode,
+        hard_flood_checks=hard_flood_checks,
+        wider_search=wider_search,
+        early_release_buffer_m=early_release_buffer_m,
+    )
     policies = [(arm, None) for arm in controllers if arm != "ppo"]
     if "ppo" in controllers:
         policies.extend(("ppo", agent) for agent in agents)
