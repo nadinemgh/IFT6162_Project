@@ -4,7 +4,16 @@
 
 **Yes on operating cost in the shared benchmark, with mixed flood results.** Stackelberg averaged **2.1% lower operating cost** than filtered Plan 2014 across 20 historical years and **1.0% lower** across the original 18 evaluation years. Mean Ontario shoreline exposure rose slightly in both groups. In the 2017 and 2019 flood cases taken together, cost fell **3.1%** and Ontario exposure fell **1.4%**. Modeled Lake St. Louis exposure was zero for both controllers throughout the shared benchmark.
 
-External-ranked MPC achieved the same releases and results in that benchmark, so it provides no evidence of a separate gain from anticipating Ottawa. Under the separate hard-limit experiment, Stackelberg finished **15 of 20 years** versus **14** for External-ranked MPC. It completed **2011** and cost **1.9% more** across the 14 years both finished. Filtered Plan 2014 was evaluated under the shared benchmark rules, so the extra completion measures a gain over External-ranked MPC under hard limits.
+External-ranked MPC achieved the same releases and results in that benchmark, so the cost improvement over Plan 2014 was shared by both MPCs.
+
+## When did Stackelberg beat External-ranked MPC?
+
+Stackelberg can help when Ottawa responds differently to different Ontario release schedules and that response changes **which schedule is feasible or ranks first**. For example, the timing of Ottawa arrivals can make an Ontario release feasible under the Lake St. Louis flood limit. When the Ottawa response leaves the feasible options and their ranking unchanged, both planners choose the same release, as they did in the shared benchmark.
+
+**What a stop means.** At the next decision, the planner found no Ontario release that had a feasible continuation in all five forecast scenarios under the native release rules and hard flood limits. The simulation ended before issuing a release for that period. A **stop at decision 13** therefore means **12 of 48 quarter-months were completed**. A stop records a planning failure. Reported flood exposure covers the periods actually simulated, and the stopped run has no full-year cost.
+
+- **More completed years under the final hard limits.** Stackelberg finished **15 of 20** years versus **14** for External-ranked MPC. The difference was **2011**, when Stackelberg finished all 48 periods and External-ranked MPC stopped after 19. Stackelberg’s mean cost was **1.9% higher** across the 14 years both finished.
+- **Lower cost in the earlier joint-headroom experiment.** Both planners finished the same **11 of 18** years. Stackelberg’s mean cost on those years was **3.1% lower**. That advantage held under the earlier settings.
 
 ## System and evaluation
 
@@ -63,12 +72,21 @@ Keep **filtered Plan 2014** as the operator baseline and **peak-protected Extern
 
 [Operating cost](final_plots/cost.png) · [Upstream coastal impacts](final_plots/upstream_coastal.png) · [Downstream coastal impacts](final_plots/downstream_coastal.png) · [Hydropower value](final_plots/hydropower_value.png) · [Recreational boating cost](final_plots/recreational_boating.png)
 
-The local verification outputs are under `results/loslr/ottawa_frozen_history_v1/` and `results/loslr/flood_case_early_release_v2/`. The local gauge report is under `results/ottawa/reach_validation_verified_v1/`. To check the saved controller runs and regenerate the three summary figures from the repository root:
+### Quarter-month measures and releases
+
+Each figure aligns a performance measure with Ontario and Ottawa releases over all 960 quarter-months of the shared benchmark. The MPC traces overlap exactly. PPO shows the five-seed mean. Line breaks mark annual resets, and shading marks the 2017 and 2019 flood years.
+
+[Operating reward](final_plots/macro_operating_reward.png) · [Upstream coastal impacts](final_plots/macro_upstream_coastal.png) · [Downstream coastal impacts](final_plots/macro_downstream_coastal.png) · [Hydropower value](final_plots/macro_hydropower_value.png) · [Recreational boating cost](final_plots/macro_recreational_boating.png)
+
+The local verification outputs are under `results/loslr/ottawa_frozen_history_v1/` and `results/loslr/flood_case_early_release_v2/`. The local gauge report is under `results/ottawa/reach_validation_verified_v1/`. Use these commands from the repository root to check the saved runs and regenerate the summary and quarter-month figures.
 
 ```sh
 .venv-ontario/bin/python results/loslr/summarize_frozen_ottawa_history.py \
   --batch results/loslr/ottawa_frozen_history_v1
 
 .venv-ontario/bin/python results/loslr/plot_results_summary.py \
+  --output final_plots
+
+.venv-ontario/bin/python results/loslr/plot_quarter_month_benchmark.py \
   --output final_plots
 ```
