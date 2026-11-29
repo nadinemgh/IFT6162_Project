@@ -649,13 +649,49 @@ h1 {
   border-top: 1px solid var(--hairline);
 }
 
-.river-details h3, .river-graph h3, .river-replay > h3, .overview h3, .caveats h3, .technology h3 {
+.river-details h3, .river-graph :is(h3, h4), .river-replay > :is(h3, h4), .overview h3, .caveats h3, .technology h3 {
+  margin: 0;
   font: 400 clamp(1.55rem, 2.3vw, 2.15rem)/1.14 var(--serif);
   letter-spacing: -.025em;
 }
 
-.math-topic h3 {
+.math-topic :is(h3, h4) {
+  margin: 0;
   font: 700 1rem/1.4 var(--sans);
+}
+
+.planning-section {
+  padding-block: clamp(2.5rem, 5vw, 4.75rem);
+  border-bottom: 2px solid var(--map-line);
+}
+
+.planning-overview > h3 {
+  margin-block: 1.5rem .6rem;
+  font: 400 clamp(1.55rem, 2.3vw, 2.15rem)/1.14 var(--serif);
+}
+
+.planning-overview > p {
+  max-width: 72ch;
+  margin-block: .65rem;
+}
+
+.planning-overview > .math-topic {
+  margin-top: 1.5rem;
+}
+
+.baseline-method > .content {
+  grid-column: 1 / -1;
+}
+
+.content .mpc-method-title {
+  margin: 0;
+  font: 400 clamp(1.75rem, 3vw, 2.7rem)/1.1 var(--serif);
+  letter-spacing: -.03em;
+}
+
+.planning-section > .section-next, .planning-overview > .section-next {
+  display: flex;
+  margin: 1.75rem 0 0 auto;
 }
 
 .equation-heading {
@@ -1237,7 +1273,11 @@ h1 {
   gap: .65rem;
 }
 
-.chart h4 {
+.chart:only-child {
+  grid-column: 1 / -1;
+}
+
+.chart :is(h4, h5) {
   margin: 0;
   font: 650 1.12rem/1.35 var(--sans);
 }
