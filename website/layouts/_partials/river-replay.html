@@ -5,7 +5,8 @@
   "ottawa_storage_m3"         (dict "title" "Water in the Ottawa reservoir" "unit" "billion m³")
   "lake_st_louis_level_m"     (dict "title" "Lake St. Louis at Pointe-Claire" "unit" "m") }}
 <section class="river-replay" id="{{ .id }}-replay" tabindex="-1" aria-labelledby="{{ .id }}-replay-title">
-  <h3 id="{{ .id }}-replay-title">{{ .title }}</h3>
+  {{ if .compare }}<h3 id="{{ .id }}-replay-title">{{ .title }}</h3>
+  {{ else }}<h4 id="{{ .id }}-replay-title">{{ .title }}</h4>{{ end }}
   <p>{{ .description | markdownify }}</p>
   <p class="replay-status" role="status">Loading trajectories…</p>
   <noscript><p><a href="{{ "replay.json" | relURL }}">Open the trajectory data</a> or enable JavaScript for playback.</p></noscript>
@@ -14,8 +15,8 @@
     <div class="charts">
       {{ range .fields }}
         {{ $chart := index $fields . }}
-        <figure class="chart" data-field="{{ . }}" data-unit="{{ $chart.unit }}"{{ if $.compare }} data-compare-policies{{ end }}>
-          <figcaption><h4>{{ $chart.title }}</h4><span>{{ $chart.unit }}</span></figcaption>
+        <figure class="chart" data-field="{{ . }}" data-unit="{{ $chart.unit }}"{{ if or $.compare $.policy }} data-compare-policies{{ end }}{{ with $.policy }} data-policy="{{ . }}"{{ end }}>
+          <figcaption>{{ if $.compare }}<h4>{{ $chart.title }}</h4>{{ else }}<h5>{{ $chart.title }}</h5>{{ end }}<span>{{ $chart.unit }}</span></figcaption>
           <svg class="plot" role="img" aria-label="{{ $chart.title }} in {{ $chart.unit }}" aria-describedby="{{ $.id }}-{{ . }}-values"></svg>
           <p class="chart-values" id="{{ $.id }}-{{ . }}-values"></p>
         </figure>

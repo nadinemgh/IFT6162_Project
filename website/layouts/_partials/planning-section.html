@@ -1,0 +1,13 @@
+<section class="planning-section" id="{{ .id }}" tabindex="-1" aria-labelledby="title-{{ .id }}">
+  <h2 id="title-{{ .id }}">{{ .title }}</h2>
+  <section class="planning-overview" id="ottawa-decision" aria-labelledby="title-ottawa-decision">
+    <h3 id="title-ottawa-decision">What does each operator minimize?</h3>
+    <p>In all three model predictive controllers (MPCs), Ottawa uses the same reservoir model, costs and operating limits. Given Lake Ontario’s proposed schedule, Ottawa chooses releases to keep storage and outflow near their targets and limit changes at its outlet. A larger Lake Ontario release can leave less room for Ottawa’s water at Lake St. Louis, so Ottawa can choose a different release under the same objective.</p>
+    <p>Only Lake Ontario’s decision rule changes. Our <a href="#plan-2014-baseline">Plan 2014 baseline</a> chooses the feasible schedule whose first release comes closest to the official rule’s request. The other two controllers minimize the same penalties for water levels and changes in dam release. <a href="#ordinary-mpc">Forecast-based MPC</a> uses one Ottawa forecast for all candidate schedules. <a href="#anticipating-mpc">Stackelberg MPC</a> uses Ottawa’s predicted response to each one.</p>
+    {{ partial "math-topic.html" (dict "section" . "key" "ottawa_optimization" "minor" true) }}
+    {{ partial "next-section.html" (dict "id" "plan-2014-baseline" "label" "Plan 2014 baseline MPC") }}
+  </section>
+  {{ range .methods }}{{ partial "spotlight.html" . }}{{ end }}
+  {{ with .replay }}{{ partial "river-replay.html" . }}{{ end }}
+  {{ partial "next-section.html" .next }}
+</section>

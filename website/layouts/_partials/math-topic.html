@@ -1,5 +1,5 @@
 {{ $equation := index hugo.Data.equations .key }}
 {{ $heading := $equation.id | default (printf "%s-%s" .section.id ($equation.title | anchorize)) }}
 <div class="math-topic"{{ with .anchor }} id="{{ . }}"{{ end }}>
-  {{ partial "equation.html" (dict "equation" $equation "id" $heading "title" $equation.title "topic" (printf "%s, %s" .section.title $equation.title)) }}
+  {{ partial "equation.html" (dict "equation" $equation "id" $heading "title" $equation.title "topic" (printf "%s, %s" .section.title $equation.title) "minor" (or .minor .section.strategy)) }}
 </div>

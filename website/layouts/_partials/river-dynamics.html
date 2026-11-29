@@ -16,18 +16,18 @@
     {{ end }}
   </div>
 
-  {{ $topics := slice "lake_horizon" "lake_controls" "lake_cost" "lake_terminal_cost" "lake_constraints" "lake_optimization" }}
+  {{ $topics := slice "lake_horizon" "lake_controls" "lake_constraints" }}
   {{ if not $lake }}
-    {{ $topics = slice "ottawa_horizon" "ottawa_controls" "ottawa_cost" "ottawa_terminal_cost" "ottawa_bounds" "ottawa_optimization" }}
+    {{ $topics = slice "ottawa_horizon" "ottawa_controls" "ottawa_cost" "ottawa_terminal_cost" "ottawa_bounds" }}
   {{ end }}
   {{ range $topics }}
     {{ partial "math-topic.html" (dict "section" $ "key" .) }}
   {{ end }}
   {{ if $lake }}
-    <p class="math-source">The two MPC controllers choose Lake Ontario releases based on predicted water levels and how much the dam release changes from one quarter-month to the next. After each simulated release, we use impact models from the third-party Lake Ontario–St. Lawrence River simulator to estimate the number of buildings affected by flooding, recreational boating costs, and hydropower value. We use those estimates to compare runs.
+    <p class="math-source">The <a href="#plan-2014-baseline">Plan 2014 baseline</a> and <a href="#lake-ontario-mpcs">both MPCs</a> use this lake balance and these operating limits. After each simulated release, we use impact models from the third-party Lake Ontario–St. Lawrence River simulator to estimate the number of buildings affected by flooding, recreational boating costs, and hydropower value. We use those estimates to compare runs.
       <a href="{{ $model }}/systems/loslr/operator.py#L55-L64">Impact models</a> ·
       <a href="https://github.com/pierrelux/rlbook/blob/fe139e6794c668cf0882345228990d3a518d94ed/receding-horizon-control.md#the-receding-horizon-principle">Course formulation</a></p>
   {{ else }}
-    <p class="math-source">A larger Lake Ontario release next period leaves less room downstream for water that Ottawa releases today. If that limit binds, Ottawa can respond by holding more water in storage. <a href="#lake-ontario-constraints">Downstream ceiling</a></p>
+    <p class="math-source">All three policies use these Ottawa costs and constraints. A larger Lake Ontario release next period can leave less room downstream for water that Ottawa releases today. Ottawa can respond by holding more water in storage. <a href="#ottawa-river-optimization">Ottawa’s optimization</a> · <a href="#lake-ontario-constraints">Downstream ceiling</a></p>
   {{ end }}
 </section>

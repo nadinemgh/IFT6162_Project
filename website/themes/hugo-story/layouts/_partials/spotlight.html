@@ -1,10 +1,11 @@
 <section class="spotlight {{ .style }}" id="{{ .id }}" tabindex="-1" aria-labelledby="title-{{ .id }}">
   <div class="content">
     <hgroup>
-      <h2 id="title-{{ .id }}">{{ .title }}</h2>
+      {{ if .strategy }}<h3 class="mpc-method-title" id="title-{{ .id }}">{{ .title }}</h3>
+      {{ else }}<h2 id="title-{{ .id }}">{{ .title }}</h2>{{ end }}
       <p>{{ .subtitle }}</p>
     </hgroup>
-    <p>{{ .content }}</p>
+    <p>{{ .content | markdownify }}</p>
     {{ with .note }}<p class="field-note">{{ . }}</p>{{ end }}
   </div>
   {{ with .image }}
@@ -12,10 +13,17 @@
       <img src="{{ .src | relURL }}" alt="{{ .alt }}" width="{{ .width }}" height="{{ .height }}" loading="lazy">
       <figcaption>{{ .caption }}. <a href="{{ .source }}">{{ .photographer }}</a> (cropped), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</figcaption>
     </figure>
+  {{ end }}
+  {{ if .image }}
+    {{ partial "river-dynamics.html" . }}
+  {{ else if eq .strategy "baseline" }}
+    <div class="controller-math">
+      {{ partial "math-topic.html" (dict "section" . "key" "lake_baseline") }}
+    </div>
   {{ else }}
     {{ partial "method-diagram.html" . }}
+    {{ partial "controller-math.html" . }}
   {{ end }}
-  {{ if .image }}{{ partial "river-dynamics.html" . }}{{ else }}{{ partial "controller-math.html" . }}{{ end }}
   {{ with .river_examples }}
     <div class="river-examples">
       {{ range where hugo.Data.story.spotlights "id" "in" . }}
@@ -23,6 +31,6 @@
       {{ end }}
     </div>
   {{ end }}
-  {{ with .replay }}{{ partial "river-replay.html" . }}{{ end }}
+  {{ range .replays }}{{ partial "river-replay.html" . }}{{ end }}
   {{ partial "next-section.html" .next }}
 </section>

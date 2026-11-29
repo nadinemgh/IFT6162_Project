@@ -102,8 +102,11 @@ async function startReplay() {
 
   /** Draw both rivers through the same date. Before playback, show the January starting values. */
   function updateQuarter(shown) {
-    const { baseline, chosen, name } = selection(data);
-    charts.forEach((figure, i) => renderChart(figure, scales[i], data, baseline, chosen, name, shown));
+    const { baseline, policies } = selection(data);
+    charts.forEach((figure, i) => {
+      const policy = figure.dataset.policy ?? state.policy;
+      renderChart(figure, scales[i], data, baseline, policies[policy], policyNames[policy], shown);
+    });
   }
   const clock = playback(timelines, updateQuarter);
 

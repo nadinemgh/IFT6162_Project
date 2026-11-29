@@ -78,6 +78,7 @@ lake_cost:
     - ['Q_k^{\mathrm{LO}}-Q_{k-1}^{\mathrm{LO}}', 'Change from the previous dam release (m³/s). Divide by 1,000 m³/s and square the result, then apply the weight 0.01. The clearest way to read 0.01 is as a trade-off. For one quarter-month, the objective gives the same 0.01 points to a 1,000 m³/s release change, a 10 cm high-water overshoot, or a 20 cm low-water shortfall.']
 
 lake_terminal_cost:
+  id: lake-ontario-terminal-cost
   code:
     - [View code, src/reservoir_control/systems/loslr/coupled.py#L93-L97]
     - [Parameters, configs/coupled.json#L20-L21]
@@ -190,7 +191,7 @@ lake_horizon:
     - ['t', 'The quarter-month when the controller makes its plan. The replay calendar starts at 1.']
     - ['k', 'How many quarter-months ahead a release is planned. Step *k* = 0 is the current quarter-month. A release at step *k* is for calendar quarter-month *t* + *k*.']
     - ['T', 'The last quarter-month on the replay calendar. A full year ends at *T* = 48, so *T* − *t* + 1 counts the quarter-months left, including the current one.']
-    - ['N', 'How many quarter-months Lake Ontario scores in one plan, up to four in the reference replay. It scores steps 0 through *N* − 1, executes the first release and replans next quarter-month. The [seasonal storage experiment](#spring-policy-figures) also varied the outlook at each decision by testing five forecast scenarios.']
+    - ['N', 'Number of quarter-months in a candidate Lake Ontario plan, up to four in the reference replay. It covers steps 0 through *N* − 1. Lake Ontario executes the first release and replans next quarter-month. The [seasonal storage experiment](#spring-policy-figures) also varied the outlook at each decision by testing five forecast scenarios.']
   example: 'When the controller plans in quarter-month 17, quarter-month 18 is *k* = 1. When it replans in quarter-month 18, that same quarter-month becomes *k* = 0. [Receding-horizon indexing in the course book](https://github.com/pierrelux/rlbook/blob/fe139e6794c668cf0882345228990d3a518d94ed/receding-horizon-control.md#L88-L99).'
 
 hard_flood_limits:
@@ -212,29 +213,21 @@ hard_flood_limits:
     - ['\widehat h^{\mathrm{PC}}_{k|t}', 'Pointe-Claire level on Lake St. Louis, predicted with the Ottawa response to the proposed Lake Ontario releases and rounded to the nearest centimetre. Both MPCs check this response.']
     - ['F', 'The [Pointe-Claire target](#pointe-claire-target) for the starting Lake Ontario level. The planner also converts this target to a combined-flow ceiling for the Ottawa solver using the [Pointe-Claire rating curve](#pointe-claire-water-level).']
 
-lake_optimization:
+lake_baseline:
   code:
-    - [View code, src/reservoir_control/experiments/coupled_planning.py#L164-L187]
-    - [Schedule selection, src/reservoir_control/experiments/coupled_planning.py#L205-L257]
-  title: Lake Ontario optimization
-  id: lake-ontario-optimization
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L189-L193]
+    - [Feasibility checks, src/reservoir_control/experiments/coupled_planning.py#L209-L232]
+  title: How the Plan 2014 baseline chooses a release
+  id: plan-2014-baseline-selection
   latex: |-
-    \begin{aligned}
-    J_{\mathrm{LO}}(\vec{Q}^{\mathrm{LO},\star};\vec{a})
-      &= \min_{\vec{X},\,\vec{Q}^{\mathrm{LO}}}\Bigl( c_N^{\mathrm{LO}}(\vec{x}_N) + \sum_{k=0}^{N-1}c_k^{\mathrm{LO}}(\vec{x}_k,Q_k^{\mathrm{LO}};a_k) \Bigr)\\
-    \text{subject to}\quad
-      &\vec{x}_0=\vec{x}_t^{\text{observed}},\quad \vec{Q}^{\mathrm{LO}}\in\mathcal A_t,\\
-      &\vec{x}_{k+1}=f_k(\vec{x}_k,Q_k^{\mathrm{LO}};a_k).
-    \end{aligned}
+    \vec{Q}_{\mathrm{baseline}}^{\mathrm{LO},\star}\in
+    \operatorname*{arg\,min}_{\vec{Q}^{\mathrm{LO}}\in\mathcal A_t}
+    \left|Q_0^{\mathrm{LO}}-Q_t^{\mathrm{Plan\,2014}}\right|.
   symbols:
-    - ['J_{\mathrm{LO}}(\vec{Q}^{\mathrm{LO},\star};\vec{a})', 'Lowest Lake Ontario score among eligible schedules for these Ottawa arrivals. The star marks a release schedule that attains this minimum.']
-    - ['c_N^{\mathrm{LO}}', 'One [terminal cost](#lake-ontario-terminal-cost) for the final level if the plan reaches year end.']
-    - ['c_k^{\mathrm{LO}}', 'One [stage cost](#lake-ontario-cost-function) per planned release. Adding these costs to the terminal cost gives the course book’s Bolza objective.']
-    - ['\vec{X},\ \vec{x}_k', 'The state trajectory starts with the lake level and previous release observed at decision t. It then gives the predicted state at each step through N.']
-    - ['\vec{Q}^{\mathrm{LO}}', 'Candidate schedule of N Lake Ontario dam releases (m³/s), one for each planning step.']
-    - ['\vec{a}', 'Sequence of Ottawa arrivals at Lake St. Louis. Its entry at step k is aₖ (m³/s).']
-    - ['f_k', 'Simulator update for step k. It returns the next state vector using the supply forecast available at decision date t.']
-    - ['\mathcal A_t', 'Candidate schedules that pass the operating and response checks at this decision.']
+    - ['Q_t^{\mathrm{Plan\,2014}}', 'Lake Ontario release requested by the [Plan 2014 rule](#plan-2014) for the current quarter-month t (m³/s).']
+    - ['Q_0^{\mathrm{LO}}', 'First release in the candidate Lake Ontario schedule (m³/s). An exact match to the requested release gives a difference of zero.']
+    - ['\mathcal A_t', 'Tested schedules that meet the dam’s operating limits and let Ottawa respect its storage, outlet and downstream flow limits.']
+    - ['\vec{Q}_{\mathrm{baseline}}^{\mathrm{LO},\star}', 'A feasible schedule with the smallest absolute difference at the first step. Lake Ontario carries out that release and repeats the calculation next quarter-month.']
 
 ottawa_controls:
   code:
@@ -294,16 +287,28 @@ forecast_mpc:
   code:
     - [View code, src/reservoir_control/experiments/coupled_planning.py#L189-L198]
     - [Feasible choice, src/reservoir_control/experiments/coupled_planning.py#L209-L232]
-  title: Forecast-based MPC optimization
+    - [Cost calculation, src/reservoir_control/experiments/coupled_planning.py#L164-L187]
+    - [Schedule selection, src/reservoir_control/experiments/coupled_planning.py#L205-L257]
+  title: Lake Ontario objective with a fixed Ottawa forecast
+  id: ordinary-mpc-forecast-based-mpc-optimization
   latex: |-
-    \vec{Q}_F^{\mathrm{LO},\star}\in
-    \operatorname*{arg\,min}_{\vec{Q}^{\mathrm{LO}}\in\mathcal A_t}
-    J_{\mathrm{LO}}(\vec{Q}^{\mathrm{LO}};\widehat{\vec{a}}_t)
-  symbols:
-    - ['J_{\mathrm{LO}}', 'The sum of Lake Ontario’s stage and terminal costs for a candidate release schedule. [Lake Ontario optimization](#lake-ontario-optimization).']
-    - ['\widehat{\vec{a}}_t', 'Fixed forecast of Ottawa arrivals at Lake St. Louis (m³/s), used for every candidate.']
-    - ['\mathcal A_t', 'Eligible Lake Ontario schedules at decision date t. Ottawa must be able to respond to each announcement.']
-    - ['\vec{Q}_F^{\mathrm{LO},\star}', 'Lowest-scoring eligible schedule selected by forecast-based MPC.']
+    \begin{aligned}
+    J_{\mathrm{LO}}^\star
+      &= \min_{\vec{X},\,\vec{Q}^{\mathrm{LO}}}\Bigl( c_N^{\mathrm{LO}}(\vec{x}_N) + \sum_{k=0}^{N-1}c_k^{\mathrm{LO}}(\vec{x}_k,Q_k^{\mathrm{LO}};a_k) \Bigr)\\
+    \text{subject to}\quad
+      &\vec{x}_0=\vec{x}_t^{\text{observed}},\quad \vec{Q}^{\mathrm{LO}}\in\mathcal A_t,\\
+      &\vec{x}_{k+1}=f_k(\vec{x}_k,Q_k^{\mathrm{LO}};a_k),\\
+    \text{where}\quad &\vec{a}=\widehat{\vec{a}}_t.
+    \end{aligned}
+  symbols: &lake_mpc_symbols
+    - ['J_{\mathrm{LO}}^\star', 'Lowest predicted Lake Ontario cost among the eligible schedules. The controller executes the first release of a schedule that earns this score.']
+    - ['c_N^{\mathrm{LO}}', 'One [terminal cost](#lake-ontario-terminal-cost) for the final level if the plan reaches year end.']
+    - ['c_k^{\mathrm{LO}}', 'One [stage cost](#lake-ontario-cost-function) per planned release. Adding these costs to the terminal cost gives the course book’s Bolza objective.']
+    - ['\vec{X},\ \vec{x}_k', 'The state trajectory starts with the lake level and previous release observed at decision t. It then gives the predicted state at each step through N.']
+    - ['\vec{Q}^{\mathrm{LO}}', 'Candidate schedule of N Lake Ontario dam releases (m³/s), one for each planning step.']
+    - ['\vec{a},\ a_k', 'Sequence of Ottawa flows arriving at Lake St. Louis and its value at step k (m³/s). This flow helps determine the predicted Pointe-Claire level. The last line specifies which forecast this policy uses.']
+    - ['f_k', 'Simulator update for step k. It returns the next state vector using the supply forecast available at decision date t.']
+    - ['\mathcal A_t', 'Candidate schedules that pass the operating and response checks at this decision.']
 
 ottawa_response:
   code:
@@ -320,13 +325,16 @@ stackelberg_mpc:
   code:
     - [View code, src/reservoir_control/experiments/coupled_planning.py#L220-L234]
     - [Minimum score, src/reservoir_control/experiments/coupled_planning.py#L254-L257]
-  title: Stackelberg MPC optimization
+    - [Cost calculation, src/reservoir_control/experiments/coupled_planning.py#L164-L187]
+  title: Lake Ontario objective with Ottawa’s best response
+  id: anticipating-mpc-stackelberg-mpc-optimization
   latex: |-
-    \vec{Q}_S^{\mathrm{LO},\star}\in
-    \operatorname*{arg\,min}_{\vec{Q}^{\mathrm{LO}}\in\mathcal A_t}
-    J_{\mathrm{LO}}\big(\vec{Q}^{\mathrm{LO}};\vec{a}_t^\star(\vec{Q}^{\mathrm{LO}})\big)
-  symbols:
-    - ['J_{\mathrm{LO}}', 'The sum of Lake Ontario’s stage and terminal costs for a candidate release schedule. [Lake Ontario optimization](#lake-ontario-optimization).']
-    - ['\vec{a}_t^\star(\vec{Q}^{\mathrm{LO}})', 'Ottawa arrivals predicted from the best response to this particular candidate (m³/s).']
-    - ['\mathcal A_t', 'Eligible Lake Ontario schedules that satisfy the operating and response checks at decision date t.']
-    - ['\vec{Q}_S^{\mathrm{LO},\star}', 'Lowest-scoring eligible schedule selected by Stackelberg MPC. The operators execute the first pair of releases and solve again next quarter-month.']
+    \begin{aligned}
+    J_{\mathrm{LO}}^\star
+      &= \min_{\vec{X},\,\vec{Q}^{\mathrm{LO}}}\Bigl( c_N^{\mathrm{LO}}(\vec{x}_N) + \sum_{k=0}^{N-1}c_k^{\mathrm{LO}}(\vec{x}_k,Q_k^{\mathrm{LO}};a_k) \Bigr)\\
+    \text{subject to}\quad
+      &\vec{x}_0=\vec{x}_t^{\text{observed}},\quad \vec{Q}^{\mathrm{LO}}\in\mathcal A_t,\\
+      &\vec{x}_{k+1}=f_k(\vec{x}_k,Q_k^{\mathrm{LO}};a_k),\\
+    \text{where}\quad &\vec{a}=\vec{a}_t^\star(\vec{Q}^{\mathrm{LO}}).
+    \end{aligned}
+  symbols: *lake_mpc_symbols
