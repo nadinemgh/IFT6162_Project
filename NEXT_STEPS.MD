@@ -22,6 +22,13 @@ Ontario remains the leader. It proposes a release schedule, and Ottawa optimizes
 
 The 2017 ice cap puts this case on a separate track. A follow-up would test whether the system could have entered winter with more room.
 
+### Supply-aware terminal cost
+
+Use `forNTS` to make the cost of ending a planning horizon at a given Lake Ontario level depend on expected water supply. In the coupled replay, `forNTS` is the mean net total supply over the previous 48 quarter-months and is available at decision time.
+
+- [ ] **Isolate the effect in both coupled MPCs.** Compare the frozen policy, a fixed-target penalty at each planning horizon's end, and a supply-aware penalty at that same point. Choose the weight and target rule on development years. Keep the search, native release rules, forecasts, and Ottawa's follower objective fixed.
+- [ ] **Evaluate the frozen candidate under the common benchmark score.** Report completion, operating cost, flood exposure at both lakes, physical violations, and boating cost. Keep the evaluation score fixed across controllers.
+
 Reproduce the historical shoreline and 2019 sensitivity diagnostics with fresh output directories.
 
 ```sh
