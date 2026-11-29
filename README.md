@@ -85,6 +85,15 @@ MPC runs. Both MPCs took the same releases in the shared benchmark.
 The hard-limit release paths diverged slightly in 2019, and both planners
 stopped before the end of April.
 
+Moving the early-release preference to January created 5.1 cm more Ontario
+room in 2017 and about 1.5 cm in 2019. Both planners still stopped. In 2017,
+an optimistic release bound allows only 12.4 cm of extra room before the
+stop, below the 22.4 cm required by the issued forecast under the ice cap.
+In 2019, changing Ontario releases alone fell short with Ottawa's releases
+fixed and Ontario levels held at or below the archived path. A relaxed
+joint-release search found candidates, all of which failed the native
+checks applied in this diagnostic.
+
 Across 18 matched annual replays, all four controllers completed every
 run with zero modeled Lake St. Louis exposure and zero physical violations
 above numerical tolerances. Both MPC variants lowered
