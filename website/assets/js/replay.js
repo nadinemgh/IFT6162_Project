@@ -10,7 +10,7 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const state = { year: "2017", policy: "ordinary", quartersShown: 0 };
 let timer;
 
-/** Give both rivers the same play or pause action. */
+/** Give the river examples and the policy comparison the same play or pause action. */
 function showPlaying(playing) {
   for (const button of document.querySelectorAll("[data-play]")) {
     button.textContent = playing ? "Pause" : "Play";
@@ -101,7 +101,7 @@ function updateResults({ year, design, policies, baseline, chosen, name }) {
   ]) metricRow(annual, title, [baseline[key], chosen[key]], digits, divisor);
 }
 
-/** Expose all three panels together, with a local message if loading fails. */
+/** Expose the replay panels together, with a local message if loading fails. */
 function showPanels(ready) {
   for (const panel of document.querySelectorAll("[data-replay-panel]")) panel.hidden = !ready;
   for (const status of document.querySelectorAll(".replay-status")) {

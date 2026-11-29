@@ -102,15 +102,11 @@ export function resultScales(data) {
   return scales;
 }
 
-/** Draw the active metric and fill its numeric table when the reader opens it. */
+/** Draw the active metric and keep its accessible table in sync with the chart. */
 export function peakResult(figure, Chart, theme) {
   const canvas = figure.querySelector("canvas");
-  const details = figure.querySelector("details");
-  let chart, tableData;
-  function updateTable() {
-    if (details.open && tableData) fillTable(figure.querySelector("table"), ...tableData);
-  }
-  details.addEventListener("toggle", updateTable);
+  const table = figure.querySelector("table");
+  let chart;
   return function draw(data, scenario, field, scale) {
     figure.hidden = !field;
     if (!field) return;
@@ -132,8 +128,7 @@ export function peakResult(figure, Chart, theme) {
     caption.dataset.kind = kind || "hard";
     caption.textContent = note;
     canvas.setAttribute("aria-label", title + ". " + note + " Chart values follow.");
-    tableData = [labels, datasets, digits, title];
-    updateTable();
+    fillTable(table, labels, datasets, digits, title);
     if (!chart) {
       chart = new Chart(canvas, { type: "line", data: { labels: [], datasets: [] }, options: {
         maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },

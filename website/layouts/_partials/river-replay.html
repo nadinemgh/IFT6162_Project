@@ -1,31 +1,27 @@
-{{ $lake := eq .id "lake-ontario" }}
-{{ $fields := slice
-  (dict "field" "lake_ontario_release_m3_s" "title" "Lake Ontario release" "unit" "m³/s")
-  (dict "field" "lake_ontario_level_m" "title" "Lake Ontario level" "unit" "m") }}
-{{ if not $lake }}
-  {{ $fields = slice
-    (dict "field" "ottawa_release_m3_s" "title" "Ottawa reservoir release" "unit" "m³/s")
-    (dict "field" "lake_st_louis_level_m" "title" "Lake St. Louis at Pointe-Claire" "unit" "m") }}
-{{ end }}
+{{ $fields := dict
+  "lake_ontario_release_m3_s" (dict "title" "Lake Ontario release" "unit" "m³/s")
+  "lake_ontario_level_m"      (dict "title" "Lake Ontario level" "unit" "m")
+  "ottawa_release_m3_s"       (dict "title" "Ottawa reservoir release" "unit" "m³/s")
+  "ottawa_storage_m3"         (dict "title" "Water in the Ottawa reservoir" "unit" "billion m³")
+  "lake_st_louis_level_m"     (dict "title" "Lake St. Louis at Pointe-Claire" "unit" "m") }}
 <section class="river-replay" id="{{ .id }}-replay" tabindex="-1" aria-labelledby="{{ .id }}-replay-title">
-  <h3 id="{{ .id }}-replay-title">{{ if $lake }}Follow the Lake Ontario release{{ else }}Follow the water downstream{{ end }}</h3>
-  <p>{{ if $lake }}Compare the dam release with the resulting lake level. Shading marks April through June.{{ else }}Compare Ottawa’s release with the level at Pointe-Claire one quarter-month later.{{ end }} These full-year replays use flood penalties. Press Play or move the slider to draw both rivers through the same date. <a href="#flood-limits">See the runs with hard flood limits</a>.</p>
+  <h3 id="{{ .id }}-replay-title">{{ .title }}</h3>
+  <p>{{ .description | markdownify }}</p>
   <p class="replay-status" role="status">Loading trajectories…</p>
   <noscript><p><a href="{{ "replay.json" | relURL }}">Open the trajectory data</a> or enable JavaScript for playback.</p></noscript>
   <div data-replay-panel hidden>
-    {{ partial "replay-controls.html" (dict "id" .id "label" .title "timeline" true) }}
+    {{ partial "replay-controls.html" (dict "id" .id "label" .title "annual" true "yearOnly" (not .compare) "timeline" true) }}
     <div class="charts">
-      {{ range $fields }}
-        <figure class="chart" data-field="{{ .field }}" data-unit="{{ .unit }}">
-          <figcaption><h4>{{ .title }}</h4><span>{{ .unit }}</span></figcaption>
-          <svg class="plot" role="img" aria-label="{{ .title }} in {{ .unit }}"></svg>
+      {{ range .fields }}
+        {{ $chart := index $fields . }}
+        <figure class="chart" data-field="{{ . }}" data-unit="{{ $chart.unit }}"{{ if $.compare }} data-compare-policies{{ end }}>
+          <figcaption><h4>{{ $chart.title }}</h4><span>{{ $chart.unit }}</span></figcaption>
+          <svg class="plot" role="img" aria-label="{{ $chart.title }} in {{ $chart.unit }}"></svg>
           <p class="chart-values"></p>
         </figure>
       {{ end }}
     </div>
-    <p class="threshold-note"><span class="limit-key" aria-hidden="true"></span>
-      {{ if $lake }}The dotted line marks 75.50 m IGLD 1985. Exceeding it adds a flood cost to the Lake Ontario objective.
-      {{ else }}The <a href="#pointe-claire-target">Pointe-Claire target</a> ranges from 22.10 to 22.48 m IGLD 1985. Each policy’s beginning Lake Ontario level selects its tier. Dotted lines show the applicable targets. The modeled Ottawa operator enforces a downstream flow ceiling.{{ end }}
-    </p>
+    {{ with .limit }}<p class="threshold-note"><span class="limit-key" aria-hidden="true"></span> {{ . | markdownify }}</p>{{ end }}
+    {{ with .finding }}<p class="scenario-note">{{ . | markdownify }}</p>{{ end }}
   </div>
 </section>

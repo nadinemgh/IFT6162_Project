@@ -126,7 +126,7 @@
   font-weight: 600;
 }
 
-.inflow-history summary, .peak-result summary {
+.inflow-history summary {
   color: var(--water);
 }
 
@@ -180,10 +180,6 @@
   margin-top: .8rem;
 }
 
-.peak-result details {
-  font-size: .88rem;
-}
-
 .peak-guide {
   margin: .4rem 0;
 }
@@ -203,11 +199,6 @@
 
 .peak-grid:has(> .peak-result[hidden]) {
   grid-template-columns: minmax(0, 1fr);
-}
-
-.peak-explorer .table-wrap {
-  max-height: 21rem;
-  overflow: auto;
 }
 
 .peak-result[hidden] {

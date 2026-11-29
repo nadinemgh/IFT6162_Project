@@ -22,8 +22,7 @@
       <canvas role="img" aria-labelledby="hard-completion-title" aria-describedby="hard-completion-note"></canvas>
     </div>
     <p class="figure-note" id="hard-completion-note">Four decisions make one month. Each bar ends at the last release the model executed. Later water levels are unknown when a run stops.</p>
-    <details class="figure-data" open>
-      <summary>View chart data</summary>
+    <div class="figure-data">
       <table>
         <caption>Quarter-months completed out of 48</caption>
         <thead><tr><th scope="col">Policy</th>{{ range $year, $case := $study.years }}<th scope="col">{{ $year }}</th>{{ end }}</tr></thead>
@@ -34,8 +33,7 @@
           </tr>
         {{ end }}</tbody>
       </table>
-    </details>
-    <a class="figure-download" download="flood-limits-completion.png" hidden>Download figure (PNG)</a>
+    </div>
   </figure>
   <div class="controller-math">
     {{ partial "math-topic.html" (dict "section" . "key" "hard_flood_limits") }}

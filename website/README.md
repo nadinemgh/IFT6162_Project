@@ -32,7 +32,7 @@ If your browser requests reduced motion, select **Animate section transitions** 
 | May 2017 figure data and captions | [river-figure.html](layouts/_partials/river-figure.html) |
 | Quarter-month coastal impacts, hydropower value and boating costs | [impact-figures.html](layouts/_partials/impact-figures.html) and [impact-figures.js](assets/js/impact-figures.js) |
 | Diagram of the two flows entering Lake St. Louis | [confluence-figure.html](layouts/_partials/confluence-figure.html) |
-| River chart styles, tooltips and PNG export | [river-figures.js](assets/js/river-figures.js) |
+| River charts and their pointer and keyboard controls | [river-figures.js](assets/js/river-figures.js) |
 | All page, map and chart colors | [assets/css/theme.css](assets/css/theme.css) |
 | River chart placement and shared controls | [river-replay.html](layouts/_partials/river-replay.html) and [replay-controls.html](layouts/_partials/replay-controls.html) |
 | Spring comparison, tradeoffs and verification | [spring-comparison.html](layouts/_partials/spring-comparison.html) and [replay.html](layouts/_partials/replay.html) |
@@ -44,7 +44,11 @@ If your browser requests reduced motion, select **Animate section transitions** 
 
 Hugo typesets the LaTeX at build time using its built-in KaTeX renderer. Edit an equation as you would in Overleaf, without the surrounding display delimiters. Each topic takes its heading, equation and symbol list from one entry in `equations.yaml`. The river sections define the operators’ problems. The two MPC sections show how each method uses Ottawa arrivals to score a Lake Ontario plan. The two adapted Story templates are under [themes/hugo-story](themes/hugo-story/LICENSE.md). The map and photographs credit their sources in their captions. The Technology section groups the theme attribution with the font and chart licenses.
 
-Both rivers and Model outcomes share the selected year and MPC. Both river replays open in January. Play draws the saved trajectories one quarter-month every 150 ms. Moving either slider draws both rivers up to the selected date. Beside the confluence equation, arrows show Lake Ontario’s current release and the arriving Ottawa release entering Lake St. Louis. The caption accounts for the remaining inflow. After the forecast-based MPC equations, the two May 2017 figures compare Lake Ontario rise and Ottawa storage side by side. They stack on narrow screens.
+The river sections replay the filtered Plan 2014 run. Lake Ontario shows dam release and lake level. Ottawa shows the release its reservoir operator chose given that Lake Ontario schedule, and end-of-step storage in billion m³. After both MPCs are introduced, **Follow the water downstream** compares either method with filtered Plan 2014 at both dams and gauges. Its policy selector also updates Model outcomes. The three replays share a year and a quarter-month slider position. Play draws one quarter-month every 150 ms, starting in January.
+
+**Hard flood constraints** follows the two methods and their replay. It shows how far each controller ran when schedules had to meet the forecast level limits at both shorelines. **Model outcomes** then compares the full-year reference runs.
+
+Beside the confluence equation, arrows show Lake Ontario’s current release and the arriving Ottawa release entering Lake St. Louis. The caption accounts for the remaining inflow. After the forecast-based MPC equations, the two May 2017 figures compare Lake Ontario rise and Ottawa storage side by side. They stack on narrow screens.
 
 Each equation header groups its source links on the right. **View code** opens the calculation. **Parameters** opens the configuration lines for the displayed weights or bounds. Other links name the step they implement, such as the year-end check. Team links use `params.equationCodeBranch` in [hugo.toml](hugo.toml). After Vincent’s work is merged, change that setting to `main` and check the highlighted lines. The rule curve and Pointe-Claire gauge equation link to the original simulator. The replay records the exact commits used for its numbers.
 
@@ -95,7 +99,7 @@ python website/tools/export_replay.py ../flood-year-runs website/static/replay.j
 
 The exporter checks source hashes, matched forcing and initial state, all 48 executed steps per year, and annual metrics. It checks each Ottawa arrival against the prior release (including the initial queue) and the three flow contributions against the simulator’s total. Forecast-based and Stackelberg MPC matched on **48/48 Lake Ontario releases in 2017 and 48/48 in 2019**, before rounding. Spring metrics use April through June (quarter-months 13–24). The Ottawa storage comparison uses the last step of the year. Only derived values go into the website.
 
-Hugo reads the 2017 replay into a small HTML table for each worked example. Chart.js plots those cells in the browser. **View chart data** opens the values, and **Download figure (PNG)** exports a 2400 × 960 image with the year, units and policy labels. Review the May captions when replacing the runs.
+Hugo reads the 2017 replay into a small HTML table for each worked example. Chart.js plots those cells in the browser. Hover or tap a mark to read its value, or tab to the chart and use the left and right arrow keys. Screen readers can navigate the table, and the worked examples show it when JavaScript is unavailable. Review the May captions when replacing the runs.
 
 **Model outcomes → Shoreline and operating impacts** uses the same export. Each trace in `replay.json` contains 48 values from `upstream_coastal`, `downstream_coastal`, `negative_energy_value` or `recreational_boating`. The exporter reverses the sign of negative energy value to show revenue. Each chart compares annual sums with filtered Plan 2014. A building can count in more than one quarter-month. The spring table takes the peak building count and sums the two dollar indicators over April–June.
 

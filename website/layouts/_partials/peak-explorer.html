@@ -22,7 +22,7 @@
             <div class="peak-canvas"><canvas aria-label="{{ .title }} quarter-month inputs in m³/s" role="img"></canvas></div>
             {{ if eq .key "lake_ontario" }}<p>Each bar is the change added to the historical supply for that quarter-month. The simulator uses the original quarter-month supplies.</p>
             {{ else }}<p>The bars show the selected synthetic inflow. The pale lines show the unedited 2017 and 2019 model inputs.</p>{{ end }}
-            <details><summary>View inflow values</summary><div class="table-wrap"><table></table></div></details>
+            <div class="visually-hidden"><table></table></div>
           </details>
         </fieldset>
       {{ end }}
@@ -41,7 +41,7 @@
             <figcaption></figcaption>
             <div class="peak-canvas"><canvas role="img"></canvas></div>
             <p class="peak-guide"></p>
-            <details><summary>View chart values</summary><div class="table-wrap"><table></table></div></details>
+            <div class="visually-hidden"><table></table></div>
           </figure>
         {{ end }}
       </div>

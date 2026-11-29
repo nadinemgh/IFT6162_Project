@@ -28,8 +28,7 @@
       Its smaller Ottawa release arrives one step later, offsetting the extra Lake Ontario release. Both runs then reach {{ printf "%.2f" (index $mpc.lake_st_louis_level_m $mayFourth) }} m at Pointe-Claire.
     {{ end }}
   </p>
-  <details class="figure-data" open>
-    <summary>View chart data</summary>
+  <div class="figure-data">
     <table>
       <caption>{{ if $lake }}Lake Ontario level rise (cm){{ else }}Modeled Ottawa storage (billion m³){{ end }}</caption>
       <thead><tr><th scope="col">Quarter-month</th><th scope="col">Filtered Plan 2014</th><th scope="col">Forecast-based MPC</th></tr></thead>
@@ -51,6 +50,5 @@
         {{ end }}
       </tbody>
     </table>
-  </details>
-  <a class="figure-download" download="{{ .id }}-2017.png" hidden>Download {{ .title }} figure (PNG)</a>
+  </div>
 </figure>

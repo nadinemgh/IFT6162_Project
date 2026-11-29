@@ -13,27 +13,23 @@
     <canvas role="img" aria-labelledby="rule-curve-title" aria-describedby="rule-curve-note"></canvas>
   </div>
   <p class="figure-note" id="rule-curve-note">The simulator rounds the forecast midpoint level to the nearest centimetre, evaluates the open-water formula, then rounds the release to the nearest 10 m³/s. At average supply, 75.00 m gives 7,150 m³/s and 75.01 m gives 7,170 m³/s. Across the full two metres, these small steps look almost continuous.</p>
-  <details class="figure-data" open>
-    <summary>View curve values and assumptions</summary>
-    <p>The dry, average and wet curves use annual supply indices of 5,717, 7,011 and 8,552 m³/s. The dry forecast subtracts 600 m³/s from the <a href="#lake-ontario-outflow">open-water rating</a>. The high-confidence wet forecast adds 2,600 m³/s. All three assume the preceding year’s mean lake level exceeds 74.60 m. <a href="https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=28">Plan 2014, Annex B2.1</a>.</p>
-    <div class="curve-table" role="region" aria-label="Release estimates for every centimetre" tabindex="0">
-      <table>
-        <caption>Forecast release (m³/s)</caption>
-        <thead><tr><th scope="col">Midpoint level (m IGLD 1985)</th><th scope="col">Dry</th><th scope="col">Average</th><th scope="col">Wet</th></tr></thead>
-        <tbody>
-          {{ range $centimetres := seq 7400 7600 }}
-            {{ $level := div $centimetres 100.0 }}
-            {{ $reference := mul 555.823 (math.Pow (sub $level 69.509) 1.5) }}
-            <tr><th scope="row">{{ printf "%.2f" $level }}</th>
-              {{ range $adjustment := slice -600 0 2600 }}
-                {{ $release := mul 10 (math.Round (div (add $reference $adjustment) 10.0)) }}
-                <td data-value="{{ printf "%.0f" $release }}">{{ lang.FormatNumber 0 $release }}</td>
-              {{ end }}
-            </tr>
-          {{ end }}
-        </tbody>
-      </table>
-    </div>
-  </details>
-  <a class="figure-download" download="plan-2014-rule-curve.png" hidden>Download rule curve (PNG)</a>
+  <p class="figure-note">The dry, average and wet curves use annual supply indices of 5,717, 7,011 and 8,552 m³/s. The dry forecast subtracts 600 m³/s from the <a href="#lake-ontario-outflow">open-water rating</a>. The high-confidence wet forecast adds 2,600 m³/s. All three assume the preceding year’s mean lake level exceeds 74.60 m. <a href="https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=28">Plan 2014, Annex B2.1</a>.</p>
+  <div class="figure-data curve-table" tabindex="0" role="region" aria-label="Forecast release values">
+    <table>
+      <caption>Forecast release (m³/s)</caption>
+      <thead><tr><th scope="col">Midpoint level (m IGLD 1985)</th><th scope="col">Dry</th><th scope="col">Average</th><th scope="col">Wet</th></tr></thead>
+      <tbody>
+        {{ range $centimetres := seq 7400 7600 }}
+          {{ $level := div $centimetres 100.0 }}
+          {{ $reference := mul 555.823 (math.Pow (sub $level 69.509) 1.5) }}
+          <tr><th scope="row">{{ printf "%.2f" $level }}</th>
+            {{ range $adjustment := slice -600 0 2600 }}
+              {{ $release := mul 10 (math.Round (div (add $reference $adjustment) 10.0)) }}
+              <td data-value="{{ printf "%.0f" $release }}">{{ lang.FormatNumber 0 $release }}</td>
+            {{ end }}
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
 </figure>

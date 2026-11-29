@@ -3,7 +3,7 @@
   {{ if $forecast }}
     {{ partial "math-topic.html" (dict "section" . "key" "ottawa_forecast" "anchor" "ordinary-mpc-system-dynamics") }}
     {{ partial "math-topic.html" (dict "section" . "key" "forecast_mpc") }}
-    <p class="math-source">The operators execute the first pair of releases, observe the next state and replan. With <a href="#flood-limits">hard flood constraints</a>, a schedule can rank first on the fixed forecast and still fail the check with Ottawa’s response. <a href="#lake-ontario-optimization">Lake Ontario objective</a> · <a href="#ottawa-river-optimization">Ottawa feasibility check</a></p>
+    <p class="math-source">The operators execute the first pair of releases, observe the next state and replan. The <a href="#coupled-replay">downstream replay</a> shows the releases they made. With <a href="#flood-limits">hard flood constraints</a>, a schedule can rank first on the fixed forecast and still fail the check with Ottawa’s response. <a href="#lake-ontario-optimization">Lake Ontario objective</a> · <a href="#ottawa-river-optimization">Ottawa feasibility check</a></p>
   {{ else }}
     {{ partial "math-topic.html" (dict "section" . "key" "ottawa_response" "anchor" "anticipating-mpc-ottawa-best-response") }}
     {{ partial "math-topic.html" (dict "section" . "key" "stackelberg_mpc") }}

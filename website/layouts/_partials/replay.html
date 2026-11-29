@@ -20,7 +20,7 @@
           {{ partial "replay-controls.html" (dict "id" "results" "label" "Results" "timeline" false) }}
         </div>
         <div class="ranking-result">
-          <h3>Why did the MPCs agree in the reference runs?</h3>
+          <h3 id="release-agreement" tabindex="-1">Why did the MPCs agree in the reference runs?</h3>
           {{ range $year, $counts := $audit.years }}
             <p data-flood-year="{{ $year }}">In {{ $year }}, anticipating Ottawa changed the predicted Pointe-Claire level for <strong>{{ $counts.changed_stage }} of {{ $counts.schedules }} eligible schedules</strong>.
               {{ if and (eq $counts.positive_penalty 0) (eq $counts.changed_score 0) }}

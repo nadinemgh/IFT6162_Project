@@ -23,5 +23,6 @@
       {{ end }}
     </div>
   {{ end }}
+  {{ with .replay }}{{ partial "river-replay.html" . }}{{ end }}
   {{ partial "next-section.html" .next }}
 </section>

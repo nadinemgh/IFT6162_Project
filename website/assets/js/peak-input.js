@@ -28,7 +28,7 @@ export function peakInput(fieldset, Chart, theme, onChange) {
   const river = fieldset.dataset.peakEditor;
   const isOttawa = river === "ottawa";
   const details = fieldset.querySelector(".inflow-history");
-  const tablePanel = details.querySelector("details");
+  const table = details.querySelector("table");
   let blocks, chart, data, values, active = 0;
 
   function readout() {
@@ -67,12 +67,11 @@ export function peakInput(fieldset, Chart, theme, onChange) {
     chart.options.scales.y.suggestedMin = Math.min(...refs) + levels[0];
     chart.options.scales.y.suggestedMax = Math.max(...refs) + levels.at(-1);
     chart.update("none");
-    if (tablePanel.open) fillTable(tablePanel.querySelector("table"), labels, datasets, 1,
+    fillTable(table, labels, datasets, 1,
       (isOttawa ? "Synthetic Ottawa inflow" : "Lake Ontario supply change") + " (m³/s)");
   }
 
   details.addEventListener("toggle", drawHistory);
-  tablePanel.addEventListener("toggle", drawHistory);
   return function show(yearData, id) {
     data = yearData;
     const profiles = data.profiles[river];

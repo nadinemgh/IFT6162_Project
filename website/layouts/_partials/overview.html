@@ -25,20 +25,30 @@
     </div>
     {{ partial "confluence-figure.html" . }}
   </div>
-  <div class="river-details study-design">
-    <h3>How we replay a flood spring</h3>
-      <dl class="model-facts">
-        <div><dt>Simulator</dt>
-          <dd>The Lake Ontario–St. Lawrence River simulator supplies the lake balance, release limits and gauge levels. We add a synthetic Ottawa reservoir and two controllers. <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/tree/{{ $run.native_revision }}">Original simulator</a> · <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $run.revision }}">Coupled study</a></dd></div>
-        <div><dt>Time step</dt>
-          <dd>Four decisions per month, 48 per year. The operators execute the first planned releases, observe the next state and replan. Spring covers April through June, steps 13–24.</dd></div>
-        <div><dt>Competing objectives</dt>
-          <dd>High water threatens homes on both shorelines. Low water affects recreational boating. Water routed through turbines generates electricity. We report flood exposure, affected buildings, boating costs and hydropower value.</dd></div>
-        <div><dt>What the planners know</dt>
-          <dd>For each of the next four steps the Lake Ontario forecast repeats the last observed supply. The long-term supply input to the rule curve averages the preceding 48 steps. Ottawa uses a noisy forecast of the synthetic inflow. <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ site.Params.equationCodeBranch }}/src/reservoir_control/experiments/coupled_cases.py#L35-L45">Ottawa forecast</a> · <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ site.Params.equationCodeBranch }}/src/reservoir_control/experiments/coupled_cases.py#L67-L75">Lake Ontario forecast</a></dd></div>
-        <div><dt>Operating limits and flood levels</dt>
-          <dd>All runs enforce native dam rules, Ottawa planning bounds and a combined downstream flow ceiling. The full-year reference replays score high water as a cost. In the <a href="#flood-limits">hard-limit experiment</a>, both MPCs also reject plans that predict a threshold crossing at either shoreline.</dd></div>
-      </dl>
-  </div>
+  <section class="river-details study-design" aria-labelledby="release-policies">
+    <h3 id="release-policies">How we compare the three release policies</h3>
+    <p>We compare three ways to choose Lake Ontario’s dam releases during the 2017 and 2019 floods. For each year, all three runs use the same historical Lake Ontario water supplies and the same synthetic Ottawa reservoir and inflows. In every run, the Ottawa operator chooses its own releases in response to Lake Ontario’s plan.</p>
+    <table aria-labelledby="release-policies">
+      <thead>
+        <tr><th scope="col">Policy</th><th scope="col">How Lake Ontario chooses its release schedule</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><a href="#plan-2014">Filtered Plan 2014</a></th>
+          <td>The Plan 2014 rule proposes a release. Among the candidates that meet the operating limits, Lake Ontario picks the schedule whose first release is closest to that request.</td>
+        </tr>
+        <tr>
+          <th scope="row"><a href="#ordinary-mpc">Forecast-based MPC</a></th>
+          <td>Lake Ontario scores schedules on predicted water levels and changes in dam release. At each decision, it uses the same forecast of Ottawa flow into Lake St. Louis for every candidate schedule.</td>
+        </tr>
+        <tr>
+          <th scope="row"><a href="#anticipating-mpc">Stackelberg MPC</a></th>
+          <td>Lake Ontario first asks how Ottawa would respond to each candidate schedule. It uses the Ottawa flow predicted for that schedule and applies the same scoring rule as forecast-based MPC.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>The operators make four decisions per month. Each carries out the first release in its plan, then replans. We compare April through June (quarter-months 13–24). The release, level and storage curves show what our coupled simulator calculated. <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/tree/{{ $run.native_revision }}">Original Lake Ontario–St. Lawrence River simulator</a> · <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $run.revision }}">Coupled study</a></p>
+    <p>In the full-year reference runs, high water adds to each MPC’s cost. We also ran both MPCs with a rule that rejects any schedule predicting a level above the limit at either shoreline. <a href="#flood-limits">Hard flood constraints experiment</a></p>
+  </section>
   {{ partial "next-section.html" (dict "id" "lake-ontario" "label" "Lake Ontario") }}
 </section>

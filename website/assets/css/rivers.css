@@ -136,7 +136,7 @@
   font-size: .94rem;
 }
 
-.symbols dt, .symbols dd, .model-facts dd {
+.symbols dt, .symbols dd {
   margin: 0;
 }
 
@@ -144,21 +144,20 @@
   color: var(--water);
 }
 
-.model-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.2rem clamp(2rem, 6vw, 6rem);
-  margin: 0;
-}
-
-.model-facts dt {
-  color: var(--water);
-  font-weight: 650;
-}
-
 .study-design {
-  grid-template-columns: 1fr;
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 96ch);
+  gap: 1rem;
+}
+
+.study-design :is(th, td) {
+  text-align: left;
+  vertical-align: top;
+  font-size: 1rem;
+}
+
+.study-design th[scope="row"] {
+  width: clamp(6rem, 18vw, 13rem);
+  font-weight: 600;
 }
 
 .target-levels {
@@ -291,12 +290,12 @@
   font-size: .98rem;
 }
 
-.figure-data, .figure-download {
+.figure-data:not(.visually-hidden) {
   margin-top: .5rem;
   font-size: .9rem;
 }
 
-.figure-data summary, .figure-download {
+.figure-data summary {
   color: var(--water);
   font-weight: 600;
   padding-block: .4rem;
@@ -321,7 +320,7 @@
   accent-color: var(--controller);
 }
 
-.curve-table {
+.curve-table:not(.visually-hidden) {
   max-height: 17rem;
   overflow: auto;
   margin-top: .75rem;
@@ -333,12 +332,8 @@
   background: var(--panel);
 }
 
-.figure-download {
-  display: inline-block;
-}
-
 @media (width <= 48rem) {
-  .river-details, .model-facts, .technology-columns {
+  .river-details, .technology-columns {
     grid-template-columns: minmax(0, 1fr);
   }
 

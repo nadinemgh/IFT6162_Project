@@ -17,13 +17,13 @@
       </figcaption>
       <p class="impact-unit">{{ .unit }} per quarter-month</p>
       <div class="impact-plot"><canvas role="img" aria-labelledby="impact-{{ .key }}"></canvas></div>
-      <details class="figure-data"><summary>View quarter-month values</summary>
+      <div class="visually-hidden">
         <table>
           <caption></caption>
           <thead><tr><th scope="col">Date</th><th scope="col">Filtered Plan 2014</th><th scope="col" data-method></th></tr></thead>
           <tbody></tbody>
         </table>
-      </details>
+      </div>
     </figure>
   {{ end }}
 </div>

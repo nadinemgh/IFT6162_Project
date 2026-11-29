@@ -6,8 +6,54 @@ import DataLabels from "chartjs-plugin-datalabels";
 import { startPeakExplorer } from "./peak-explorer.js";
 import { updateImpactFigures } from "./impact-figures.js";
 
+/** Show the same tooltip as a pointer for the previous or next plotted value. */
+function inspectWithKeyboard(event) {
+  const chart = Chart.getChart(event.currentTarget);
+  if (event.key === "Escape") {
+    clearTooltip(event);
+    return;
+  }
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const series = chart.getSortedVisibleDatasetMetas();
+  const length = Math.max(0, ...series.map(meta => meta.data.length));
+  if (!length) return;
+  event.preventDefault();
+  const current = chart.tooltip.getActiveElements()[0]?.index;
+  const index = event.key === "ArrowRight"
+    ? Math.min((current ?? -1) + 1, length - 1)
+    : Math.max((current ?? length) - 1, 0);
+  const visible = series.filter(meta => meta.data[index] && !meta.data[index].skip);
+  if (!visible.length) return;
+  const active = visible.map(meta => ({ datasetIndex: meta.index, index }));
+  chart.setActiveElements(active);
+  chart.tooltip.setActiveElements(active, visible[0].data[index].getCenterPoint());
+  chart.draw();
+}
+
+/** Dismiss the keyboard tooltip when the reader leaves the chart. */
+function clearTooltip(event) {
+  const chart = Chart.getChart(event.currentTarget);
+  chart.setActiveElements([]);
+  chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+  chart.draw();
+}
+
+const keyboardTooltips = {
+  id: "keyboardTooltips",
+  afterInit({ canvas }) {
+    canvas.tabIndex = 0;
+    canvas.setAttribute("aria-description", "Use the left and right arrow keys to inspect values.");
+    canvas.addEventListener("keydown", inspectWithKeyboard);
+    canvas.addEventListener("blur", clearTooltip);
+  },
+  beforeDestroy({ canvas }) {
+    canvas.removeEventListener("keydown", inspectWithKeyboard);
+    canvas.removeEventListener("blur", clearTooltip);
+  }
+};
+
 Chart.register(BarController, BarElement, CategoryScale, LinearScale,
-  LineController, LineElement, PointElement, Title, Tooltip, Legend, DataLabels);
+  LineController, LineElement, PointElement, Title, Tooltip, Legend, DataLabels, keyboardTooltips);
 
 const styles = getComputedStyle(document.documentElement);
 /** Read the same palette and typeface that style the rest of the page. */
@@ -186,25 +232,6 @@ function chartConfig(figure) {
   return config;
 }
 
-/** Render a separate 2400 × 960 PNG so even a phone can export a poster figure. */
-function posterPng(figure) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 600;
-  canvas.height = 240;
-  const config = chartConfig(figure);
-  config.options.responsive = false;
-  config.options.devicePixelRatio = 4;
-  const title = config.options.plugins.title;
-  title.text = [figure.querySelector("h3, h4").textContent, figure.querySelector(".figure-period").textContent, title.text];
-  const chart = new Chart(canvas, config);
-  chart.ctx.globalCompositeOperation = "destination-over";
-  chart.ctx.fillStyle = theme("paper");
-  chart.ctx.fillRect(0, 0, chart.width, chart.height);
-  const image = chart.toBase64Image();
-  chart.destroy();
-  return image;
-}
-
 /** Keep the source table visible until the browser can draw its chart. */
 function showFigure(figure) {
   const plot = figure.querySelector(".river-plot");
@@ -213,10 +240,9 @@ function showFigure(figure) {
   const config = chartConfig(figure);
   plot.hidden = false;
   const chart = new Chart(canvas, config);
-  figure.querySelector(".figure-data").open = false;
-  const download = figure.querySelector(".figure-download");
-  download.href = posterPng(figure);
-  download.hidden = false;
+  const source = figure.querySelector(".figure-data");
+  source.classList.add("visually-hidden");
+  source.removeAttribute("tabindex");
   const zoom = figure.querySelector(".curve-zoom");
   if (zoom) {
     zoom.hidden = false;
@@ -225,7 +251,6 @@ function showFigure(figure) {
       chart.data = view.data;
       chart.options = view.options;
       chart.update("none");
-      download.href = posterPng(figure);
     });
   }
 }
