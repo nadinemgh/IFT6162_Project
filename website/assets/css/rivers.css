@@ -9,7 +9,7 @@
   border-top: 1px solid var(--hairline);
 }
 
-.river-details h3, .river-graph h3, .river-replay > h3, .overview h3, .technology h3 {
+.river-details h3, .river-graph h3, .river-replay > h3, .overview h3, .caveats h3, .technology h3 {
   font: 400 clamp(1.55rem, 2.3vw, 2.15rem)/1.14 var(--serif);
   letter-spacing: -.025em;
 }
@@ -171,6 +171,19 @@
 
 .flood-photo img, .plan-target-figure img {
   aspect-ratio: auto;
+}
+
+.caveats {
+  align-items: start;
+  row-gap: 1.5rem;
+}
+
+.caveats > h2 {
+  grid-column: 1 / -1;
+}
+
+.caveats .content h3 {
+  margin-top: 0;
 }
 
 .technology {
