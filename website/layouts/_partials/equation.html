@@ -1,7 +1,7 @@
 {{ $equation := .equation }}
 {{ $topic := .topic | default .title }}
 {{ partial "equation-heading.html" (dict "id" .id "title" .title "topic" $topic "links" $equation.code "minor" .minor) }}
-{{ with .intro }}<p>{{ . }}</p>{{ end }}
+{{ with or .intro $equation.intro }}<p>{{ . | markdownify }}</p>{{ end }}
 <div class="display-equation">
   {{ transform.ToMath $equation.latex (dict "displayMode" true) }}
 </div>

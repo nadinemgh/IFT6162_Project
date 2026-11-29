@@ -16,7 +16,7 @@
     {{ end }}
   </div>
 
-  {{ $topics := slice "lake_horizon" "lake_controls" "lake_constraints" }}
+  {{ $topics := slice "lake_horizon" "lake_controls" "lake_cost" "lake_terminal_cost" "lake_constraints" }}
   {{ if not $lake }}
     {{ $topics = slice "ottawa_horizon" "ottawa_controls" "ottawa_cost" "ottawa_terminal_cost" "ottawa_bounds" }}
   {{ end }}

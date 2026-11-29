@@ -176,7 +176,7 @@
   gap: .65rem;
 }
 
-.chart:only-child {
+.river-replay .chart:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 

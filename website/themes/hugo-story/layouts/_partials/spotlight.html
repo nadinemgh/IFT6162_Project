@@ -24,13 +24,6 @@
     {{ partial "method-diagram.html" . }}
     {{ partial "controller-math.html" . }}
   {{ end }}
-  {{ with .river_examples }}
-    <div class="river-examples">
-      {{ range where hugo.Data.story.spotlights "id" "in" . }}
-        {{ partial "river-figure.html" . }}
-      {{ end }}
-    </div>
-  {{ end }}
   {{ range .replays }}{{ partial "river-replay.html" . }}{{ end }}
   {{ partial "next-section.html" .next }}
 </section>

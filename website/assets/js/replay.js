@@ -104,7 +104,7 @@ async function startReplay() {
   function updateQuarter(shown) {
     const { baseline, policies } = selection(data);
     charts.forEach((figure, i) => {
-      const policy = figure.dataset.policy ?? state.policy;
+      const policy = figure.dataset.policy ?? "plan2014";
       renderChart(figure, scales[i], data, baseline, policies[policy], policyNames[policy], shown);
     });
   }

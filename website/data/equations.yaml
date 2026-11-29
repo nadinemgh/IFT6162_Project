@@ -61,8 +61,10 @@ lake_cost:
   code:
     - [View code, src/reservoir_control/systems/loslr/coupled.py#L83-L92]
     - [Parameters, configs/coupled.json#L14-L19]
+    - [Scoring a release, src/reservoir_control/experiments/final_coupled_env.py#L178-L194]
   title: Stage cost
   id: lake-ontario-cost-function
+  intro: "After each executed release, we use this stage cost to score all three policies. Forecast-based and Stackelberg MPC also use it to choose their releases, using predicted levels over the planning horizon. The [Plan 2014 baseline](#plan-2014-baseline-selection) chooses the feasible first release closest to today’s rule request."
   latex: >-
     c_k^{\mathrm{LO}} =
     \underbrace{[h_{k+1}^{\mathrm{LO}}-75.50]_+^2}_{\text{High water on Lake Ontario}}
@@ -84,6 +86,7 @@ lake_terminal_cost:
     - [Parameters, configs/coupled.json#L20-L21]
     - [Year-end check, src/reservoir_control/experiments/coupled_planning.py#L175-L183]
   title: Terminal cost
+  intro: "Each policy receives this final penalty at the end of a completed model year. The two MPCs include it in their planning objective when their horizon reaches the last quarter-month of the year."
   latex: |-
     c_N^{\mathrm{LO}}(\vec{x}_N) =
     \begin{cases}
@@ -219,6 +222,7 @@ lake_baseline:
     - [Feasibility checks, src/reservoir_control/experiments/coupled_planning.py#L209-L232]
   title: How the Plan 2014 baseline chooses a release
   id: plan-2014-baseline-selection
+  example: "After each release, the simulator charges the baseline the same [stage cost](#lake-ontario-cost-function) it charges the two MPCs. A completed year also includes the [terminal cost](#lake-ontario-terminal-cost). The [annual operating cost](#operating-impacts) adds them up."
   latex: |-
     \vec{Q}_{\mathrm{baseline}}^{\mathrm{LO},\star}\in
     \operatorname*{arg\,min}_{\vec{Q}^{\mathrm{LO}}\in\mathcal A_t}

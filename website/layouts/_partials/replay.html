@@ -39,6 +39,12 @@
       <summary>How we checked the numbers</summary>
       <p>We reproduced three complete runs for each year at coupled-study revision <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $run.revision }}">{{ substr $run.revision 0 7 }}</a>. We matched the initial state, inflows and issued forecasts across controllers and checked all 48 executed quarter-months in each run.</p>
       <p>Spring covers quarter-months 13–24. Flood exposure sums the positive difference between each level and its study threshold over those twelve periods. We checked annual exposure, cost, hydropower value and final Ottawa storage against the saved run summaries. The spring totals use each region’s peak building count. The impact charts show each quarter-month and compare the sums over the year.</p>
+      <h3>Checking the May 2017 water balance</h3>
+      <div class="river-examples">
+        {{ range where hugo.Data.story.spotlights "id" "in" (slice "lake-ontario" "ottawa-river") }}
+          {{ partial "river-figure.html" . }}
+        {{ end }}
+      </div>
       <div class="ranking-result">
         <h3 id="release-agreement" tabindex="-1">Why did the MPCs agree in the reference runs?</h3>
         {{ range $year, $counts := $audit.years }}

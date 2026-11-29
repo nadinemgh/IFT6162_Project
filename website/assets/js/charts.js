@@ -58,7 +58,7 @@ function labelLines(svg, rows, endX, top, bottom) {
 export function renderChart(figure, scale, data, baseline, policy, label, quartersShown) {
   const { field, unit } = figure.dataset;
   const svg = figure.querySelector("svg");
-  const compare = figure.hasAttribute("data-compare-policies");
+  const compare = figure.hasAttribute("data-policy");
   const isLevel = levelFields.has(field);
   const isStorage = field === "ottawa_storage_m3";
   const divisor = isStorage ? 1e9 : 1;

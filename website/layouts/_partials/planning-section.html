@@ -8,6 +8,4 @@
     {{ partial "next-section.html" (dict "id" "plan-2014-baseline" "label" "Plan 2014 baseline MPC") }}
   </section>
   {{ range .methods }}{{ partial "spotlight.html" . }}{{ end }}
-  {{ with .replay }}{{ partial "river-replay.html" . }}{{ end }}
-  {{ partial "next-section.html" .next }}
 </section>

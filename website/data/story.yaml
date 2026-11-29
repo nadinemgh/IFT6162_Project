@@ -60,7 +60,14 @@ spotlights:
         content: "Lake Ontario ranks schedules using one forecast of Ottawa flow at Lake St. Louis. Starting with the lowest score, it checks each schedule with [Ottawa’s predicted response](#ottawa-river-optimization) and picks the first feasible one. The code calls this external-ranked MPC."
         style: "method"
         strategy: "ordinary"
-        river_examples: [lake-ontario, ottawa-river]
+        replays:
+          - id: coupled
+            title: "Follow the water downstream with forecast-based MPC"
+            description: "Compare forecast-based MPC with the [Plan 2014 baseline](#plan-2014-baseline) in the same year. The shaded band marks April through June. Open the [Stackelberg replay](#stackelberg-ottawa-replay) to see its releases at the same quarter-month."
+            policy: ordinary
+            fields: &policy_replay_fields [lake_ontario_release_m3_s, lake_ontario_level_m, ottawa_release_m3_s, ottawa_storage_m3, lake_st_louis_level_m]
+            limit: &policy_replay_limits "The dotted lines mark the 75.50 m Lake Ontario threshold and the [Pointe-Claire target](#pointe-claire-target) for each run (IGLD 1985). These reference runs assign a cost to flooding. [See the runs with hard flood limits](#flood-limits)."
+            finding: &policy_replay_finding "Both MPCs chose the same releases at both dams on all 96 decision dates in these two years. [Why did the two methods agree?](#release-agreement)"
         next: { id: "anticipating-mpc", label: "Stackelberg MPC" }
       - id: anticipating-mpc
         title: "Stackelberg MPC"
@@ -70,20 +77,13 @@ spotlights:
         strategy: "anticipating"
         replays:
           - id: stackelberg-ottawa
-            title: "Ottawa storage under Stackelberg MPC"
-            description: "Compare the water left in Ottawa’s reservoir when Lake Ontario anticipates its response with the storage in the Plan 2014 baseline. Both curves use the same inflows."
+            title: "Follow the water downstream with Stackelberg MPC"
+            description: "Compare Stackelberg MPC with the [Plan 2014 baseline](#plan-2014-baseline) in the same year. The year and quarter-month match the [forecast-based replay](#coupled-replay), so you can compare the two methods at the same decision."
             policy: anticipating
-            fields: [ottawa_storage_m3]
-        next: { id: "coupled-replay", label: "Follow the water downstream" }
-    replay:
-      id: coupled
-      title: "Follow the water downstream"
-      description: "Compare either Lake Ontario controller with the [Plan 2014 baseline](#plan-2014-baseline). The lines show the releases each dam made and the levels reached in the same simulated year. Ottawa’s release takes one quarter-month to reach Lake St. Louis, where it joins Lake Ontario’s outflow and the background inflow."
-      compare: true
-      fields: [lake_ontario_release_m3_s, lake_ontario_level_m, ottawa_release_m3_s, lake_st_louis_level_m]
-      limit: "The dotted lines use IGLD 1985. Lake Ontario’s threshold is 75.50 m. Its starting level sets the [Pointe-Claire target](#pointe-claire-target) for each policy, from 22.10 to 22.48 m. These full-year runs score flooding as a cost. [See the runs with hard flood limits](#flood-limits)."
-      finding: "Both MPCs chose the same releases at both dams in the 2017 and 2019 reference runs. [Why did the two methods agree?](#release-agreement)"
-    next: { id: "flood-limits", label: "Hard flood constraints" }
+            fields: *policy_replay_fields
+            limit: *policy_replay_limits
+            finding: *policy_replay_finding
+        next: { id: "flood-limits", label: "Hard flood constraints" }
   - id: flood-limits
     title: "Hard flood constraints"
     subtitle: "Which release plans pass the forecast?"
