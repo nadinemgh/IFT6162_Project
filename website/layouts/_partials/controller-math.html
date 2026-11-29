@@ -7,6 +7,6 @@
   {{ else }}
     {{ partial "math-topic.html" (dict "section" . "key" "ottawa_response" "anchor" "anticipating-mpc-ottawa-best-response") }}
     {{ partial "math-topic.html" (dict "section" . "key" "stackelberg_mpc") }}
-    <p class="math-source">For each eligible candidate, the planner uses the <a href="#ottawa-river-optimization">Ottawa best response</a> in the <a href="#lake-ontario-optimization">Lake Ontario objective</a>. When <a href="#flood-limits">hard flood constraints</a> are enabled, that same response must pass both stage checks before the schedule can win. <a href="#replay">Compare the flood springs</a></p>
+    <p class="math-source">For each candidate Lake Ontario plan, the Ottawa River operator minimizes its <a href="#ottawa-river-optimization">objective {{ transform.ToMath `J_{\mathrm{OR}}` }}</a>. Stackelberg MPC uses the resulting arrivals to score the plan with the <a href="#lake-ontario-optimization">Lake Ontario objective {{ transform.ToMath `J_{\mathrm{LO}}` }}</a>. When <a href="#flood-limits">hard flood constraints</a> are enabled, that same response must pass both stage checks before the schedule can win. <a href="#replay">Compare the flood springs</a></p>
   {{ end }}
 </section>

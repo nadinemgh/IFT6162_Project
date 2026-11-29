@@ -4,8 +4,16 @@
   {{ else }}
     <h3 id="{{ .id }}" tabindex="-1">{{ .title }}</h3>
   {{ end }}
-  {{ if .links }}
-    {{ partial "equation-code.html" (dict "link" (index .links 0) "topic" (.topic | default .title) "primary" true) }}
+  {{ $topic := .topic | default .title }}
+  {{ with .links }}
+    <ul class="equation-links" aria-label="Sources for {{ $topic }}">
+      {{ range $i, $link := . }}
+        <li>
+          {{ if $i }}<span aria-hidden="true">·</span>{{ end }}
+          {{ partial "equation-code.html" (dict "link" $link "topic" $topic "primary" (eq $i 0)) }}
+        </li>
+      {{ end }}
+    </ul>
   {{ else }}
     {{ errorf "Missing equation code link for %q" .title }}
   {{ end }}

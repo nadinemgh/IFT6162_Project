@@ -11,8 +11,4 @@
     <dd>{{ index . 1 | markdownify }}</dd>
   {{ end }}
 </dl>
-{{ with after 1 $equation.code }}
-  <p class="equation-related">Related code
-    {{ range . }}{{ partial "equation-code.html" (dict "link" . "topic" $topic) }}{{ end }}
-  </p>
-{{ end }}
+{{ with $equation.example }}<p class="math-source">{{ . | markdownify }}</p>{{ end }}

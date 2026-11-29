@@ -46,7 +46,7 @@ Hugo typesets the LaTeX at build time using its built-in KaTeX renderer. Edit an
 
 Both rivers and Model outcomes share the selected year and MPC. Both river replays open in January. Play draws the saved trajectories one quarter-month every 300 ms. Moving either slider draws both rivers up to the selected date. Beside the confluence equation, arrows show Lake Ontario’s current release and the arriving Ottawa release entering Lake St. Louis. The caption accounts for the remaining inflow. After the forecast-based MPC equations, the two May 2017 figures compare Lake Ontario rise and Ottawa storage side by side. They stack on narrow screens.
 
-Each **View code** link opens the implementation of that equation. Extra sources appear under **Related code** below its symbols. Team links use `params.equationCodeBranch` in [hugo.toml](hugo.toml). After Vincent’s work is merged, change that setting to `main` and check the highlighted lines. The rule curve and Pointe-Claire gauge equation link to the original simulator. The replay records the exact commits used for its numbers.
+Each equation header groups its source links on the right. **View code** opens the calculation. **Parameters** opens the configuration lines for the displayed weights or bounds. Other links name the step they implement, such as the year-end check. Team links use `params.equationCodeBranch` in [hugo.toml](hugo.toml). After Vincent’s work is merged, change that setting to `main` and check the highlighted lines. The rule curve and Pointe-Claire gauge equation link to the original simulator. The replay records the exact commits used for its numbers.
 
 ## Check and build
 

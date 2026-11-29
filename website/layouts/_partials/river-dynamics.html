@@ -16,9 +16,9 @@
     {{ end }}
   </div>
 
-  {{ $topics := slice "lake_cost" "lake_terminal_cost" "lake_controls" "lake_constraints" "lake_horizon" "lake_optimization" }}
+  {{ $topics := slice "lake_horizon" "lake_controls" "lake_cost" "lake_terminal_cost" "lake_constraints" "lake_optimization" }}
   {{ if not $lake }}
-    {{ $topics = slice "ottawa_cost" "ottawa_terminal_cost" "ottawa_controls" "ottawa_bounds" "ottawa_horizon" "ottawa_optimization" }}
+    {{ $topics = slice "ottawa_horizon" "ottawa_controls" "ottawa_cost" "ottawa_terminal_cost" "ottawa_bounds" "ottawa_optimization" }}
   {{ end }}
   {{ range $topics }}
     {{ partial "math-topic.html" (dict "section" $ "key" .) }}

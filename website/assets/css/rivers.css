@@ -19,16 +19,31 @@
 }
 
 .equation-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: .85rem;
+  gap: .2rem 1rem;
 }
 
-.equation-heading .equation-code {
-  display: inline-flex;
+.equation-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: baseline;
+  gap: 0 .45rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  color: var(--muted);
+  list-style: none;
+}
+
+.equation-links li, .equation-code {
+  display: inline-flex;
+  align-items: center;
   gap: .35rem;
+}
+
+.equation-code {
   padding-block: .25rem;
   color: var(--muted);
   font: 500 .875rem/1.4 var(--sans);
@@ -36,23 +51,13 @@
   white-space: nowrap;
 }
 
-.equation-heading .equation-code:is(:hover, :focus-visible) {
+.equation-code:is(:hover, :focus-visible) {
   color: var(--water);
   text-decoration: underline;
 }
 
 .code-icon {
   font: 600 .85em/1 monospace;
-}
-
-.equation-related {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .2rem .75rem;
-  margin-top: .6rem;
-  color: var(--muted);
-  font-size: .875rem;
 }
 
 .river-details h4 {
