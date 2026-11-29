@@ -1,3 +1,5 @@
+import { policyNames } from "./policy-names.js";
+
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dates = Array.from({ length: 48 }, (_, i) => months[Math.floor(i / 4)] + " " + (i % 4 + 1) + "/4");
 const valueFormat = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 2 });
@@ -34,7 +36,7 @@ const springBand = {
 function draw(Chart, theme, figure, series, name) {
   const scale = Number(figure.dataset.scale);
   const datasets = series.map((values, i) => ({
-    label: i === 0 ? "Filtered Plan 2014" : name,
+    label: i === 0 ? policyNames.plan2014 : name,
     data: values.map(value => value / scale),
     borderColor: theme(i === 0 ? "baseline" : "controller"),
     borderDash: i === 0 ? [6, 4] : [], borderWidth: i === 0 ? 2 : 3,

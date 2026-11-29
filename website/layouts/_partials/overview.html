@@ -28,22 +28,30 @@
   <section class="river-details study-design" aria-labelledby="release-policies">
     <h3 id="release-policies">How we compare the three release policies</h3>
     <p>We compare three ways to choose Lake Ontario’s dam releases during the 2017 and 2019 floods. For each year, all three runs use the same historical Lake Ontario water supplies and the same synthetic Ottawa reservoir and inflows. In every run, the Ottawa operator chooses its own releases in response to Lake Ontario’s plan.</p>
+    <p>The project README calls the baseline <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $run.revision }}/README.md#L50">“Filtered Plan 2014”</a>. Each quarter-month, the Plan 2014 rule proposes a Lake Ontario release. We keep the schedules that meet the dam’s operating limits, let Ottawa stay within its reservoir storage and release limits, and keep the combined flow at Lake St. Louis within its limit.</p>
     <table aria-labelledby="release-policies">
       <thead>
-        <tr><th scope="col">Policy</th><th scope="col">How Lake Ontario chooses its release schedule</th></tr>
+        <tr>
+          <th scope="col">Policy</th>
+          <th scope="col">How Lake Ontario chooses its release schedule</th>
+          <th scope="col">What earns the lower score?</th>
+        </tr>
       </thead>
       <tbody>
         <tr>
-          <th scope="row"><a href="#plan-2014">Filtered Plan 2014</a></th>
-          <td>The Plan 2014 rule proposes a release. Among the candidates that meet the operating limits, Lake Ontario picks the schedule whose first release is closest to that request.</td>
+          <th scope="row"><a href="#plan-2014">Plan 2014 baseline</a></th>
+          <td data-label="Choosing a schedule">Lake Ontario chooses the lowest-scoring schedule that passes these checks and carries out its first release.</td>
+          <td data-label="What earns the lower score?">A first release closer to today’s Plan 2014 request. An exact match scores zero.</td>
         </tr>
         <tr>
           <th scope="row"><a href="#ordinary-mpc">Forecast-based MPC</a></th>
-          <td>Lake Ontario scores schedules on predicted water levels and changes in dam release. At each decision, it uses the same forecast of Ottawa flow into Lake St. Louis for every candidate schedule.</td>
+          <td data-label="Choosing a schedule">At each decision, Lake Ontario uses one forecast of Ottawa flow into Lake St. Louis to rank the candidate schedules.</td>
+          <td data-label="What earns the lower score?">Smaller predicted <a href="#lake-ontario-cost-function">water-level penalties</a> and smaller changes between consecutive Lake Ontario releases. The first change is measured from the dam’s last actual release.</td>
         </tr>
         <tr>
           <th scope="row"><a href="#anticipating-mpc">Stackelberg MPC</a></th>
-          <td>Lake Ontario first asks how Ottawa would respond to each candidate schedule. It uses the Ottawa flow predicted for that schedule and applies the same scoring rule as forecast-based MPC.</td>
+          <td data-label="Choosing a schedule">Lake Ontario asks how Ottawa would respond to each candidate schedule and uses that response to predict the level at Pointe-Claire.</td>
+          <td data-label="What earns the lower score?">The same water-level and release-change penalties as forecast-based MPC, using the Pointe-Claire level predicted for that schedule.</td>
         </tr>
       </tbody>
     </table>

@@ -11,3 +11,5 @@ data/*
 !data/river_map.json
 !data/mpc_audit.json
 !data/hard_flood.json
+!data/scorecard.yaml
+!data/shared_benchmark.json

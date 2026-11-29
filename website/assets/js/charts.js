@@ -1,3 +1,5 @@
+import { policyNames } from "./policy-names.js";
+
 const svgNamespace = "http://www.w3.org/2000/svg";
 const levelFields = new Set(["lake_ontario_level_m", "lake_st_louis_level_m"]);
 
@@ -64,7 +66,7 @@ export function renderChart(figure, scale, data, baseline, policy, label, quarte
   const width = Math.max(240, Math.round(svg.getBoundingClientRect().width));
   const height = Math.max(150, Math.round(svg.getBoundingClientRect().height));
   const left = isLevel || isStorage ? 39 : 48;
-  const labelWidth = width < 410 ? 104 : 138;
+  const labelWidth = width < 410 ? 130 : 138;
   const right = width - (compare ? labelWidth : 12);
   const top = 15;
   const bottom = height - 26;
@@ -100,16 +102,14 @@ export function renderChart(figure, scale, data, baseline, policy, label, quarte
     if (different) draw(svg, "path", { d: linePath(ref, x, y, true), class: "threshold baseline-limit" });
     draw(svg, "path", { d: linePath(target, x, y, true), class: "threshold" });
     limits = ref[quarter] === target[quarter] ? ` · Stage target ${format(target[quarter])} m` :
-      ` · Stage targets ${format(ref[quarter])} m (Plan 2014) and ${format(target[quarter])} m (${label})`;
+      ` · Stage targets ${format(ref[quarter])} m (${policyNames.plan2014}) and ${format(target[quarter])} m (${label})`;
   }
-  const referenceValue = format(baseline[field][quarter]);
-  const readout = compare
-    ? `Plan 2014 ${referenceValue} · ${label} ${format(policy[field][quarter])}`
-    : referenceValue;
+  const reference = `${policyNames.plan2014} ${format(baseline[field][quarter])}`;
+  const readout = compare ? `${reference} · ${label} ${format(policy[field][quarter])}` : reference;
   figure.querySelector(".chart-values").textContent = `${readout} ${unit}${limits}`;
   if (quartersShown === 0) return;
 
-  const rows = [{ values: baseline[field], label: "Plan 2014", style: "baseline" }];
+  const rows = [{ values: baseline[field], label: policyNames.plan2014, style: "baseline" }];
   if (compare) {
     rows.unshift({ values: policy[field], label: width < 410 ? label.replace(" MPC", "") : label, style: "controller" });
   }

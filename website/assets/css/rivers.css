@@ -21,7 +21,7 @@
 .equation-heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: .2rem 1rem;
 }
 
@@ -29,11 +29,12 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  align-items: baseline;
+  align-items: center;
   gap: 0 .45rem;
   margin: 0 0 0 auto;
   padding: 0;
   color: var(--muted);
+  font: 500 .875rem/1.4 var(--sans);
   list-style: none;
 }
 
@@ -46,7 +47,7 @@
 .equation-code {
   padding-block: .25rem;
   color: var(--muted);
-  font: 500 .875rem/1.4 var(--sans);
+  font: inherit;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -145,8 +146,12 @@
 }
 
 .study-design {
-  grid-template-columns: minmax(0, 96ch);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+}
+
+.study-design > p {
+  max-width: 96ch;
 }
 
 .study-design :is(th, td) {
@@ -158,6 +163,10 @@
 .study-design th[scope="row"] {
   width: clamp(6rem, 18vw, 13rem);
   font-weight: 600;
+}
+
+.study-design td {
+  width: 40%;
 }
 
 .target-levels {
@@ -353,6 +362,37 @@
   .river-details {
     gap: 1.75rem;
     margin-top: .4rem;
+  }
+}
+
+@media (width <= 40rem) {
+  .study-design thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .study-design tbody tr {
+    display: grid;
+    gap: .65rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .study-design th[scope="row"], .study-design td {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .study-design td::before {
+    display: block;
+    color: var(--muted);
+    font-size: .86rem;
+    font-weight: 650;
+    content: attr(data-label) / "";
   }
 }
 

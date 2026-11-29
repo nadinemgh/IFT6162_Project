@@ -13,7 +13,7 @@
   </div>
   <div class="river-replay" id="hard-flood-replay">
     <h3>Water levels up to the missed release</h3>
-    <p>Play through the quarter-months or move the slider. The two MPCs reached the same levels on every executed step. At the first missed release, the Lake Ontario chart shows the forecast for one schedule the planners rejected.</p>
+    <p>This replay uses the standard release search and a fixed Ottawa storage target of 3 billion m³. The two MPCs reached the same levels on every executed step. Move the slider to the missed release to see one rejected Lake Ontario forecast. The <a href="#spring-policy-figures">seasonal storage experiment</a> shows what happened with a lower spring target and different release options.</p>
     <div data-hard-controls hidden>
       {{ partial "replay-controls.html" (dict "id" "hard-flood" "label" "Hard flood constraints" "annual" true "yearOnly" true "timeline" true "clock" "hard" "last" (index $study.years "2017").stop) }}
     </div>

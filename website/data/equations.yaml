@@ -190,7 +190,7 @@ lake_horizon:
     - ['t', 'The quarter-month when the controller makes its plan. The replay calendar starts at 1.']
     - ['k', 'How many quarter-months ahead a release is planned. Step *k* = 0 is the current quarter-month. A release at step *k* is for calendar quarter-month *t* + *k*.']
     - ['T', 'The last quarter-month on the replay calendar. A full year ends at *T* = 48, so *T* − *t* + 1 counts the quarter-months left, including the current one.']
-    - ['N', 'How many quarter-months Lake Ontario plans ahead, up to four. It plans releases for steps 0 through *N* − 1, executes the first and replans the next quarter-month.']
+    - ['N', 'How many quarter-months Lake Ontario scores in one plan, up to four in the reference replay. It scores steps 0 through *N* − 1, executes the first release and replans next quarter-month. The [seasonal storage experiment](#spring-policy-figures) also varied the outlook at each decision by testing five forecast scenarios.']
   example: 'When the controller plans in quarter-month 17, quarter-month 18 is *k* = 1. When it replans in quarter-month 18, that same quarter-month becomes *k* = 0. [Receding-horizon indexing in the course book](https://github.com/pierrelux/rlbook/blob/fe139e6794c668cf0882345228990d3a518d94ed/receding-horizon-control.md#L88-L99).'
 
 hard_flood_limits:

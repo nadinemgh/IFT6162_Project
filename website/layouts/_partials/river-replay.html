@@ -16,8 +16,8 @@
         {{ $chart := index $fields . }}
         <figure class="chart" data-field="{{ . }}" data-unit="{{ $chart.unit }}"{{ if $.compare }} data-compare-policies{{ end }}>
           <figcaption><h4>{{ $chart.title }}</h4><span>{{ $chart.unit }}</span></figcaption>
-          <svg class="plot" role="img" aria-label="{{ $chart.title }} in {{ $chart.unit }}"></svg>
-          <p class="chart-values"></p>
+          <svg class="plot" role="img" aria-label="{{ $chart.title }} in {{ $chart.unit }}" aria-describedby="{{ $.id }}-{{ . }}-values"></svg>
+          <p class="chart-values" id="{{ $.id }}-{{ . }}-values"></p>
         </figure>
       {{ end }}
     </div>

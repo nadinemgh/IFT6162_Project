@@ -6,3 +6,17 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap", "404"]
 
 [params]
   equationCodeBranch = "vd-init-exploration"
+
+[[module.mounts]]
+  source = "static"
+  target = "static"
+
+[[module.mounts]]
+  source = "../final_plots"
+  target = "static/figures"
+  files = [
+    "spring_flood_replay_2017.png", "spring_flood_replay_2019.png",
+    "cost.png", "upstream_coastal.png", "downstream_coastal.png",
+    "hydropower_value.png", "recreational_boating.png", "benchmark_aggregate.png",
+    "hard_limit_completion.png", "flood_case_headroom.png"
+  ]

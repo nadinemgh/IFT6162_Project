@@ -1,4 +1,5 @@
 import { dateLabel, fillTable } from "./peak-chart-data.js";
+import { policyNames } from "./policy-names.js";
 
 export const views = {
   levels: ["lake_ontario_level_m", "lake_st_louis_level_m"],
@@ -38,10 +39,10 @@ const metrics = {
     note: "The dotted lines mark the hard bounds on water stored in the synthetic reservoir."
   }
 };
-const policies = {
-  plan2014: ["Filtered Plan 2014", "baseline", [7, 4]],
-  ordinary: ["Forecast-based MPC", "controller", []],
-  anticipating: ["Stackelberg MPC", "focus", [3, 3]]
+const policyStyles = {
+  plan2014: ["baseline", [7, 4]],
+  ordinary: ["controller", []],
+  anticipating: ["focus", [3, 3]]
 };
 
 /** Match the legend swatches to the solid, dashed and dotted lines on the plot. */
@@ -62,10 +63,10 @@ function groupedLines(series, theme, guideLabel, kind) {
     groups.get(key).members.push(policy);
   }
   return [...groups.values()].map(({ values, members }) => {
-    const [name, color, dash] = policies[members[0]];
-    let label = name;
+    const [color, dash] = policyStyles[members[0]];
+    let label = policyNames[members[0]];
     if (members.length === 3) label = "All three policies";
-    else if (members.length === 2) label = members.includes("plan2014") ? members.map(m => policies[m][0]).join(" + ") : "Both MPCs";
+    else if (members.length === 2) label = members.includes("plan2014") ? members.map(m => policyNames[m]).join(" + ") : "Both MPCs";
     if (guideLabel) label = groups.size === 1 ? guideLabel : guideLabel + " · " + label;
     const target = kind === "target";
     const stroke = theme(guideLabel ? (target ? "limit" : "hard-limit") : color);

@@ -12,28 +12,7 @@
           </hgroup>
     </header>
     {{ partial "peak-explorer.html" . }}
-    <div class="spring-overview">
-      <div>
-        <h3 class="reference-title">The reference springs</h3>
-        <p>Compare the two MPCs with filtered Plan 2014 under the original inflows. These full-year runs score flooding as a cost. The <a href="#flood-limits">hard-limit runs</a> end earlier.</p>
-        <div data-replay-panel hidden>
-          {{ partial "replay-controls.html" (dict "id" "results" "label" "Results" "timeline" false) }}
-        </div>
-        <div class="ranking-result">
-          <h3 id="release-agreement" tabindex="-1">Why did the MPCs agree in the reference runs?</h3>
-          {{ range $year, $counts := $audit.years }}
-            <p data-flood-year="{{ $year }}">In {{ $year }}, anticipating Ottawa changed the predicted Pointe-Claire level for <strong>{{ $counts.changed_stage }} of {{ $counts.schedules }} eligible schedules</strong>.
-              {{ if and (eq $counts.positive_penalty 0) (eq $counts.changed_score 0) }}
-                Every schedule stayed within its downstream target under both forecasts, so that cost term was zero. The other terms depend on Lake Ontario’s own level and releases. Both rankings therefore gave the same first release on all {{ $counts.dates }} dates.
-              {{ else }}
-                The downstream penalty was positive for {{ $counts.positive_penalty }} schedules under at least one forecast. The two scores differed for {{ $counts.changed_score }} schedules.
-              {{ end }}
-            </p>
-          {{ end }}
-        </div>
-      </div>
-      {{ partial "spring-comparison.html" $run }}
-    </div>
+    {{ partial "study-scorecard.html" . }}
     <p class="replay-status" role="status">Loading modeled outcomes…</p>
     <noscript><p><a href="{{ "replay.json" | relURL }}">Open the recorded outcomes</a> or enable JavaScript to compare them.</p></noscript>
     <div data-replay-panel hidden>
@@ -48,21 +27,34 @@
           <summary>View spring and annual totals</summary>
           <table>
             <caption id="metrics-caption"></caption>
-            <thead><tr><th scope="col">Measure</th><th scope="col">Filtered Plan 2014</th><th scope="col" id="selected-name"></th></tr></thead>
+            <thead><tr><th scope="col">Measure</th><th scope="col">Plan 2014 baseline</th><th scope="col" id="selected-name"></th></tr></thead>
             <tbody id="spring-metrics"></tbody>
             <tbody id="annual-metrics"></tbody>
           </table>
         </details>
       </section>
     </div>
+    {{ partial "study-figures.html" . }}
     <details class="verification" id="verification" open>
       <summary>How we checked the numbers</summary>
-      <p>We reproduced three complete runs for each year at coupled-study revision <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $run.revision }}">{{ substr $run.revision 0 7 }}</a>. We matched the initial state, inflows and issued forecasts across controllers and checked all 48 executed quarter-months in each run. The baseline applies the simulator’s safety filter to the Plan 2014 release proposal.</p>
-      <p>Spring covers quarter-months 13–24. Flood exposure sums the positive difference between each level and its study threshold over those twelve periods. We checked annual exposure, cost, hydropower value and final Ottawa storage against the saved run summaries. The spring table reports each region’s peak building count. The impact charts show each quarter-month and compare the sums over the year.</p>
+      <p>We reproduced three complete runs for each year at coupled-study revision <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $run.revision }}">{{ substr $run.revision 0 7 }}</a>. We matched the initial state, inflows and issued forecasts across controllers and checked all 48 executed quarter-months in each run.</p>
+      <p>Spring covers quarter-months 13–24. Flood exposure sums the positive difference between each level and its study threshold over those twelve periods. We checked annual exposure, cost, hydropower value and final Ottawa storage against the saved run summaries. The spring totals use each region’s peak building count. The impact charts show each quarter-month and compare the sums over the year.</p>
+      <div class="ranking-result">
+        <h3 id="release-agreement" tabindex="-1">Why did the MPCs agree in the reference runs?</h3>
+        {{ range $year, $counts := $audit.years }}
+          <p data-flood-year="{{ $year }}">In {{ $year }}, anticipating Ottawa changed the predicted Pointe-Claire level for <strong>{{ $counts.changed_stage }} of {{ $counts.schedules }} eligible schedules</strong>.
+            {{ if and (eq $counts.positive_penalty 0) (eq $counts.changed_score 0) }}
+              Every schedule stayed within its downstream target under both forecasts, so that cost term was zero. The other terms depend on Lake Ontario’s own level and releases. Both rankings therefore gave the same first release on all {{ $counts.dates }} dates.
+            {{ else }}
+              The downstream penalty was positive for {{ $counts.positive_penalty }} schedules under at least one forecast. The two scores differed for {{ $counts.changed_score }} schedules.
+            {{ end }}
+          </p>
+        {{ end }}
+      </div>
       <p>We paired forecast-based and Stackelberg MPC by year and quarter-month and compared executed releases before rounding. We also replayed each decision and inspected both scores for every eligible schedule. Each scoring rule reproduced its saved first release. Both controllers faced the same Ottawa operator and the same realized inflows when those releases were executed. <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $run.revision }}/src/reservoir_control/experiments/coupled_planning.py">Candidate scoring</a></p>
       <p>The simulator reports hydropower value and recreational boating impacts in US dollars. We sum its quarter-month indicators for April through June in their original currency. Annual operating cost is a separate weighted score in objective units. <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/blob/{{ $run.native_revision }}/objectiveFunctions/legacyPIs/functions/hydropowerProduction.py#L444">Hydropower units</a> · <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/blob/{{ $run.native_revision }}/objectiveFunctions/legacyPIs/functions/recreationalBoating.py#L154">Boating units</a></p>
       <p>We repeated the six reference runs at <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ hugo.Data.hard_flood.revision }}">revision {{ substr hugo.Data.hard_flood.revision 0 7 }}</a>. All three trajectory files matched the originals byte for byte, including the boating and hydropower indicators. The inflow editor uses the original reference configuration. The <a href="#flood-limits">hard-limit comparison</a> uses the updated planner on the same 2017 and 2019 inputs.</p>
-      <p>These two development scenarios use synthetic Ottawa inflow and routing. The team reports a separate comparison on 18 other years in the <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $run.revision }}/README.md">study results</a>.</p>
+      <p>The <a href="#historical-comparison">historical comparison</a> covers the other 18 years from 2001 to 2020. All scenarios use synthetic Ottawa inflow and routing.</p>
       <p><a href="{{ "replay.json" | relURL }}">View the plotted data and source revision</a></p>
     </details>
     {{ partial "next-section.html" (dict "id" "caveats" "label" "Caveats and possible improvements") }}

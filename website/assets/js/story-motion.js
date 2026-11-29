@@ -77,7 +77,7 @@ if ("IntersectionObserver" in window) {
   });
   const groups = document.querySelectorAll(
     ".spotlight > .content, .spotlight > figure, .river-details, .controller-math, .river-examples, .river-replay, " +
-    ".spring-overview, .results, .verification, .technology"
+    ".scorecard, .results, .verification, .technology"
   );
   for (const group of groups) observer.observe(group);
 }

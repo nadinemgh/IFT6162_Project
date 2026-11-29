@@ -24,14 +24,14 @@
     {{ else }}
       {{ $extraStorage := sub (index $mpc.ottawa_storage_m3 $mayThird) (index $plan.ottawa_storage_m3 $mayThird) }}
       In May’s third quarter-month, Ottawa releases {{ lang.FormatNumber 0 (index $mpc.ottawa_release_m3_s $mayThird) }} m³/s under forecast-based MPC and
-      {{ lang.FormatNumber 0 (index $plan.ottawa_release_m3_s $mayThird) }} m³/s under Plan 2014. This leaves {{ printf "%.1f" (div $extraStorage 1e6) }} million m³ more in storage under MPC.
+      {{ lang.FormatNumber 0 (index $plan.ottawa_release_m3_s $mayThird) }} m³/s under the Plan 2014 baseline. This leaves {{ printf "%.1f" (div $extraStorage 1e6) }} million m³ more in storage under MPC.
       Its smaller Ottawa release arrives one step later, offsetting the extra Lake Ontario release. Both runs then reach {{ printf "%.2f" (index $mpc.lake_st_louis_level_m $mayFourth) }} m at Pointe-Claire.
     {{ end }}
   </p>
   <div class="figure-data">
     <table>
       <caption>{{ if $lake }}Lake Ontario level rise (cm){{ else }}Modeled Ottawa storage (billion m³){{ end }}</caption>
-      <thead><tr><th scope="col">Quarter-month</th><th scope="col">Filtered Plan 2014</th><th scope="col">Forecast-based MPC</th></tr></thead>
+      <thead><tr><th scope="col">Quarter-month</th><th scope="col">Plan 2014 baseline</th><th scope="col">Forecast-based MPC</th></tr></thead>
       <tbody>
         {{ if $lake }}
           <tr><th scope="row">May 4/4</th>

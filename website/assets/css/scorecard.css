@@ -1,0 +1,97 @@
+.scorecard {
+  margin-block: 2.8rem;
+  padding-top: 1.7rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.scorecard h3 {
+  font: 400 clamp(1.7rem, 2.6vw, 2.45rem)/1.12 var(--serif);
+}
+
+.scorecard p {
+  max-width: 75ch;
+  margin-top: .65rem;
+}
+
+.scorecard-bands {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) repeat(2, minmax(0, 1fr));
+  gap: clamp(.7rem, 2.5vw, 2.2rem);
+  margin-block: 1.3rem;
+}
+
+.scorecard table {
+  --measure-width: 47.4%;
+
+  table-layout: fixed;
+}
+
+.scorecard-measure {
+  width: var(--measure-width);
+}
+
+.scorecard caption {
+  margin: 0;
+  padding-inline-start: var(--measure-width);
+  text-align: center;
+}
+
+.scorecard :is(th, td) {
+  padding: .45rem .25rem;
+  text-align: center;
+  border: 0;
+}
+
+.scorecard th[scope="row"] {
+  padding-inline: 0 .55rem;
+  text-align: right;
+}
+
+.scorecard thead th {
+  font-size: .8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.scorecard td {
+  background: color-mix(in srgb, var(--tint) var(--shade), var(--paper));
+  font-variant-numeric: tabular-nums;
+}
+
+.score-improved {
+  --tint: var(--score-improves);
+}
+
+.score-worsened {
+  --tint: var(--score-worsens);
+}
+
+.scorecard-key span {
+  padding: .05rem .35rem;
+  background: color-mix(in srgb, var(--tint) 45%, var(--paper));
+}
+
+@media (width > 55rem) {
+  .scorecard table:not(:first-child) {
+    --measure-width: 0%;
+  }
+
+  .scorecard table:not(:first-child) th:first-child {
+    padding: 0;
+  }
+
+  .scorecard table:not(:first-child) th[scope="row"] span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (width <= 55rem) {
+  .scorecard-bands {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.4rem;
+  }
+}

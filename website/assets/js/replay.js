@@ -1,18 +1,18 @@
 import { renderChart, scaleFor } from "./charts.js";
 import { playback } from "./playback.js";
+import { policyNames } from "./policy-names.js";
 
 const replay = document.querySelector("#replay");
 const controls = [...document.querySelectorAll("[data-replay-controls]")];
 const timelines = [...document.querySelectorAll('[data-replay-controls="reference"] .timeline')];
 const charts = [...document.querySelectorAll(".chart[data-field]")];
-const names = { ordinary: "Forecast-based MPC", anticipating: "Stackelberg MPC" };
 const state = { year: "2017", policy: "ordinary" };
 
 /** Keep the year and method paired with the same saved baseline throughout the page. */
 function selection(data) {
   const { year, policy } = state;
   const { policies, design } = data.years[year];
-  return { year, policies, design, baseline: policies.plan2014, chosen: policies[policy], name: names[policy] };
+  return { year, policies, design, baseline: policies.plan2014, chosen: policies[policy], name: policyNames[policy] };
 }
 
 /** Format displayed estimates at a stated precision without changing the stored values. */
@@ -52,8 +52,8 @@ function updateResults({ year, design, policies, baseline, chosen, name }) {
   document.querySelector("#scenario-note").textContent =
     `${year} Lake Ontario conditions with a ${pattern} synthetic Ottawa inflow.`;
   const difference = chosen.spring.lake_ontario_exposure_m_qm - baseline.spring.lake_ontario_exposure_m_qm;
-  const change = difference === 0 ? "matched Plan 2014 for spring Lake Ontario flood exposure" :
-    `${difference < 0 ? "reduced" : "increased"} spring Lake Ontario flood exposure by ${number(Math.abs(difference), 3)} m·quarter-months relative to Plan 2014`;
+  const change = difference === 0 ? `matched the ${policyNames.plan2014} for spring Lake Ontario flood exposure` :
+    `${difference < 0 ? "reduced" : "increased"} spring Lake Ontario flood exposure by ${number(Math.abs(difference), 3)} m·quarter-months relative to the ${policyNames.plan2014}`;
   const withinTarget = [baseline, chosen].every(p => p.spring.lake_st_louis_periods_above === 0);
   const downstream = withinTarget ? " Both stayed within the Pointe-Claire target throughout the spring." : "";
   document.querySelector("#finding").textContent = `${overlap} ${name} ${change}.${downstream}`;

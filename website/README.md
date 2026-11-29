@@ -35,7 +35,7 @@ If your browser requests reduced motion, select **Animate section transitions** 
 | River charts and their pointer and keyboard controls | [river-figures.js](assets/js/river-figures.js) |
 | All page, map and chart colors | [assets/css/theme.css](assets/css/theme.css) |
 | River chart placement and shared controls | [river-replay.html](layouts/_partials/river-replay.html) and [replay-controls.html](layouts/_partials/replay-controls.html) |
-| Spring comparison, tradeoffs and verification | [spring-comparison.html](layouts/_partials/spring-comparison.html) and [replay.html](layouts/_partials/replay.html) |
+| Performance versus Plan 2014, tradeoffs and verification | [scorecard.yaml](data/scorecard.yaml), [study-scorecard.html](layouts/_partials/study-scorecard.html) and [replay.html](layouts/_partials/replay.html) |
 | Full-year replay charts and interactions | [charts.js](assets/js/charts.js) and [replay.js](assets/js/replay.js) |
 | Four-interval inflow editor, charts and simulation lookup | [peak-blocks.js](assets/js/peak-blocks.js), [peak-input.js](assets/js/peak-input.js) and [inflow-match.js](assets/js/inflow-match.js) |
 | Precomputed spring curves and their flow steps | [spring_profiles.py](tools/spring_profiles.py) |
@@ -44,7 +44,7 @@ If your browser requests reduced motion, select **Animate section transitions** 
 
 Hugo typesets the LaTeX at build time using its built-in KaTeX renderer. Edit an equation as you would in Overleaf, without the surrounding display delimiters. Each topic takes its heading, equation and symbol list from one entry in `equations.yaml`. The river sections define the operators’ problems. The two MPC sections show how each method uses Ottawa arrivals to score a Lake Ontario plan. The two adapted Story templates are under [themes/hugo-story](themes/hugo-story/LICENSE.md). The map and photographs credit their sources in their captions. The Technology section groups the theme attribution with the font and chart licenses.
 
-The river sections replay the filtered Plan 2014 run. Lake Ontario shows dam release and lake level. Ottawa shows the release its reservoir operator chose given that Lake Ontario schedule, and end-of-step storage in billion m³. After both MPCs are introduced, **Follow the water downstream** compares either method with filtered Plan 2014 at both dams and gauges. Its policy selector also updates Model outcomes. The three replays share a year and a quarter-month slider position. Play draws one quarter-month every 150 ms, starting in January.
+The river sections replay the Plan 2014 baseline. Lake Ontario shows dam release and lake level. Ottawa shows the release its reservoir operator chose given that Lake Ontario schedule, and end-of-step storage in billion m³. After both MPCs are introduced, **Follow the water downstream** compares either method with the baseline at both dams and gauges. Its policy selector also updates Model outcomes. The three replays share a year and a quarter-month slider position. Play draws one quarter-month every 150 ms, starting in January.
 
 **Hard flood constraints** replays the two MPCs up to their first missed release. At that decision the Lake Ontario chart shows a rejected forecast, and the water-balance check explains why the planners ran out of options. **Model outcomes** then compares the full-year reference runs.
 
@@ -72,11 +72,11 @@ node --test tests/inflow-drawing.test.js
 node --run build -- --panicOnWarning --baseURL https://vdandenault.github.io/IFT6162_Project/
 ```
 
-The rendered files go at the root of `website_pages` with an empty `.nojekyll`. They consist of one HTML page, the bundled CSS and JavaScript, the licensed photographs and fonts, their credits, `replay.json` and the two spring `.json.gz` files. GitHub Pages publishes this branch. [Live website](https://vdandenault.github.io/IFT6162_Project/)
+The rendered files go at the root of `website_pages` with an empty `.nojekyll`. They consist of one HTML page, the bundled CSS and JavaScript, the licensed photographs and fonts, their credits, `replay.json` and the two spring `.json.gz` files. The ten published study figures are named individually in [hugo.toml](hugo.toml). GitHub Pages publishes this branch. [Live website](https://vdandenault.github.io/IFT6162_Project/)
 
 ## Reproduce the two flood springs
 
-The website reads precomputed closed-loop trajectories. Each Python run uses the current model state and available forecasts to choose a release, executes one quarter-month with realized inflows, then plans again. The year selector changes the matched disturbance scenario. The spring flood exposure figure in Results compares all three policies. The river plots keep filtered Plan 2014 beside the selected MPC.
+The website reads precomputed closed-loop trajectories. Each Python run uses the current model state and available forecasts to choose a release, executes one quarter-month with realized inflows, then plans again. The year selector changes the matched disturbance scenario. The impact charts show the 2017 and 2019 reference outcomes. The performance figure compares historical groups against the team’s archived Plan 2014 baseline. The river plots keep the Plan 2014 baseline beside the selected MPC.
 
 Use a separate simulator checkout at [the revision used here](https://github.com/vdandenault/IFT6162_Project/tree/9cc82675ef5c95661b4973c38832d4fcbec010a0), with the simulator’s input data available. From that checkout’s root, in macOS Terminal or Git Bash, run the following with [uv](https://docs.astral.sh/uv/). Choose a fresh output directory outside the repository.
 
@@ -101,11 +101,11 @@ The exporter checks source hashes, matched forcing and initial state, all 48 exe
 
 Hugo reads the 2017 replay into a small HTML table for each worked example. Chart.js plots those cells in the browser. Hover or tap a mark to read its value, or tab to the chart and use the left and right arrow keys. Screen readers can navigate the table, and the worked examples show it when JavaScript is unavailable. Review the May captions when replacing the runs.
 
-**Model outcomes → Shoreline and operating impacts** uses the same export. Each trace in `replay.json` contains 48 values from `upstream_coastal`, `downstream_coastal`, `negative_energy_value` or `recreational_boating`. The exporter reverses the sign of negative energy value to show revenue. Each chart compares annual sums with filtered Plan 2014. A building can count in more than one quarter-month. The spring table takes the peak building count and sums the two dollar indicators over April–June.
+**Model outcomes → Shoreline and operating impacts** uses the same export. Each trace in `replay.json` contains 48 values from `upstream_coastal`, `downstream_coastal`, `negative_energy_value` or `recreational_boating`. The exporter reverses the sign of negative energy value to show revenue. Each chart compares annual sums with the Plan 2014 baseline. A building can count in more than one quarter-month. The spring totals use the peak building count in each region and sum each dollar indicator over April–June.
 
 ### Reproduce the hard flood limits
 
-Use a simulator checkout at [c5a36cb](https://github.com/vdandenault/IFT6162_Project/tree/c5a36cb67508637c2da945d0f3d4694ddad1a2ca). From that checkout, repeat the three reference runs above in a fresh directory named `../stage-runs`. Then run both MPCs with the forecast limits enabled.
+Use a simulator checkout at [3bf89a6](https://github.com/vdandenault/IFT6162_Project/tree/3bf89a62a8987033b5a5f2d402cb713dfcb24de8). From that checkout, repeat the three reference runs above in a fresh directory named `../stage-runs`. All three reference trajectory files matched the originals byte for byte at this revision. Then run both MPCs with the forecast limits enabled.
 
 ```sh
 uv run --locked --group ontario python -m reservoir_control.experiments.final_coupled_study \
@@ -117,7 +117,7 @@ The solid lines use the executed rows in `hard/trajectories.csv`. For the dashed
 
 ```sh
 python website/tools/export_flood_limits.py ../stage-runs website/data/hard_flood.json \
-  --repository ../IFT6162_Project-vincent --revision c5a36cb67508637c2da945d0f3d4694ddad1a2ca \
+  --repository ../IFT6162_Project-vincent --revision 3bf89a62a8987033b5a5f2d402cb713dfcb24de8 \
   --diagnostics ../hard-flood-limits-2026-11-27
 ```
 
@@ -126,6 +126,30 @@ The exporter verifies the archive hashes, checks the physical trajectory through
 In 2017 both MPCs executed 12 releases. At the first April decision the rejected forecast crossed 75.50 m on step two, when the ice limit also ruled out every allowable schedule. In 2019 both executed 15 releases. At the fourth April decision the illustrated schedule crossed on step three. The downstream flow limit rules out every schedule by step four. These bounds apply from the specific states and forecasts at those two decisions.
 
 To reproduce the earlier-release sensitivity check, repeat the hard-limit command with `--early-release-buffer-m 0.15 --wider-search` and a separate `--output ../stage-runs/earlier-and-wider`. Compare `executed_periods` in the two `runs.csv` files.
+
+### Check the historical comparison
+
+From the same `3bf89a6` checkout, reproduce the website’s 18-year comparison with the three release policies:
+
+```sh
+for policy in rule_curve external_mpc stackelberg_mpc; do
+  uv run --locked --group ontario python -m reservoir_control.experiments.final_coupled_study \
+    --mode reserved --recovery peak_protected --controller "$policy" --output "../stage-runs/reserved_$policy"
+done
+```
+
+From the website repository root, generate the means and trajectory hashes used on the page.
+
+```sh
+python website/tools/export_benchmark.py ../stage-runs website/data/shared_benchmark.json \
+  --repository ../IFT6162_Project-vincent --revision 3bf89a62a8987033b5a5f2d402cb713dfcb24de8
+```
+
+The exporter checks the year sets, model settings, forcing, initial states and every executed release. It averages the 18 values in the `full_cost` and `upstream_exposure_m_periods` columns of each `runs.csv`. Both MPCs gave 0.4581 and 0.8334. The Plan 2014 baseline gave 0.5097 and 0.8615, while the team’s results summary gives 0.4625 and 0.8144. The baseline difference is open. The benchmark excludes 2017 and 2019. Each year has 48 executed quarter-months.
+
+The heatmap in Model outcomes shows all 30 percentages printed in Vincent’s [original performance figure](../final_plots/benchmark_aggregate.png). The values and their precision are recorded in [scorecard.yaml](data/scorecard.yaml). The [team summary](../SUMMARY_OF_RESULTS.MD) describes the 18 evaluation years, two development years and the combined 20 years. The learned policy averages five seeds. Raw outputs for that policy and the archived Plan 2014 baseline are needed to independently reproduce the published percentages.
+
+Hugo serves ten original PNGs from [Vincent’s figures](../final_plots) through an explicit file list in [hugo.toml](hugo.toml). The spring figures overlay the shared benchmark and the team’s five-forecast hard-limit experiment, which used a seasonal Ottawa target and required a common first release across all five forecasts. The latter’s run configuration and trajectories are needed to regenerate those paths. The playable hard-limit figure uses the standard, reproducible experiment above.
 
 ### Reproduce the inflow experiment
 

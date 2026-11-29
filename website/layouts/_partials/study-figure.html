@@ -1,0 +1,7 @@
+{{ $url := printf "figures/%s.png" .file | relURL }}
+<figure{{ with .year }} data-flood-year="{{ . }}"{{ end }}>
+  <a href="{{ $url }}" target="_blank" rel="noopener" aria-label="Enlarge {{ .label }} in a new tab">
+    <img src="{{ $url }}" width="{{ .width }}" height="{{ .height }}" loading="lazy" alt="{{ .alt }}">
+  </a>
+  <figcaption>{{ .caption }} Figure by Vincent Dandenault.</figcaption>
+</figure>

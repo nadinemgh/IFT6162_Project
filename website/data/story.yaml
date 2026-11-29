@@ -13,7 +13,7 @@ spotlights:
     replay:
       id: lake-ontario
       title: "Follow the Lake Ontario release"
-      description: "In this run, [filtered Plan 2014](#plan-2014) sets the release at Moses–Saunders Dam. Press Play or move the slider to follow the dam release and the lake level at the end of each quarter-month. The shaded months are April through June."
+      description: "In this run, the [Plan 2014 baseline](#release-policies) sets the release at Moses–Saunders Dam. Press Play or move the slider to follow the dam release and the lake level at the end of each quarter-month. The shaded months are April through June."
       fields: [lake_ontario_release_m3_s, lake_ontario_level_m]
       limit: "The dotted line marks the study’s 75.50 m Lake Ontario shoreline threshold (IGLD 1985)."
     next: { id: "ottawa-river", label: "Ottawa River" }
@@ -34,7 +34,7 @@ spotlights:
     replay:
       id: ottawa-river
       title: "How much water does Ottawa release?"
-      description: "The Ottawa operator uses its own inflow forecast and Lake Ontario’s [filtered Plan 2014 schedule](#plan-2014) to choose a release. Follow the flow leaving the outlet and the volume left in the modeled reservoir at the end of each quarter-month."
+      description: "In the [Plan 2014 baseline](#release-policies), the Ottawa operator chooses its release using its own inflow forecast and Lake Ontario’s planned releases. Follow the flow leaving the outlet and the volume left in the modeled reservoir at the end of each quarter-month."
       fields: [ottawa_release_m3_s, ottawa_storage_m3]
     next: { id: "ordinary-mpc", label: "Forecast-based MPC" }
     image:
@@ -62,7 +62,7 @@ spotlights:
     replay:
       id: coupled
       title: "Follow the water downstream"
-      description: "Compare either Lake Ontario controller with [filtered Plan 2014](#plan-2014). The lines show the releases each dam made and the levels reached in the same simulated year. Ottawa’s release takes one quarter-month to reach Lake St. Louis, where it joins Lake Ontario’s outflow and the background inflow."
+      description: "Compare either Lake Ontario controller with the [Plan 2014 baseline](#release-policies). The lines show the releases each dam made and the levels reached in the same simulated year. Ottawa’s release takes one quarter-month to reach Lake St. Louis, where it joins Lake Ontario’s outflow and the background inflow."
       compare: true
       fields: [lake_ontario_release_m3_s, lake_ontario_level_m, ottawa_release_m3_s, lake_st_louis_level_m]
       limit: "The dotted lines use IGLD 1985. Lake Ontario’s threshold is 75.50 m. Its starting level sets the [Pointe-Claire target](#pointe-claire-target) for each policy, from 22.10 to 22.48 m. These full-year runs score flooding as a cost. [See the runs with hard flood limits](#flood-limits)."

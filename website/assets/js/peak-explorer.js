@@ -2,8 +2,7 @@ import { peakInput } from "./peak-input.js";
 import { dateLabel } from "./peak-chart-data.js";
 import { peakResult, resultScales, views } from "./peak-results.js";
 import { savedRuns } from "./inflow-match.js";
-
-const policyNames = { plan2014: "Filtered Plan 2014", ordinary: "Forecast-based MPC", anticipating: "Stackelberg MPC" };
+import { policyNames } from "./policy-names.js";
 
 /** Read either a static gzip asset or its transparently HTTP-decoded JSON response. */
 async function fetchSpring(url) {

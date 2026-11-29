@@ -26,6 +26,8 @@
   --focus: #086288;
   --panel: #f4f8fa;
   --spring-fill: var(--spring);
+  --score-improves: #549fa4;
+  --score-worsens: #d48156;
   --serif: "Spectral", georgia, serif;
   --sans: "DM Sans", arial, sans-serif;
 }

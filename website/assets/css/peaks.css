@@ -4,11 +4,11 @@
   border-bottom: 1px solid var(--hairline);
 }
 
-.peak-explorer h3, .reference-title {
+.peak-explorer h3 {
   font: 400 clamp(1.8rem, 3.2vw, 2.7rem)/1.15 var(--serif);
 }
 
-.peak-explorer > p, .peak-note, .peak-checks p, .reference-title + p {
+.peak-explorer > p, .peak-note, .peak-checks p {
   max-width: 78ch;
   margin-top: .7rem;
 }

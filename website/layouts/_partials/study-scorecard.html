@@ -1,0 +1,41 @@
+{{ $chart := hugo.Data.scorecard }}
+{{ $baseline := hugo.Data.shared_benchmark.annual_means.reserved.plan2014 }}
+<figure class="scorecard" id="policy-scorecard" aria-labelledby="scorecard-title">
+  <figcaption>
+    <h3 id="scorecard-title">Performance versus the Plan 2014 baseline</h3>
+    <p>Each cell shows the percentage change in an annual average relative to Plan 2014. The two MPCs chose identical releases in this benchmark. The learned policy, proximal policy optimization (PPO), was trained five times and its results were averaged.</p>
+  </figcaption>
+  <div class="scorecard-bands">
+    {{ range $chart.cohorts }}
+      {{ $group := .key }}
+      <table>
+        <caption>{{ .label }}</caption>
+        <colgroup><col class="scorecard-measure"><col><col></colgroup>
+        <thead>
+          <tr><th scope="col"><span class="visually-hidden">Measure</span></th><th scope="col">Both MPCs</th><th scope="col">PPO</th></tr>
+        </thead>
+        <tbody>
+          {{ range $chart.measures }}
+            <tr>
+              <th scope="row"><span>{{ .label }}</span></th>
+              {{ $higherIsBetter := .higher_is_better | default false }}
+              {{ range index . $group }}
+                {{ $value := float . }}
+                {{ $improved := cond $higherIsBetter (gt $value 0) (lt $value 0) }}
+                {{ $shade := math.Min 70 (mul 7 (math.Abs $value)) }}
+                <td class="{{ cond $improved "score-improved" "score-worsened" }}" style="--shade: {{ printf "%.3f" $shade }}%">{{ replace . "-" "−" }}%<span class="visually-hidden">, {{ cond $improved "improvement" "deterioration" }}</span></td>
+              {{ end }}
+            </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    {{ end }}
+  </div>
+  <p class="scorecard-key"><span class="score-improved">Teal</span> means improvement. <span class="score-worsened">Orange</span> means deterioration. Higher hydropower value is favorable. Lower values are favorable for the other four measures.</p>
+  <p>Across all 20 years, the MPCs reduced boating costs by 1.6%. PPO reduced upstream coastal impacts by 7.2%, while boating costs rose by 27.9%.</p>
+  <p>The 20-year group includes the 18 evaluation years and the two flood springs. Percentages use the Plan 2014 runs in Vincent’s figure. <a href="{{ "figures/benchmark_aggregate.png" | relURL }}" target="_blank" rel="noopener">Original figure by Vincent Dandenault</a></p>
+  <details class="study-sources">
+    <summary>How these percentages compare with our rerun</summary>
+    <p>The cells reproduce the percentages printed in the original figure. Over the 18 evaluation years, both MPCs reproduced the reported score and shoreline exposure. Plan 2014’s mean annual cost was {{ printf "%.4f" $baseline.cost }} in our rerun and 0.4625 in the team’s summary. Its mean Lake Ontario exposure was {{ printf "%.4f" $baseline.exposure }} versus 0.8144 m·quarter-months. That difference changes which policy has lower mean shoreline exposure. <a href="#historical-comparison">Rerun results</a> · <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $chart.revision }}/SUMMARY_OF_RESULTS.MD#shared-four-controller-benchmark">Team summary</a></p>
+  </details>
+</figure>

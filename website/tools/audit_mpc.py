@@ -1,7 +1,9 @@
 """Compare both ways of scoring each eligible schedule in the two website replays."""
 
 import json
+import sys
 from argparse import ArgumentParser
+from math import isclose
 from pathlib import Path
 
 from reservoir_control.experiments.coupled_cases import annual_cases
@@ -42,10 +44,15 @@ def audit_year(env, index, policies):
             candidates, key=lambda row: (row["external_score"], row["schedule_m3_s"])
         )
         _, _, done, _, executed = env.apply("stackelberg_mpc")
+        # An independent solver run can differ at floating-point precision.
+        # Use the simulator's flow tolerance when matching it to the saved run.
+        releases = (
+            (nominal_best["schedule_m3_s"][0], external),
+            (plan.ontario_executable_release_m3_s[0], stackelberg),
+            (executed["ontario_applied_m3_s"], stackelberg),
+        )
         if (
-            nominal_best["schedule_m3_s"][0] != external
-            or plan.ontario_executable_release_m3_s[0] != stackelberg
-            or executed["ontario_applied_m3_s"] != stackelberg
+            any(not isclose(a, b, rel_tol=0, abs_tol=env.tolerance.flow_m3_s) for a, b in releases)
             or executed["status"] != "executed"
             or done != (step == 47)
         ):
@@ -75,7 +82,7 @@ def main():
     summary = json.dumps(result, indent=2)
     if args.output:
         args.output.write_text(summary + "\n", encoding="utf-8")
-    print(summary)
+    sys.stdout.write(summary + "\n")
 
 
 if __name__ == "__main__":
