@@ -6,11 +6,11 @@ banner:
 
 spotlights:
   - id: lake-ontario
-    title: "Lake Ontario"
+    title: "How we model Lake Ontario"
     subtitle: "Hold water or release it?"
     content: "At Moses–Saunders Dam, how much can a release change the lake level in a single quarter-month? With the same incoming supply, another 297 m³/s of outflow lowers the modeled end level by one centimetre."
     style: "geography"
-    next: { id: "ottawa-river", label: "Ottawa River" }
+    next: { id: "ottawa-river", label: "How we model the Ottawa River" }
     image:
       src: "images/lake-ontario.webp"
       alt: "A low limestone ledge along the Lake Ontario shoreline, overlooking the open lake."
@@ -20,7 +20,7 @@ spotlights:
       width: 1200
       height: 800
   - id: ottawa-river
-    title: "Ottawa River"
+    title: "How we model the Ottawa River"
     subtitle: "Two flows meet at Lake St. Louis"
     content: "The Ottawa operator can store incoming water or release it. Its release reaches Lake St. Louis one decision later. How much room will be left there when that water arrives?"
     note: "In our experiments, we pair historical Lake Ontario conditions with a single reservoir representing the Ottawa River system. We choose its storage capacity, inflows and travel time to Lake St. Louis."
