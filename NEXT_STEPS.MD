@@ -13,17 +13,25 @@
 
 Ontario remains the leader. It proposes a release schedule, and Ottawa optimizes its own releases under its existing objective and constraints. An offline search that can choose both schedules relaxes this requirement. It can show which joint releases are physically possible under the modeled rules. To establish Stackelberg feasibility, the same Ontario schedule must also work when Ottawa is free to choose its own best response.
 
-- [ ] **Test 2019 feasibility offline.** Look for releases before decision 16 that create enough room to continue. Keep the native limits, routing delay, and both flood thresholds. Require one first Ontario release at decision 16 across the five forecasts. Check any proposed schedule in the simulator, then re-solve Ottawa’s existing follower problem and check the resulting releases again.
-- [ ] **Test a causal change if a best-response schedule works.** Identify whether it helped by freeing Ontario storage, freeing Ottawa storage, or changing arrival timing at Lake St. Louis. Give both MPC variants the same change to the Ontario candidate search and use only forecasts available at each decision. Stackelberg continues to rank candidates using the follower’s best response.
+- [x] **Test 2019 feasibility offline.** Tightening the relaxation with the level-dependent downstream stage tiers and native upward ramp bounds ruled out the joint high-inflow forecast on its own, even with both operators' releases free within the modeled constraints. The all-five requirement is therefore infeasible in this historical screen. Under the issued forecast alone, a tighter grid candidate still failed the native prefix and Ottawa best-response replay.
+- [x] **Test Plan 2014 as a shoreline safeguard.** The four-period check removed the 2018 Ontario regression and lowered total Ontario exposure relative to Plan 2014. The 2011 and 2020 regressions remained. Triggering earlier with 5–35 cm buffers did not resolve them.
+- [x] **Test a one-period Ottawa arrival check.** In 2020, it freed downstream flow room at decision 30 but sent the Ottawa release pulse one period later. Annual Ontario exposure rose. All tested variants retained full completion and zero Lake St. Louis exposure in the shared benchmark.
+- [x] **Check two successive Ottawa arrivals.** The two-replan guard rejected both one-period switches for each MPC and reproduced the frozen trajectories' annual outcomes. In 2020, the issued forecast showed 700 m³/s more Ontario release room at the first replan and 700 m³/s less at the second. A 2–4% Pointe-Claire roughness sensitivity gave Plan 2014 positive downstream exposure. The two-replan guard matched the frozen MPCs under both perturbations.
 - [ ] **Run a matched comparison if the causal change helps.** Freeze the settings before comparing completion, flood exposure at both lakes, and physical violations. Compare annual cost on jointly completed years. Keep the current frozen results as the reference for this hard-limit experiment.
 
 The 2017 ice cap puts this case on a separate track. A follow-up would test whether the system could have entered winter with more room.
 
-Reproduce the current 2019 relaxation and native-limit checks before extending them:
+Reproduce the historical shoreline and 2019 sensitivity diagnostics with fresh output directories.
 
 ```sh
-.venv-ontario/bin/python results/loslr/bound_2019_joint_recovery.py \
-  --output results/loslr/flood_case_early_release_v2/2019_joint_recovery_rerun.json
+.venv-ontario/bin/python results/loslr/study_baseline_shoreline_guard.py \
+  --output results/loslr/plan2014_shoreline_guard_rerun
+
+.venv-ontario/bin/python results/loslr/audit_2019_joint_feasibility_sensitivity.py \
+  --output results/loslr/ottawa_2019_joint_sensitivity_rerun
+
+.venv-ontario/bin/python results/loslr/study_two_replan_arrival_guard.py \
+  --output results/loslr/plan2014_two_replan_guard_rerun
 ```
 
 Before changing the research reference, validate downstream headroom with observed reach and branch flows. Keep peak-protected External-ranked MPC as the reference until a candidate reduces Lake St. Louis exposure, adds zero Ontario exposure in every matched year, preserves completion, and adds no physical violations.
