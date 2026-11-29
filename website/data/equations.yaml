@@ -99,11 +99,23 @@ ottawa_cost:
     - [Parameters, configs/coupled.json#L61-L69]
   title: Stage cost
   id: ottawa-river-cost-function
-  latex: 'c_k^{\mathrm{OR}} = s_{k+1}^2+v_k^2+0.2(v_k-v_{k-1})^2'
+  latex: |-
+    \begin{aligned}
+      c_k^{\mathrm{OR}} &= \left(\frac{\tilde{S}_{k+1}}{10^9\,\mathrm{m}^3}\right)^2 + v_k^2 + 0.2(v_k-v_{k-1})^2,\\[3pt]
+      \text{where}\quad v_k &= \frac{Q_k^{\mathrm{OR}}-900\ \mathrm{m^3/s}}{1{,}000\ \mathrm{m^3/s}},\\[3pt]
+      \text{and}\quad \tilde{S}_{k+1} &= S_{k+1}-S^{\mathrm{target}}.
+    \end{aligned}
+  terms:
+    - ['\bigl(\tilde{S}_{k+1}/(10^9\,\mathrm{m}^3)\bigr)^2', 'penalizes ending the quarter-month above or below the storage target.']
+    - ['v_k^2', 'penalizes how far Ottawa’s release is from its target.']
+    - ['0.2(v_k-v_{k-1})^2', 'penalizes how much the release changes from the previous quarter-month.']
   symbols:
-    - ['c_k^{\mathrm{OR}}', 'Stage cost for the Ottawa River operator in one predicted quarter-month, in objective points. It scores storage, outlet release and the change from the previous release.']
-    - ['s_{k+1}', 'Predicted end-of-step storage minus its target, divided by 1 billion m³. The storage target was 3 billion m³ in the [published reference runs](https://github.com/vdandenault/IFT6162_Project/blob/c5a36cb67508637c2da945d0f3d4694ddad1a2ca/configs/coupled.json#L61).']
-    - ['v_k,\ v_{k-1}', 'Normalized errors for the current and previous Ottawa outlet releases. For each release, subtract the 900 m³/s target and divide by 1,000 m³/s. Their squared difference has weight 0.2.']
+    - ['c_k^{\mathrm{OR}}', 'Stage cost for the Ottawa River operator in one predicted quarter-month, in objective points.']
+    - ['\tilde{S}_{k+1}', 'Signed storage error after the release at step k (m³). It is positive above target and negative below.']
+    - ['S_{k+1}', 'Predicted volume in the reservoir after the release at step k (m³).']
+    - ['S^{\mathrm{target}}', 'Ottawa’s storage target, fixed at 3 billion m³ throughout the [2017 and 2019 reference runs](https://github.com/vdandenault/IFT6162_Project/blob/c5a36cb67508637c2da945d0f3d4694ddad1a2ca/configs/coupled.json#L61).']
+    - ['v_k,\ v_{k-1}', 'Release errors for the current and previous quarter-months, respectively.']
+    - ['Q_k^{\mathrm{OR}}', 'Total release leaving the Ottawa reservoir at step k (m³/s).']
 
 ottawa_terminal_cost:
   code:
@@ -111,10 +123,11 @@ ottawa_terminal_cost:
     - [Parameters, configs/coupled.json#L65-L69]
   title: Ottawa’s end-of-plan storage penalty
   id: ottawa-river-terminal-cost
-  latex: 'c_M^{\mathrm{OR}}(S_M) = 2s_M^2'
+  latex: 'c_M^{\mathrm{OR}}(S_M) = 2\left(\frac{\tilde{S}_M}{10^9\,\mathrm{m}^3}\right)^2'
   symbols:
     - ['c_M^{\mathrm{OR}}(S_M)', 'The farther the reservoir’s predicted storage is from its target at the end of the plan, the larger the penalty. Ottawa adds it once, alongside the stage cost for the last release.']
-    - ['S_M,\ s_M', 'Predicted storage after the last release (m³) and its normalized error. Subtract the target from that final storage and divide by 1 billion m³.']
+    - ['S_M', 'Predicted reservoir volume after the last release in the plan (m³).']
+    - ['\tilde{S}_M', 'Final storage minus the [storage target](#ottawa-river-cost-function), in m³. The factor 2 gives the squared, scaled final error twice the weight of the storage term at a single step.']
 
 ottawa_bounds:
   code:

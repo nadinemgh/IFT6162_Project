@@ -5,6 +5,13 @@
 <div class="display-equation">
   {{ transform.ToMath $equation.latex (dict "displayMode" true) }}
 </div>
+{{ with $equation.terms }}
+  <p>
+    {{ range . }}
+      The {{ transform.ToMath (index . 0) }} term {{ index . 1 }}
+    {{ end }}
+  </p>
+{{ end }}
 <dl class="symbols">
   {{ range $equation.symbols }}
     <dt>{{ transform.ToMath (index . 0) }}</dt>

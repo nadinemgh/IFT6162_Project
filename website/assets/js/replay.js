@@ -5,7 +5,7 @@ const controls = [...document.querySelectorAll("[data-replay-controls]")];
 const timelines = [...document.querySelectorAll(".timeline")];
 const charts = [...document.querySelectorAll(".chart")];
 const names = { ordinary: "Forecast-based MPC", anticipating: "Stackelberg MPC" };
-const quarterDurationMs = 300;
+const quarterDurationMs = 150;
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const state = { year: "2017", policy: "ordinary", quartersShown: 0 };
 let timer;

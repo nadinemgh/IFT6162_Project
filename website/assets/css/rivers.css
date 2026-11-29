@@ -92,6 +92,21 @@
   margin-block: .4rem;
 }
 
+/* Leave clearance between Ottawa's signed storage error and its native MathML accent. */
+.math-topic:has(#ottawa-river-cost-function, #ottawa-river-terminal-cost) mover[accent="true"] > mo {
+  position: relative;
+  top: -.13em;
+}
+
+/* Respect the alignment of LaTeX's two-column aligned environment in native MathML. */
+.display-equation mtable[columnalign="right left"] > mtr > mtd:first-child {
+  text-align: right;
+}
+
+.display-equation mtable[columnalign="right left"] > mtr > mtd:nth-child(2) {
+  text-align: left;
+}
+
 .controller-math {
   grid-column: 1 / -1;
   min-width: 0;
@@ -349,6 +364,7 @@
 
   .display-equation:has(mtable) {
     font-size: clamp(.86rem, 4.25vw, 1rem);
+    padding-inline: .125rem;
   }
 
   .symbols {
