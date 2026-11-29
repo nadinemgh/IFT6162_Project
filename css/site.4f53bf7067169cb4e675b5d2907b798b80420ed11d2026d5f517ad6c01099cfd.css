@@ -210,6 +210,10 @@ h1 {
   line-height: 1.38;
 }
 
+.hero-answer a {
+  color: var(--ice);
+}
+
 .banner-actions {
   display: flex;
   flex-wrap: wrap;
@@ -643,17 +647,41 @@ h1 {
   font: 700 1rem/1.4 var(--sans);
 }
 
-.equation-links {
-  margin-inline-start: .2rem;
-  font: 500 .8rem/1.3 var(--sans);
-  vertical-align: .35em;
-  letter-spacing: normal;
+.equation-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .85rem;
 }
 
-.equation-links a {
-  display: inline-block;
+.equation-heading .equation-code {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .35rem;
   padding-block: .25rem;
+  color: var(--muted);
+  font: 500 .875rem/1.4 var(--sans);
+  text-decoration: none;
   white-space: nowrap;
+}
+
+.equation-heading .equation-code:is(:hover, :focus-visible) {
+  color: var(--water);
+  text-decoration: underline;
+}
+
+.code-icon {
+  font: 600 .85em/1 monospace;
+}
+
+.equation-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .75rem;
+  margin-top: .6rem;
+  color: var(--muted);
+  font-size: .875rem;
 }
 
 .river-details h4 {
@@ -1246,9 +1274,6 @@ h1 {
 }
 
 .results {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  gap: clamp(2rem, 5vw, 5rem);
   margin-top: 3rem;
 }
 
@@ -1258,6 +1283,72 @@ h1 {
 
 #finding {
   margin-top: .9rem;
+}
+
+.results > p {
+  max-width: 72ch;
+  margin-block: .7rem;
+}
+
+.impact-charts {
+  gap: 1.5rem clamp(1.25rem, 3vw, 3rem);
+  margin-block: 1rem;
+}
+
+.impact-charts figure {
+  min-width: 0;
+  padding-top: .8rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.impact-charts figcaption, .impact-legend {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .4rem 1.25rem;
+}
+
+.impact-charts figcaption {
+  justify-content: space-between;
+}
+
+.impact-charts h4 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.impact-change, .impact-unit, .impact-note {
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.impact-legend {
+  font-weight: 600;
+}
+
+.impact-legend span::before {
+  display: inline-block;
+  width: 1.75rem;
+  margin-right: .4rem;
+  border-bottom: 3px solid var(--controller);
+  vertical-align: middle;
+  content: "";
+}
+
+.impact-legend .legend-reference::before {
+  border-bottom: 2px dashed var(--baseline);
+}
+
+.impact-legend .legend-spring::before {
+  height: .65rem;
+  background: var(--spring-fill);
+  border: 0;
+}
+
+.impact-plot {
+  position: relative;
+  height: clamp(11rem, 16vw, 15rem);
+  margin-top: .5rem;
 }
 
 .table-wrap {
@@ -1315,7 +1406,7 @@ th[scope="rowgroup"] {
 }
 
 @media (width <= 48rem) {
-  .charts, .results {
+  .charts {
     grid-template-columns: 1fr;
   }
 
@@ -1326,10 +1417,6 @@ th[scope="rowgroup"] {
 
   .timeline input {
     flex: 1 1 100%;
-  }
-
-  .results {
-    gap: 1.3rem;
   }
 
   .choices span {
