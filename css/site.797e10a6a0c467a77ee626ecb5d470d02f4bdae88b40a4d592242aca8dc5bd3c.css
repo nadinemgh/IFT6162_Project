@@ -258,11 +258,6 @@ h1 {
   color: var(--ice);
 }
 
-.map-panel figcaption small {
-  display: block;
-  margin-top: .25rem;
-}
-
 .spotlights {
   padding-block: clamp(1.25rem, 3vw, 3rem);
 }
@@ -646,6 +641,19 @@ h1 {
 
 .math-topic h3 {
   font: 700 1rem/1.4 var(--sans);
+}
+
+.equation-links {
+  margin-inline-start: .2rem;
+  font: 500 .8rem/1.3 var(--sans);
+  vertical-align: .35em;
+  letter-spacing: normal;
+}
+
+.equation-links a {
+  display: inline-block;
+  padding-block: .25rem;
+  white-space: nowrap;
 }
 
 .river-details h4 {
