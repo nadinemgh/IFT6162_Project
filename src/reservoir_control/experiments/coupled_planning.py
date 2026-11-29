@@ -1,4 +1,5 @@
 from dataclasses import replace
+from functools import cache
 from itertools import product
 
 import numpy as np
@@ -88,30 +89,35 @@ class CoupledPlanner:
                 for first, target, ramp in product(sorted(starts), targets, (400, 700))
             )
         tail = tuple(problem.ontario_executable_release_m3_s[n:])
+        non_ontario = problem.other_downstream_m3_s + arrival
+        rooms = problem.downstream_capacity_m3_s - non_ontario
+        forcings = [forecast_forcing(rows, j, non_ontario[j]) for j in range(n)]
+
+        @cache
+        def project(j, requested, state):
+            forcing = forcings[j]
+            room = rooms[j]
+            flow = min(max(requested, 0.0), room) / FLOW_SCALE
+            for _ in range(8):
+                if not 0 <= flow <= room / FLOW_SCALE + 1e-7:
+                    break
+                end, allowed, _ = native_step(
+                    forcing, forcing["ontNTS_QM1"], flow, state, mechanism
+                )
+                if abs(allowed - flow) * FLOW_SCALE <= self.tolerance.flow_m3_s:
+                    return end, allowed, forcing["iceInd"]
+                flow = allowed
+            return None
+
         schedules = set()
         for request in requests:
             state = level, previous, ice
             window = []
             for j, requested in enumerate(request):
-                non_ontario = arrival[j] + problem.other_downstream_m3_s[j]
-                forcing = forecast_forcing(rows, j, non_ontario)
-                room = problem.downstream_capacity_m3_s[j] - non_ontario
-                flow = min(max(requested, 0.0), room) / FLOW_SCALE
-                for _ in range(8):
-                    if not 0 <= flow <= room / FLOW_SCALE + 1e-7:
-                        break
-                    end, allowed, _ = native_step(
-                        forcing, forcing["ontNTS_QM1"], flow, state, mechanism
-                    )
-                    if abs(allowed - flow) * FLOW_SCALE <= self.tolerance.flow_m3_s:
-                        window.append(float(allowed * FLOW_SCALE))
-                        state = end, allowed, forcing["iceInd"]
-                        break
-                    flow = allowed
-                else:
+                state = project(j, requested, state)
+                if state is None:
                     break
-                if len(window) != j + 1:
-                    break
+                window.append(float(state[1] * FLOW_SCALE))
             if len(window) == n:
                 schedules.add((*window, *tail))
         return rows, arrival, sorted(schedules)
