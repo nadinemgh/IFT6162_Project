@@ -1,6 +1,10 @@
 # Lake Ontario–Ottawa results summary
 
-Stackelberg MPC finished **15 of 20 historical years** under hard flood limits, versus **14** for External-ranked MPC. Its extra completion was **2011**. Stackelberg cost **1.9% more** across the 14 years both finished. In the shared four-controller benchmark, the two MPCs tied and averaged **2.1% lower operating cost** than filtered Plan 2014 over the same 20 calendar years.
+## Did Stackelberg improve on Plan 2014?
+
+**Yes on operating cost in the shared benchmark, with mixed flood results.** Stackelberg averaged **2.1% lower operating cost** than filtered Plan 2014 across 20 historical years and **1.0% lower** across the original 18 evaluation years. Mean Ontario shoreline exposure rose slightly in both groups. In the 2017 and 2019 flood cases taken together, cost fell **3.1%** and Ontario exposure fell **1.4%**. Modeled Lake St. Louis exposure was zero for both controllers throughout the shared benchmark.
+
+External-ranked MPC achieved the same releases and results in that benchmark, so it provides no evidence of a separate gain from anticipating Ottawa. Under the separate hard-limit experiment, Stackelberg finished **15 of 20 years** versus **14** for External-ranked MPC. It completed **2011** and cost **1.9% more** across the 14 years both finished. Filtered Plan 2014 was evaluated under the shared benchmark rules, so the extra completion measures a gain over External-ranked MPC under hard limits.
 
 ## System and evaluation
 
