@@ -7,7 +7,7 @@ const charts = [...document.querySelectorAll(".chart")];
 const names = { ordinary: "Forecast-based MPC", anticipating: "Stackelberg MPC" };
 const quarterDurationMs = 300;
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const state = { year: "2017", policy: "ordinary", quarter: 13 };
+const state = { year: "2017", policy: "ordinary", quartersShown: 0 };
 let timer;
 
 /** Give both rivers the same play or pause action. */
@@ -117,18 +117,19 @@ async function startReplay() {
   const data = await response.json();
   const scales = charts.map(figure => scaleFor(data, figure.dataset.field));
 
-  /** Move both cursors and read the coordinates from the same quarter-month. */
+  /** Draw both rivers through the same date. Before playback, show the January starting values. */
   function updateQuarter() {
     const { year, baseline, chosen, name } = selection(data);
-    const index = state.quarter - 1;
+    const quarter = Math.max(1, state.quartersShown);
+    const index = quarter - 1;
     const date = `${months[Math.floor(index / 4)]} ${year} · ${index % 4 + 1}/4`;
     for (const timeline of timelines) {
       const slider = timeline.querySelector("input");
-      slider.value = state.quarter;
-      slider.setAttribute("aria-valuetext", `${date}, quarter-month ${state.quarter} of 48`);
+      slider.value = quarter;
+      slider.setAttribute("aria-valuetext", `${date}, quarter-month ${quarter} of 48`);
       timeline.querySelector("output").value = date;
     }
-    charts.forEach((figure, i) => renderChart(figure, scales[i], data, baseline, chosen, name, index));
+    charts.forEach((figure, i) => renderChart(figure, scales[i], data, baseline, chosen, name, state.quartersShown));
   }
 
   /** Carry a changed case to every section without losing the selected quarter-month. */
@@ -149,13 +150,13 @@ async function startReplay() {
   /** Play the full year from the current step, restarting after the last step. */
   function togglePlay() {
     if (timer !== undefined) { pause(); return; }
-    if (state.quarter === 48) state.quarter = 1;
+    if (state.quartersShown === 0 || state.quartersShown === 48) state.quartersShown = 1;
     showPlaying(true);
     updateQuarter();
     timer = setInterval(() => {
-      state.quarter += 1;
+      state.quartersShown += 1;
       updateQuarter();
-      if (state.quarter === 48) pause();
+      if (state.quartersShown === 48) pause();
     }, quarterDurationMs);
   }
 
@@ -171,7 +172,7 @@ async function startReplay() {
   for (const timeline of timelines) {
     timeline.querySelector("input").addEventListener("input", event => {
       pause();
-      state.quarter = Number(event.target.value);
+      state.quartersShown = Number(event.target.value);
       updateQuarter();
     });
     timeline.querySelector("button").addEventListener("click", togglePlay);

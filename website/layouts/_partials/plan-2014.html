@@ -7,7 +7,7 @@
   {{ partial "plan-rule-curve.html" . }}
   <div class="river-equations">
     <h4 id="pointe-claire-target" tabindex="-1">The flood target at Pointe-Claire</h4>
-    <p>Plan 2014 sets a higher flood target at Pointe-Claire on Lake St. Louis when Lake Ontario is higher. In our replay, {{ transform.ToMath "h_k" }} is the Lake Ontario level at the start of quarter-month {{ transform.ToMath "k" }}, and {{ transform.ToMath "F(h_k)" }} is the corresponding Pointe-Claire target. Both are elevations in metres (IGLD 1985).</p>
+    <p>The superscripts identify Lake Ontario (LO) and Pointe-Claire (PC) on Lake St. Louis. At the start of quarter-month {{ transform.ToMath "k" }}, the Lake Ontario level {{ transform.ToMath `h_k^{\mathrm{LO}}` }} sets the Plan 2014 flood target {{ transform.ToMath `F(h_k^{\mathrm{LO}})` }} for the Pointe-Claire level {{ transform.ToMath `h_k^{\mathrm{PC}}` }}. The target rises in steps as Lake Ontario rises. All elevations are in metres (IGLD 1985).</p>
     <table class="target-levels" aria-label="Plan 2014 flood targets in metres, IGLD 1985">
       <thead><tr><th scope="col">Starting Lake Ontario level (m)</th><th scope="col">Pointe-Claire target (m)</th></tr></thead>
       <tbody>

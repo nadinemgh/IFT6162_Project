@@ -1,19 +1,20 @@
 # Each key explains physical quantities, grouping time indices and unit conversions.
 lake_balance:
   title: System dynamics
-  latex: 'h_{t+1} = h_t + \frac{N_t - Q_t}{29{,}700}'
+  latex: 'h_{t+1}^{\mathrm{LO}} = h_t^{\mathrm{LO}} + \frac{\Delta t\,(N_t - Q_t^{\mathrm{LO}})}{A_{\text{lake}}}'
   symbols:
     - ['t', 'Quarter-month being simulated.']
-    - ['h_t,\ h_{t+1}', 'Lake Ontario level at the start and end of that quarter-month, respectively (m, IGLD 1985).']
+    - ['h_t^{\mathrm{LO}},\ h_{t+1}^{\mathrm{LO}}', 'Lake Ontario levels at the start and end of the quarter-month (m, IGLD 1985). The replay rounds the level change to six decimal places before adding it to the starting level.']
     - ['N_t', 'Net total supply to Lake Ontario (m³/s). The planner carries the last observed supply forward. The physical update uses realized supply.']
-    - ['Q_t', 'Total Lake Ontario release during the step (m³/s).']
-    - ['29{,}700', 'Effective lake area divided by the nominal step duration (m²/s). Converting the native flows from tens of m³/s to m³/s changes the divisor from 2,970 to 29,700. The replay rounds each level change to six decimals.']
+    - ['Q_t^{\mathrm{LO}}', 'Total Lake Ontario dam release during the step (m³/s).']
+    - ['\Delta t', 'One quarter-month, or 657,000 s on the replay’s 365-day clock. Multiplying net inflow by this duration gives the change in stored water (m³). [Replay clock](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/configs/coupled.json#L48-L52).']
+    - ['A_{\text{lake}}', 'Effective Lake Ontario surface area, 19,512,900,000 m² (19,512.9 km²). The simulator fixes the ratio of area to step duration at 29,700 m²/s in our flow units, or 2,970 for flows in tens of m³/s. Multiplying that ratio in SI units by 657,000 s gives the area used here. [Simulator conversion](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/src/reservoir_control/systems/loslr/physics.py#L7-L10).']
 
 lake_rating:
-  latex: 'Q_t = 555.823\left(\frac{h_t+h_{t+1}}{2}-69.509\right)^{3/2} + 10u_t'
+  latex: 'Q_t^{\mathrm{LO}} = 555.823\left(\frac{h_t^{\mathrm{LO}}+h_{t+1}^{\mathrm{LO}}}{2}-69.509\right)^{3/2} + 10u_t'
   symbols:
-    - ['Q_t', 'Total modeled Lake Ontario outflow (m³/s).']
-    - ['h_t,\ h_{t+1}', 'Starting and ending lake levels (m, IGLD 1985). The rating uses their average.']
+    - ['Q_t^{\mathrm{LO}}', 'Total modeled Lake Ontario outflow (m³/s).']
+    - ['h_t^{\mathrm{LO}},\ h_{t+1}^{\mathrm{LO}}', 'Starting and ending Lake Ontario levels (m, IGLD 1985). The rating uses their average.']
     - ['69.509', 'Reference elevation for the outflow model, in metres above mean sea level (IGLD 1985).']
     - ['3/2', 'Subtract the reference elevation from the average lake level, then multiply that height difference by its square root.']
     - ['555.823', 'Fitted multiplier for reference outflow in m³/s. The native simulator uses 55.5823 for flow in tens of m³/s.']
@@ -29,49 +30,50 @@ ottawa_balance:
     - ['\Delta t', 'One nominal quarter-month, or 365 days divided into 48 equal steps (657,000 s).']
 
 downstream_flow:
-  latex: 'q_t^D = Q_t + r_{t-1} + b_t'
+  latex: 'Q_t^{\mathrm{PC}} = Q_t^{\mathrm{LO}} + r_{t-1} + b_t'
   symbols:
-    - ['q_t^D', 'Combined flow at Lake St. Louis in quarter-month t (m³/s). D denotes downstream.']
-    - ['Q_t', 'Lake Ontario release entering the St. Lawrence River in the current step (m³/s).']
+    - ['Q_t^{\mathrm{PC}}', 'Combined flow entering Lake St. Louis in quarter-month t (m³/s). The model uses this flow to calculate the water level at Pointe-Claire.']
+    - ['Q_t^{\mathrm{LO}}', 'Lake Ontario dam release entering the St. Lawrence River in the current step (m³/s).']
     - ['r_{t-1}', 'Ottawa release from the previous step, arriving now (m³/s).']
     - ['b_t', 'Background inflow is the water reaching Lake St. Louis in addition to the Lake Ontario dam release and the release arriving from the modeled Ottawa reservoir. In the 2017 and 2019 replays, we assume 2,000 m³/s every quarter-month.']
 
 pointe_claire_stage:
-  latex: 'h_t^D = 16.57 + \left(\frac{\rho_t q_t^D}{604}\right)^{0.58}'
+  latex: 'h_t^{\mathrm{PC}} = 16.57 + \left(\frac{\rho_t Q_t^{\mathrm{PC}}}{604}\right)^{0.58}'
   symbols:
-    - ['h_t^D', 'Pointe-Claire water level on Lake St. Louis (m, IGLD 1985). The gauge rating starts from 16.57 m.']
-    - ['q_t^D', 'Combined downstream flow (m³/s). The divisor is 604 in these units, or 60.4 in the simulator’s native tens of m³/s.']
+    - ['h_t^{\mathrm{PC}}', 'Pointe-Claire water level on Lake St. Louis (m, IGLD 1985). The gauge rating starts from 16.57 m.']
+    - ['Q_t^{\mathrm{PC}}', 'Combined flow entering Lake St. Louis (m³/s).']
     - ['\rho_t', 'Pointe-Claire roughness factor. The replay carries the previous value forward.']
-    - ['0.58', 'Fitted exponent relating scaled flow to water level.']
+    - ['604', '[Plan 2014’s Pointe-Claire rating curve](https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=31) uses 604 to scale the total Lake St. Louis flow in m³/s. The simulator uses 60.4 when it expresses flow in tens of m³/s.']
+    - ['0.58', 'The exponent 0.58 sets how quickly the predicted water level rises as flow increases.']
 
 lake_cost:
   title: Stage cost
   id: lake-ontario-cost-function
   latex: >-
     c_k^{L} =
-    \underbrace{[h_{k+1}-75.50]_+^2}_{\text{High water on Lake Ontario}}
-    + \underbrace{[h_k^D-F(h_k)]_+^2}_{\text{Pointe-Claire above target}}
-    + \underbrace{0.25[74.00-h_{k+1}]_+^2}_{\text{Low water on Lake Ontario}}
-    + \underbrace{0.01\left(\frac{Q_k-Q_{k-1}}{1000}\right)^2}_{\text{Change in dam release}} .
+    \underbrace{[h_{k+1}^{\mathrm{LO}}-75.50]_+^2}_{\text{High water on Lake Ontario}}
+    + \underbrace{[h_k^{\mathrm{PC}}-F(h_k^{\mathrm{LO}})]_+^2}_{\text{Pointe-Claire above target}}
+    + \underbrace{0.25[74.00-h_{k+1}^{\mathrm{LO}}]_+^2}_{\text{Low water on Lake Ontario}}
+    + \underbrace{0.01\left(\frac{Q_k^{\mathrm{LO}}-Q_{k-1}^{\mathrm{LO}}}{1000}\right)^2}_{\text{Change in dam release}} .
   symbols:
     - ['c_k^L', 'Penalty for one predicted quarter-month, in objective points. Lake Ontario adds this stage cost for every release in the plan, starting at k = 0.']
     - ['[z]_+', 'Positive part, max(0, z). Only the amount beyond a threshold incurs a penalty.']
-    - ['h_k,\ h_{k+1}', 'Starting and ending lake levels (m). An end level above 75.50 m incurs the high-water penalty. Below 74.00 m, the squared shortfall has weight 0.25.']
-    - ['h_k^D', 'Predicted water level at Pointe-Claire on Lake St. Louis (m).']
-    - ['F(h_k)', 'Pointe-Claire target for the starting Lake Ontario level (m), given by the [five Plan 2014 target ranges](#pointe-claire-target).']
-    - ['Q_k-Q_{k-1}', 'Change from the previous dam release (m³/s). Divide by 1,000 m³/s and square the result, then apply the weight 0.01. The clearest way to read 0.01 is as a trade-off. For one quarter-month, the objective gives the same 0.01 points to a 1,000 m³/s release change, a 10 cm high-water overshoot, or a 20 cm low-water shortfall.']
+    - ['h_k^{\mathrm{LO}},\ h_{k+1}^{\mathrm{LO}}', 'Starting and ending Lake Ontario levels (m). An end level above 75.50 m incurs the high-water penalty. Below 74.00 m, the squared shortfall has weight 0.25.']
+    - ['h_k^{\mathrm{PC}}', 'Predicted water level at Pointe-Claire on Lake St. Louis (m).']
+    - ['F(h_k^{\mathrm{LO}})', 'Pointe-Claire target for the starting Lake Ontario level (m), given by the [five Plan 2014 target ranges](#pointe-claire-target).']
+    - ['Q_k^{\mathrm{LO}}-Q_{k-1}^{\mathrm{LO}}', 'Change from the previous dam release (m³/s). Divide by 1,000 m³/s and square the result, then apply the weight 0.01. The clearest way to read 0.01 is as a trade-off. For one quarter-month, the objective gives the same 0.01 points to a 1,000 m³/s release change, a 10 cm high-water overshoot, or a 20 cm low-water shortfall.']
 
 lake_terminal_cost:
   title: Terminal cost
   latex: |-
     c_N^L(\vec{x}_N) =
     \begin{cases}
-      0.1(h_N-74.80)^2 & \text{at year end},\\
+      0.1(h_N^{\mathrm{LO}}-74.80)^2 & \text{at year end},\\
       0 & \text{otherwise}.
     \end{cases}
   symbols:
     - ['c_N^L', 'Lake Ontario scores the final level once if the plan reaches quarter-month 48. Every spring plan has zero terminal cost.']
-    - ['\vec{x}_N,\ h_N', 'Predicted final state and its Lake Ontario level (m, IGLD 1985). The year-end level target is 74.80 m.']
+    - ['\vec{x}_N,\ h_N^{\mathrm{LO}}', 'Predicted final state and its Lake Ontario level (m, IGLD 1985). The year-end level target is 74.80 m.']
 
 ottawa_cost:
   title: Stage cost
@@ -95,40 +97,40 @@ ottawa_bounds:
     \begin{aligned}
     S_{\min} &\le S_{k+1}\le S_{\max},\\
     r_{\min} &\le r_k\le r_{\max},\\
-    Q_k+b_k+a_k &\le C_k(\vec{U}).
+    Q_k^{\mathrm{LO}}+b_k+a_k &\le C_k(\vec{U}).
     \end{aligned}
   symbols:
     - ['S_{\min}\le S_{k+1}\le S_{\max}', 'End-of-step Ottawa storage must stay between 1 and 5 billion m³. The planner can reserve extra space below the upper bound.']
     - ['r_{\min}\le r_k\le r_{\max}', 'The planned Ottawa outlet release must lie between 100 and 2,500 m³/s.']
-    - ['Q_k', 'Lake Ontario release in the announced schedule for step k (m³/s).']
+    - ['Q_k^{\mathrm{LO}}', 'Lake Ontario release in the announced schedule for step k (m³/s).']
     - ['b_k', 'Background inflow is the water reaching Lake St. Louis in addition to the Lake Ontario dam release and the release arriving from the modeled Ottawa reservoir. In the 2017 and 2019 replays, we assume 2,000 m³/s every quarter-month.']
     - ['a_k', 'Ottawa water arriving at Lake St. Louis during this step (m³/s). The first arrival is already in transit.']
     - ['C_k(\vec{U})', '[Maximum combined flow into Lake St. Louis](#lake-ontario-constraints) this quarter-month. The model uses whichever is lower: 12,000 m³/s or the flow allowed by Plan 2014’s Pointe-Claire flood rule for the proposed release schedule.']
 
 lake_controls:
   title: Control variables
-  latex: '\vec{U}=(Q_0,\ldots,Q_{N-1})'
+  latex: '\vec{U}=(Q_0^{\mathrm{LO}},\ldots,Q_{N-1}^{\mathrm{LO}})'
   symbols:
     - ['\vec{U}', 'An arrow marks a vector. This vector lists N planned Lake Ontario dam releases in order, one per quarter-month (m³/s).']
-    - ['Q_k', 'Release at step k. The operator executes the first release, Q₀, and can revise the remaining plan through step N − 1.']
+    - ['Q_k^{\mathrm{LO}}', 'Lake Ontario release at planning step k. The operator executes the release at step 0 and can revise the remaining plan through step N − 1.']
 
 lake_constraints:
   title: Constraints
   latex: |-
     \begin{gathered}
-    Q_k+b_k+a_k^{\text{response}}\le C_k(\vec{U}),\\
+    Q_k^{\mathrm{LO}}+b_k+a_k^{\text{response}}\le C_k(\vec{U}),\\
     \text{where } C_k(\vec{U}) = \min\!\left\{
       \underbrace{12{,}000}_{\text{Study cap}},\,
-      \underbrace{C_{\mathrm F}(h_k,\rho_k,Q_k)}_{\text{Pointe-Claire limit}}
+      \underbrace{C_{\mathrm F}(h_k^{\mathrm{LO}},\rho_k,Q_k^{\mathrm{LO}})}_{\text{Pointe-Claire limit}}
     \right\}.
     \end{gathered}
   symbols:
-    - ['Q_k', 'Lake Ontario dam release at step k (m³/s). Each candidate must also meet the native Plan 2014 operating rules.']
+    - ['Q_k^{\mathrm{LO}}', 'Lake Ontario dam release at step k (m³/s). Each candidate must also meet the native Plan 2014 operating rules.']
     - ['b_k', 'Background inflow is the water reaching Lake St. Louis in addition to the Lake Ontario dam release and the release arriving from the modeled Ottawa reservoir. In the 2017 and 2019 replays, we assume 2,000 m³/s every quarter-month.']
     - ['a_k^{\text{response}}', 'Ottawa River flow that would reach Lake St. Louis this quarter-month given Lake Ontario’s planned dam releases (m³/s). Both controllers check that Ottawa can stay within its operating limits under that plan.']
     - ['C_k(\vec{U})', 'Maximum combined flow into Lake St. Louis this quarter-month. The model uses whichever is lower: 12,000 m³/s or the flow allowed by Plan 2014’s Pointe-Claire flood rule for the proposed release schedule. Each quarter-month that Lake Ontario is predicted to end above 75.50 m adds a penalty to the plan’s score. The farther above 75.50 m, the larger the penalty.']
-    - ['C_{\mathrm F}(h_k,\rho_k,Q_k)', 'Combined flow limit (m³/s) before the flood rule would reduce the proposed Lake Ontario release. The rule cuts the release only if the rounded Pointe-Claire level exceeds its target and the proposed dam release exceeds its rounded allowance. [Simulator calculation](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/src/reservoir_control/experiments/coupled_forecast.py#L47-L69).']
-    - ['h_k', 'Lake Ontario level at the start of the step (m IGLD 1985). It selects the [Pointe-Claire target](#pointe-claire-target). For later steps, the predicted level depends on earlier releases in the plan.']
+    - ['C_{\mathrm F}(h_k^{\mathrm{LO}},\rho_k,Q_k^{\mathrm{LO}})', 'Combined flow limit (m³/s) before the flood rule would reduce the proposed Lake Ontario release. The rule cuts the release only if the rounded Pointe-Claire level exceeds its target and the proposed dam release exceeds its rounded allowance. [Simulator calculation](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/src/reservoir_control/experiments/coupled_forecast.py#L47-L69).']
+    - ['h_k^{\mathrm{LO}}', 'Lake Ontario level at the start of the step (m IGLD 1985). It selects the [Pointe-Claire target](#pointe-claire-target). For later steps, the predicted level depends on earlier releases in the plan.']
     - ['\rho_k', 'Pointe-Claire roughness factor used to predict the gauge level from the combined flow.']
 
 lake_horizon:
@@ -144,17 +146,17 @@ lake_optimization:
   latex: |-
     \begin{aligned}
     J_L(\vec{U}^{\star};\vec{a})
-      &= \min_{\vec{X},\,\vec{U}}\Bigl( c_N^L(\vec{x}_N) + \sum_{k=0}^{N-1}c_k^L(\vec{x}_k,Q_k;a_k) \Bigr)\\
+      &= \min_{\vec{X},\,\vec{U}}\Bigl( c_N^L(\vec{x}_N) + \sum_{k=0}^{N-1}c_k^L(\vec{x}_k,Q_k^{\mathrm{LO}};a_k) \Bigr)\\
     \text{subject to}\quad
       &\vec{x}_0=\vec{x}_t^{\text{observed}},\quad \vec{U}\in\mathcal A_t,\\
-      &\vec{x}_{k+1}=f_k(\vec{x}_k,Q_k;a_k).
+      &\vec{x}_{k+1}=f_k(\vec{x}_k,Q_k^{\mathrm{LO}};a_k).
     \end{aligned}
   symbols:
     - ['J_L(\vec{U}^{\star};\vec{a})', 'Lowest Lake Ontario score among eligible schedules for these Ottawa arrivals. The star marks a release schedule that attains this minimum.']
     - ['c_N^L', 'One [terminal cost](#lake-ontario-terminal-cost) for the final level if the plan reaches year end.']
     - ['c_k^L', 'One [stage cost](#lake-ontario-cost-function) per planned release. Adding these costs to the terminal cost gives the course book’s Bolza objective.']
     - ['\vec{X},\ \vec{x}_k', 'The state trajectory starts with the lake level and previous release observed at decision t. It then gives the predicted state at each step through N.']
-    - ['\vec{U}', 'Candidate schedule of N dam releases. Its entry at step k is Qₖ (m³/s).']
+    - ['\vec{U}', 'Candidate schedule of N Lake Ontario dam releases (m³/s), one for each planning step.']
     - ['\vec{a}', 'Sequence of Ottawa arrivals at Lake St. Louis. Its entry at step k is aₖ (m³/s).']
     - ['f_k', 'Simulator update for step k. It returns the next state vector using the supply forecast available at decision date t.']
     - ['\mathcal A_t', 'Candidate schedules that pass the operating and response checks at this decision.']

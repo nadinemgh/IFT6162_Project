@@ -23,7 +23,7 @@ spotlights:
     title: "Ottawa River"
     subtitle: "Two flows meet at Lake St. Louis"
     content: "The Ottawa operator can store incoming water or release it. Its release reaches Lake St. Louis one decision later. How much room will be left there when that water arrives?"
-    note: "The experiments pair historical Lake Ontario conditions with a synthetic Ottawa reservoir. Its storage, inflows and travel time describe the study scenario."
+    note: "In our experiments, we pair historical Lake Ontario conditions with a single reservoir representing the Ottawa River system. We choose its storage capacity, inflows and travel time to Lake St. Louis."
     style: "geography reverse"
     next: { id: "ordinary-mpc", label: "Forecast-based MPC" }
     image:

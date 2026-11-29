@@ -41,19 +41,19 @@ function linePath(values, x, y, stepped = false) {
   return path;
 }
 
-/** Attach names to the final points and separate the labels when curves coincide. */
-function labelLines(svg, rows, right, top, bottom) {
+/** Label the latest visible points and separate the names when curves coincide. */
+function labelLines(svg, rows, endX, top, bottom) {
   const [upper, lower] = [...rows].sort((a, b) => a.y - b.y);
   const upperLabel = Math.max(top + 6, Math.min(upper.y, lower.y - 16, bottom - 16));
   const lowerLabel = Math.min(bottom, Math.max(lower.y, upperLabel + 16));
   for (const [row, labelY] of [[upper, upperLabel], [lower, lowerLabel]]) {
-    draw(svg, "path", { d: `M${right} ${row.y} l5 0 L${right + 10} ${labelY}`, class: `leader ${row.style}` });
-    draw(svg, "text", { x: right + 13, y: labelY + 4, class: `trace-label ${row.style}-label` }, row.label);
+    draw(svg, "path", { d: `M${endX} ${row.y} l5 0 L${endX + 10} ${labelY}`, class: `leader ${row.style}` });
+    draw(svg, "text", { x: endX + 13, y: labelY + 4, class: `trace-label ${row.style}-label` }, row.label);
   }
 }
 
-/** Draw one chart and the exact values at the selected quarter-month. */
-export function renderChart(figure, scale, data, baseline, policy, label, quarter) {
+/** Draw year-round references and reveal the saved trajectories through the selected step. */
+export function renderChart(figure, scale, data, baseline, policy, label, quartersShown) {
   const { field, unit } = figure.dataset;
   const svg = figure.querySelector("svg");
   const isLevel = levelFields.has(field);
@@ -64,6 +64,7 @@ export function renderChart(figure, scale, data, baseline, policy, label, quarte
   const top = 15;
   const bottom = height - 26;
   const count = baseline[field].length;
+  const quarter = Math.max(0, quartersShown - 1);
   const x = index => left + index * (right - left) / (count - 1);
   const y = value => bottom - (value - scale.low) / (scale.high - scale.low) * (bottom - top);
   const format = value => value.toLocaleString("en-CA", {
@@ -96,19 +97,21 @@ export function renderChart(figure, scale, data, baseline, policy, label, quarte
     limits = ref[quarter] === target[quarter] ? ` · Stage target ${format(target[quarter])} m` :
       ` · Stage targets ${format(ref[quarter])} m (Plan 2014) and ${format(target[quarter])} m (${label})`;
   }
+  figure.querySelector(".chart-values").textContent =
+    `Plan 2014 ${format(baseline[field][quarter])} · ${label} ${format(policy[field][quarter])} ${unit}${limits}`;
+  if (quartersShown === 0) return;
+
   const rows = [
     { values: policy[field], label: width < 410 ? label.replace(" MPC", "") : label, style: "controller" },
     { values: baseline[field], label: "Plan 2014", style: "baseline" }
   ];
   for (const row of rows) {
-    draw(svg, "path", { d: linePath(row.values, x, y, !isLevel), class: `trace ${row.style}` });
-    row.y = y(row.values[count - 1]);
+    draw(svg, "path", { d: linePath(row.values.slice(0, quartersShown), x, y, !isLevel), class: `trace ${row.style}` });
+    row.y = y(row.values[quarter]);
   }
-  labelLines(svg, rows, right, top, bottom);
+  labelLines(svg, rows, x(quarter), top, bottom);
   draw(svg, "line", { x1: x(quarter), y1: top, x2: x(quarter), y2: bottom, class: "cursor" });
   for (const row of [...rows].reverse()) {
-    draw(svg, "circle", { cx: x(quarter), cy: y(row.values[quarter]), r: row.style === "baseline" ? 4 : 3, class: `${row.style}-dot` });
+    draw(svg, "circle", { cx: x(quarter), cy: row.y, r: row.style === "baseline" ? 4 : 3, class: `${row.style}-dot` });
   }
-  figure.querySelector(".chart-values").textContent =
-    `Plan 2014 ${format(baseline[field][quarter])} · ${label} ${format(policy[field][quarter])} ${unit}${limits}`;
 }

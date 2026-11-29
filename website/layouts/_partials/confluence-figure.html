@@ -1,9 +1,9 @@
 <figure class="confluence-diagram" aria-label="Two river flows join at Lake St. Louis">
   <div class="confluence-sources">
-    <p><strong>Lake Ontario</strong>St. Lawrence release this step {{ transform.ToMath "Q_t" }}</p>
+    <p><strong>Lake Ontario</strong>Dam release this quarter-month {{ transform.ToMath `Q_t^{\mathrm{LO}}` }}</p>
     <p><strong>Ottawa River</strong>Release from one step earlier {{ transform.ToMath "r_{t-1}" }}</p>
   </div>
   <div class="confluence-arrows" aria-hidden="true"><span></span><span></span></div>
-  <p class="confluence-lake"><strong>Lake St. Louis</strong>Combined flow {{ transform.ToMath "q_t^D" }}</p>
+  <p class="confluence-lake"><strong>Lake St. Louis</strong>Combined inflow {{ transform.ToMath `Q_t^{\mathrm{PC}}` }}</p>
   <figcaption>The total also includes the remaining downstream inflow {{ transform.ToMath "b_t" }}.</figcaption>
 </figure>
