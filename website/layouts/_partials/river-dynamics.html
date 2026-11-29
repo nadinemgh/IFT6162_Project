@@ -18,15 +18,15 @@
     {{ end }}
   </div>
 
-  {{ $topics := slice "lake_cost" "lake_controls" "lake_constraints" "lake_horizon" "lake_optimization" }}
+  {{ $topics := slice "lake_cost" "lake_terminal_cost" "lake_controls" "lake_constraints" "lake_horizon" "lake_optimization" }}
   {{ if not $lake }}
-    {{ $topics = slice "ottawa_cost" "ottawa_controls" "ottawa_bounds" "ottawa_horizon" "ottawa_optimization" }}
+    {{ $topics = slice "ottawa_cost" "ottawa_terminal_cost" "ottawa_controls" "ottawa_bounds" "ottawa_horizon" "ottawa_optimization" }}
   {{ end }}
   {{ range $topics }}
     {{ partial "math-topic.html" (dict "section" $.id "key" .) }}
   {{ end }}
   {{ if $lake }}
-    <p class="math-source">Buildings affected, recreational boating costs and hydropower value are measured after the releases are executed. <a href="{{ $model }}/experiments/coupled_forecast.py#L21-L30">Lake balance</a> · <a href="{{ $model }}/systems/loslr/coupled.py#L83-L97">Operating cost</a> · <a href="https://github.com/pierrelux/rlbook/blob/fe139e6794c668cf0882345228990d3a518d94ed/receding-horizon-control.md#the-receding-horizon-principle">Course formulation</a></p>
+    <p class="math-source">Buildings affected, recreational boating costs and hydropower value are measured after the releases are executed. <a href="{{ $model }}/experiments/coupled_forecast.py#L21-L30">Lake balance</a> · <a href="{{ $model }}/systems/loslr/coupled.py#L83-L97">Operating cost</a> · <a href="{{ $model }}/experiments/coupled_planning.py#L106-L129">Year-end scoring</a> · <a href="https://github.com/pierrelux/rlbook/blob/fe139e6794c668cf0882345228990d3a518d94ed/receding-horizon-control.md#the-receding-horizon-principle">Course formulation</a></p>
   {{ else }}
     <p class="math-source">A larger Lake Ontario release next period leaves less room downstream for water that Ottawa releases today. If that limit binds, Ottawa can respond by holding more water in storage. <a href="{{ $model }}/systems/ottawa/hard_follower.py#L170-L179">Ottawa objective</a> · <a href="{{ $model }}/experiments/coupled_forecast.py#L47-L70">Downstream ceiling</a></p>
   {{ end }}

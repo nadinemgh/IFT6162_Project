@@ -45,7 +45,8 @@ pointe_claire_stage:
     - ['0.58', 'Fitted exponent relating scaled flow to water level.']
 
 lake_cost:
-  title: Cost function
+  title: Stage cost
+  id: lake-ontario-cost-function
   latex: >-
     c_k^{L} =
     \underbrace{[h_{k+1}-75.50]_+^2}_{\text{High water on Lake Ontario}}
@@ -53,25 +54,40 @@ lake_cost:
     + \underbrace{0.25[74.00-h_{k+1}]_+^2}_{\text{Low water on Lake Ontario}}
     + \underbrace{0.01\left(\frac{Q_k-Q_{k-1}}{1000}\right)^2}_{\text{Change in dam release}} .
   symbols:
-    - ['c_k^L', 'Lake Ontario’s running cost at planning step k, counting from zero (objective units).']
+    - ['c_k^L', 'Penalty for one predicted quarter-month, in objective points. Lake Ontario adds this stage cost for every release in the plan, starting at k = 0.']
     - ['[z]_+', 'Positive part, max(0, z). Only the amount beyond a threshold incurs a penalty.']
     - ['h_k,\ h_{k+1}', 'Starting and ending lake levels (m). An end level above 75.50 m incurs the high-water penalty. Below 74.00 m, the squared shortfall has weight 0.25.']
     - ['h_k^D', 'Predicted water level at Pointe-Claire on Lake St. Louis (m).']
     - ['F(h_k)', 'Pointe-Claire target for the starting Lake Ontario level (m), given by the [five Plan 2014 target ranges](#pointe-claire-target).']
     - ['Q_k-Q_{k-1}', 'Change from the previous dam release (m³/s). Divide by 1,000 m³/s and square the result, then apply the weight 0.01. The clearest way to read 0.01 is as a trade-off. For one quarter-month, the objective gives the same 0.01 points to a 1,000 m³/s release change, a 10 cm high-water overshoot, or a 20 cm low-water shortfall.']
 
-ottawa_cost:
-  title: Cost function
+lake_terminal_cost:
+  title: Terminal cost
   latex: |-
-    \begin{aligned}
-    c_k^O &= s_{k+1}^2+v_k^2+0.2(v_k-v_{k-1})^2,\\
-    c_M^O &= 2s_M^2 .
-    \end{aligned}
+    c_N^L(\vec{x}_N) =
+    \begin{cases}
+      0.1(h_N-74.80)^2 & \text{at year end},\\
+      0 & \text{otherwise}.
+    \end{cases}
   symbols:
-    - ['c_k^O', 'Ottawa’s running cost at planning step k for storage, outlet service and changes in release (objective units).']
-    - ['s_{k+1},\ s_M', 'Storage error at the end of the step and at the end of the plan. Subtract the 3 billion m³ target and divide by 1 billion m³.']
+    - ['c_N^L', 'Lake Ontario scores the final level once if the plan reaches quarter-month 48. Every spring plan has zero terminal cost.']
+    - ['\vec{x}_N,\ h_N', 'Predicted final state and its Lake Ontario level (m, IGLD 1985). The year-end level target is 74.80 m.']
+
+ottawa_cost:
+  title: Stage cost
+  id: ottawa-river-cost-function
+  latex: 'c_k^O = s_{k+1}^2+v_k^2+0.2(v_k-v_{k-1})^2'
+  symbols:
+    - ['c_k^O', 'Penalty for one predicted quarter-month, in objective points. Ottawa scores storage, outlet release and the change from the previous release at every step.']
+    - ['s_{k+1}', 'Storage error at the end of this step. Subtract the 3 billion m³ target from the predicted storage and divide by 1 billion m³.']
     - ['v_k,\ v_{k-1}', 'Current and previous release errors. Subtract the 900 m³/s target and divide by 1,000 m³/s. Their squared difference has weight 0.2.']
-    - ['c_M^O', 'Terminal cost after M quarter-months, equal to twice the squared final storage error.']
+
+ottawa_terminal_cost:
+  title: Terminal cost
+  latex: 'c_M^O(S_M) = 2s_M^2'
+  symbols:
+    - ['c_M^O', 'At the end of every plan, Ottawa adds twice the squared final storage error to the sum of its stage costs. The last quarter-month still contributes its usual stage cost.']
+    - ['S_M,\ s_M', 'Predicted final storage (m³) and its normalized error. Subtract the 3 billion m³ target from final storage and divide by 1 billion m³.']
 
 ottawa_bounds:
   title: Constraints
@@ -87,7 +103,7 @@ ottawa_bounds:
     - ['Q_k', 'Lake Ontario release in the announced schedule for step k (m³/s).']
     - ['b_k', 'Background inflow is the water reaching Lake St. Louis in addition to the Lake Ontario dam release and the release arriving from the modeled Ottawa reservoir. In the 2017 and 2019 replays, we assume 2,000 m³/s every quarter-month.']
     - ['a_k', 'Ottawa water arriving at Lake St. Louis during this step (m³/s). The first arrival is already in transit.']
-    - ['C_k(\vec{U})', 'Downstream flow ceiling for Lake Ontario’s announced schedule (m³/s). It starts at 12,000 and can tighten under the native flood rule.']
+    - ['C_k(\vec{U})', '[Maximum combined flow into Lake St. Louis](#lake-ontario-constraints) this quarter-month. The model uses whichever is lower: 12,000 m³/s or the flow allowed by Plan 2014’s Pointe-Claire flood rule for the proposed release schedule.']
 
 lake_controls:
   title: Control variables
@@ -98,12 +114,22 @@ lake_controls:
 
 lake_constraints:
   title: Constraints
-  latex: 'Q_k+b_k+a_k^{\mathrm{resp}}\le C_k(\vec{U})'
+  latex: |-
+    \begin{gathered}
+    Q_k+b_k+a_k^{\text{response}}\le C_k(\vec{U}),\\
+    \text{where } C_k(\vec{U}) = \min\!\left\{
+      \underbrace{12{,}000}_{\text{Study cap}},\,
+      \underbrace{C_{\mathrm F}(h_k,\rho_k,Q_k)}_{\text{Pointe-Claire limit}}
+    \right\}.
+    \end{gathered}
   symbols:
     - ['Q_k', 'Lake Ontario dam release at step k (m³/s). Each candidate must also meet the native Plan 2014 operating rules.']
     - ['b_k', 'Background inflow is the water reaching Lake St. Louis in addition to the Lake Ontario dam release and the release arriving from the modeled Ottawa reservoir. In the 2017 and 2019 replays, we assume 2,000 m³/s every quarter-month.']
-    - ['a_k^{\mathrm{resp}}', 'Ottawa River flow that would reach Lake St. Louis this quarter-month given Lake Ontario’s planned dam releases (m³/s). Both controllers check that Ottawa can stay within its operating limits under that plan.']
-    - ['C_k(\vec{U})', 'Lake St. Louis flow ceiling for the candidate Lake Ontario schedule (m³/s). It starts at 12,000 and can tighten under the native flood rule. The 75.50 m lake threshold enters the running cost.']
+    - ['a_k^{\text{response}}', 'Ottawa River flow that would reach Lake St. Louis this quarter-month given Lake Ontario’s planned dam releases (m³/s). Both controllers check that Ottawa can stay within its operating limits under that plan.']
+    - ['C_k(\vec{U})', 'Maximum combined flow into Lake St. Louis this quarter-month. The model uses whichever is lower: 12,000 m³/s or the flow allowed by Plan 2014’s Pointe-Claire flood rule for the proposed release schedule. Each quarter-month that Lake Ontario is predicted to end above 75.50 m adds a penalty to the plan’s score. The farther above 75.50 m, the larger the penalty.']
+    - ['C_{\mathrm F}(h_k,\rho_k,Q_k)', 'Combined flow limit (m³/s) before the flood rule would reduce the proposed Lake Ontario release. The rule cuts the release only if the rounded Pointe-Claire level exceeds its target and the proposed dam release exceeds its rounded allowance. [Simulator calculation](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/src/reservoir_control/experiments/coupled_forecast.py#L47-L69).']
+    - ['h_k', 'Lake Ontario level at the start of the step (m IGLD 1985). It selects the [Pointe-Claire target](#pointe-claire-target). For later steps, the predicted level depends on earlier releases in the plan.']
+    - ['\rho_k', 'Pointe-Claire roughness factor used to predict the gauge level from the combined flow.']
 
 lake_horizon:
   title: Prediction horizon
@@ -117,20 +143,21 @@ lake_optimization:
   id: lake-ontario-optimization
   latex: |-
     \begin{aligned}
-    \min_{\vec{X},\,\vec{U}}\quad
-      &\underbrace{c_N^L(\vec{x}_N)+\sum_{k=0}^{N-1}c_k^L(\vec{x}_k,Q_k;a_k)}_{J_L(\vec{U};\,\vec{a})}\\
+    J_L(\vec{U}^{\star};\vec{a})
+      &= \min_{\vec{X},\,\vec{U}}\Bigl( c_N^L(\vec{x}_N) + \sum_{k=0}^{N-1}c_k^L(\vec{x}_k,Q_k;a_k) \Bigr)\\
     \text{subject to}\quad
-      &\vec{x}_0=\vec{x}_t^{\mathrm{obs}},\quad \vec{U}\in\mathcal A_t,\\
+      &\vec{x}_0=\vec{x}_t^{\text{observed}},\quad \vec{U}\in\mathcal A_t,\\
       &\vec{x}_{k+1}=f_k(\vec{x}_k,Q_k;a_k).
     \end{aligned}
   symbols:
-    - ['\vec{X},\ \vec{x}_k', 'The state trajectory collects a state vector at each step. Each state contains the lake level and previous release. Step 0 starts at the observation and step N ends the plan.']
+    - ['J_L(\vec{U}^{\star};\vec{a})', 'Lowest Lake Ontario score among eligible schedules for these Ottawa arrivals. The star marks a release schedule that attains this minimum.']
+    - ['c_N^L', 'One [terminal cost](#lake-ontario-terminal-cost) for the final level if the plan reaches year end.']
+    - ['c_k^L', 'One [stage cost](#lake-ontario-cost-function) per planned release. Adding these costs to the terminal cost gives the course book’s Bolza objective.']
+    - ['\vec{X},\ \vec{x}_k', 'The state trajectory starts with the lake level and previous release observed at decision t. It then gives the predicted state at each step through N.']
     - ['\vec{U}', 'Candidate schedule of N dam releases. Its entry at step k is Qₖ (m³/s).']
     - ['\vec{a}', 'Sequence of Ottawa arrivals at Lake St. Louis. Its entry at step k is aₖ (m³/s).']
     - ['f_k', 'Simulator update for step k. It returns the next state vector using the supply forecast available at decision date t.']
     - ['\mathcal A_t', 'Candidate schedules that pass the operating and response checks at this decision.']
-    - ['c_k^L,\ c_N^L', 'Running cost at each step and terminal cost at the horizon. Only a plan reaching year end adds 0.1 times the squared deviation of the final level from 74.80 m.']
-    - ['J_L(\vec{U};\vec{a})', 'Total Lake Ontario score for this release schedule and these Ottawa arrivals. The running costs plus the terminal cost give the course’s Bolza form.']
 
 ottawa_controls:
   title: Control variables
@@ -143,7 +170,7 @@ ottawa_horizon:
   title: Prediction horizon
   latex: 'M=\min(5,T-t+1)'
   symbols:
-    - ['M', 'Number of releases Ottawa plans now, up to five. The fifth Lake Ontario commitment, when available, lets Ottawa check when its fourth release arrives downstream.']
+    - ['M', 'Number of releases Ottawa plans now, up to five. The fifth Lake Ontario commitment, when available, lets Ottawa check when its fourth release arrives downstream. At that extra step the model uses the 12,000 m³/s study cap.']
     - ['T-t+1', 'Remaining quarter-months, including the current one. The current step t runs from 1 to T = 48.']
 
 ottawa_optimization:
@@ -151,28 +178,28 @@ ottawa_optimization:
   id: ottawa-river-optimization
   latex: |-
     \begin{aligned}
-    \min_{\vec{S},\,\vec{r}}\quad
-      &c_M^O(S_M)\\
-      &{}+\sum_{k=0}^{M-1}c_k^O(S_{k+1},r_k,r_{k-1})\\
+    J_O(\vec{r}^{\star};\vec{U})
+      &= \min_{\vec{S},\,\vec{r}}\Bigl( c_M^O(S_M) + \sum_{k=0}^{M-1}c_k^O(S_{k+1},r_k,r_{k-1}) \Bigr)\\
     \text{subject to}\quad
-      &S_0=S_t^{\mathrm{obs}},\quad \vec{r}\in\mathcal R_t(\vec{U}),\\
+      &S_0=S_t^{\text{observed}},\quad \vec{r}\in\mathcal R_t(\vec{U}),\\
       &S_{k+1}=S_k+\Delta t(\widehat i_{k|t}-r_k).
     \end{aligned}
   symbols:
-    - ['\vec{S},\ S_k', 'The storage trajectory lists M + 1 reservoir volumes (m³). Each entry is one volume. Step 0 starts at the observed storage and step M ends the plan.']
+    - ['J_O(\vec{r}^{\star};\vec{U})', 'Lowest Ottawa score for the release schedule announced by Lake Ontario. The star marks Ottawa’s best response to that announcement.']
+    - ['c_M^O', 'One [terminal cost](#ottawa-river-terminal-cost) for the reservoir storage at the end of every plan.']
+    - ['c_k^O', 'One [stage cost](#ottawa-river-cost-function) per planned Ottawa release.']
+    - ['\vec{S},\ S_k', 'The storage trajectory starts with the reservoir volume observed at decision t (m³). It then gives the predicted volume at each step through M.']
     - ['\vec{r}', 'Candidate Ottawa outlet releases (m³/s). At step k the cost uses the current release and the preceding one.']
     - ['\widehat i_{k|t}', 'The hat marks a forecast. This is the net reservoir inflow for one step k, forecast at decision date t (m³/s).']
     - ['\Delta t', 'Duration of a quarter-month (657,000 s).']
     - ['\vec{U}', 'Lake Ontario’s announced release schedule, including the fixed fifth commitment when present.']
     - ['\mathcal R_t(\vec{U})', 'Ottawa schedules that meet the storage, outlet and downstream limits for this announcement.']
-    - ['c_k^O,\ c_M^O', 'Ottawa’s running cost for each decision and final storage penalty at the horizon.']
-    - ['\vec{r}^\star(\vec{U})', 'Ottawa’s best response, the release schedule that minimizes its cost for this announcement.']
 
 ottawa_forecast:
   title: Ottawa flow forecast
-  latex: '\widehat{\vec{a}}_t=\operatorname{route}_t(r_{\mathrm{ref}}\,\vec{1})'
+  latex: '\widehat{\vec{a}}_t=\operatorname{route}_t(r_{\text{reference}}\,\vec{1})'
   symbols:
-    - ['r_{\mathrm{ref}}\,\vec{1}', 'A constant Ottawa outlet release of 900 m³/s at every step. The vector of ones repeats the reference value.']
+    - ['r_{\text{reference}}\,\vec{1}', 'A constant Ottawa outlet release of 900 m³/s at every step. The vector of ones repeats the reference value.']
     - ['\operatorname{route}_t', 'Routes releases to Lake St. Louis with a one-step delay. Water already in transit supplies the first arrival.']
     - ['\widehat{\vec{a}}_t', 'The arrow groups the Ottawa arrivals over the horizon into a vector. The hat marks it as a forecast. Every candidate Lake Ontario schedule uses these same arrivals (m³/s).']
 
@@ -183,7 +210,7 @@ forecast_mpc:
     \operatorname*{arg\,min}_{\vec{U}\in\mathcal A_t}
     J_L(\vec{U};\widehat{\vec{a}}_t)
   symbols:
-    - ['J_L', 'Lake Ontario’s objective, used to score each candidate release schedule.']
+    - ['J_L', 'The sum of Lake Ontario’s stage and terminal costs for a candidate release schedule. [Lake Ontario optimization](#lake-ontario-optimization).']
     - ['\widehat{\vec{a}}_t', 'Fixed forecast of Ottawa arrivals at Lake St. Louis (m³/s), used for every candidate.']
     - ['\mathcal A_t', 'Eligible Lake Ontario schedules at decision date t. Ottawa must be able to respond to each announcement.']
     - ['\vec{U}_F^\star', 'Lowest-scoring eligible schedule selected by forecast-based MPC.']
@@ -204,7 +231,7 @@ stackelberg_mpc:
     \operatorname*{arg\,min}_{\vec{U}\in\mathcal A_t}
     J_L\big(\vec{U};\vec{a}_t^\star(\vec{U})\big)
   symbols:
-    - ['J_L', 'Lake Ontario’s objective, used to score each candidate release schedule.']
+    - ['J_L', 'The sum of Lake Ontario’s stage and terminal costs for a candidate release schedule. [Lake Ontario optimization](#lake-ontario-optimization).']
     - ['\vec{a}_t^\star(\vec{U})', 'Ottawa arrivals predicted from the best response to this particular candidate (m³/s).']
     - ['\mathcal A_t', 'Eligible Lake Ontario schedules that satisfy the operating and response checks at decision date t.']
     - ['\vec{U}_S^\star', 'Lowest-scoring eligible schedule selected by Stackelberg MPC. The operators execute the first pair of releases and solve again next quarter-month.']
