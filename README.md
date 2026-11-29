@@ -77,8 +77,17 @@ Pointe-Claire levels, and all 2,307 eligible schedules in the audit stayed
 at or below the modeled flood threshold under both forecasts, so the
 downstream penalty was zero and the ranking stayed the same.
 
+[Spring 2017 replay](final_plots/spring_flood_replay_2017.png) ·
+[Spring 2019 replay](final_plots/spring_flood_replay_2019.png)
+
+The spring replays show the shared benchmark alongside the hard-limit
+MPC runs. Both MPCs took the same releases in the shared benchmark.
+The hard-limit release paths diverged slightly in 2019, and both planners
+stopped before the end of April.
+
 Across 18 matched annual replays, all four controllers completed every
-run with zero modeled Lake St. Louis exposure. Both MPC variants lowered
+run with zero modeled Lake St. Louis exposure and zero physical violations
+above numerical tolerances. Both MPC variants lowered
 average cost by about 1% and increased average Ontario exposure slightly.
 In the separate 2017 and 2019
 replays, both cost and Ontario exposure fell relative to Plan 2014.
@@ -87,6 +96,31 @@ end-of-year level. Gauge validation found about 11 cm of stage error
 near the Pointe-Claire study threshold, enough to affect whether an
 additional release appears feasible. External-ranked MPC is the
 research reference.
+
+### Evaluation years
+
+The original protocol trained PPO on 1901–1980 and used 1981–2000
+and the 2017 and 2019 flood cases for development. It reserved the
+other 18 years from 2001–2020 for the annual comparison above.
+The 20-year aggregate combines those 18 years with the two flood
+cases, so the aggregates overlap.
+
+The hard-limit MPC study froze the spring release search, Ottawa storage
+target, and navigation-season check using cases through 2016. Both planners
+then used the same five forecasts and hard limits. In the 2017 and 2019 flood
+cases, both stopped after 12 and 15 periods, respectively, with zero modeled
+exposure in the periods simulated. The four-controller benchmark above
+uses the original shared execution rules, with Ontario flood exposure
+scored as a penalty.
+
+Across all 20 historical years under hard limits, Stackelberg completed
+15 years and External-ranked MPC completed 14. Stackelberg completed
+2011 and cost 1.9% more on the 14 years both finished. Both recorded zero
+modeled flood exposure and physical violations over executed periods.
+
+The later MPC work used both the original reserved years and the flood
+cases. The 20-year aggregate describes historical coverage. An independent
+performance claim needs a fresh evaluation set specified before further tuning.
 
 ## Runbook
 

@@ -93,6 +93,7 @@ backup_*
 *.png
 *.jpg
 *.svg
+!/final_plots/*.png
 
 # Wandb
 wandb/
