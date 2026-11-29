@@ -110,46 +110,13 @@ button, summary, input[type="radio"], input[type="range"] {
   text-transform: uppercase;
 }
 
-.masthead, .banner {
+.banner {
+  container-type: inline-size;
   background: var(--deep);
   color: var(--on-dark);
 }
 
-.navigation {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.5rem;
-  padding-block: 1.2rem;
-  border-bottom: 1px solid var(--map-line);
-}
-
-.navigation a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.navigation a:where(:hover) {
-  text-decoration: underline;
-}
-
-.wordmark {
-  font-family: var(--serif);
-  font-size: 1.42rem;
-  line-height: 1.15;
-}
-
-.nav-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .45rem clamp(.7rem, 2vw, 2rem);
-}
-
-.nav-links a {
-  font-size: .92rem;
-}
-
-.masthead :focus-visible, .banner :focus-visible {
+.banner :focus-visible {
   outline-color: var(--ice);
 }
 
@@ -157,8 +124,8 @@ button, summary, input[type="radio"], input[type="range"] {
   display: grid;
   grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
   align-items: center;
-  gap: clamp(1.5rem, 4vw, 4.5rem);
-  padding-block: clamp(3.5rem, 6vw, 6.75rem);
+  gap: clamp(1.5rem, 4cqw, 4.5rem);
+  padding-block: clamp(3.5rem, 6cqw, 6.75rem);
 }
 
 .banner .eyebrow {
@@ -168,7 +135,7 @@ button, summary, input[type="radio"], input[type="range"] {
 h1 {
   max-width: 16ch;
   color: var(--paper);
-  font-size: clamp(2.85rem, 4.65vw, 4.9rem);
+  font-size: clamp(2.85rem, 4.65cqw, 4.9rem);
   line-height: 1.035;
   letter-spacing: -.047em;
 }
@@ -176,7 +143,7 @@ h1 {
 .banner .intro {
   max-width: 46ch;
   margin-top: 1.35rem;
-  font-size: clamp(1rem, 1.4vw, 1.14rem);
+  font-size: clamp(1rem, 1.4cqw, 1.14rem);
   color: var(--glacier);
 }
 
@@ -184,7 +151,7 @@ h1 {
   max-width: 43ch;
   margin-top: 1.45rem;
   color: var(--paper);
-  font-size: clamp(1.1rem, 1.65vw, 1.4rem);
+  font-size: clamp(1.1rem, 1.65cqw, 1.4rem);
   line-height: 1.38;
 }
 
@@ -426,23 +393,6 @@ h1 {
 @media (width <= 48rem) {
   .container {
     width: min(91%, 39rem);
-  }
-
-  .navigation {
-    flex-wrap: wrap;
-    gap: .7rem 1rem;
-  }
-
-  .wordmark {
-    font-size: 1.18rem;
-  }
-
-  .nav-links {
-    gap: .4rem 1rem;
-  }
-
-  .nav-links a {
-    font-size: .88rem;
   }
 
   .banner-inner {

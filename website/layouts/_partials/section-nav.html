@@ -1,0 +1,31 @@
+<nav class="section-nav" aria-label="On this page">
+  <a class="contents-brand" href="#main"><span class="contents-mark">{{ partial "section-icon.html" "lake-ontario" }}</span>Lake Ontario–Ottawa</a>
+  <p class="contents-heading">On this page</p>
+  <details class="contents-menu" open>
+    <summary><span>On this page</span><span class="contents-current"></span></summary>
+    <div class="contents-scroll">
+      {{ template "section-nav-list" hugo.Data.contents }}
+    </div>
+  </details>
+</nav>
+
+{{ define "section-nav-list" }}
+  <ul class="contents-list">
+    {{ range $chapter := . }}
+      <li class="contents-chapter">
+        <a href="#{{ .id }}">{{ partial "section-icon.html" .id }}{{ .label }}</a>
+        {{ with .topics }}
+          <details class="contents-topics">
+            <summary aria-label="Subsections of {{ $chapter.label }}"></summary>
+            <ul>
+              {{ range . }}
+                <li><a href="#{{ index . 0 }}">{{ index . 1 }}</a></li>
+              {{ end }}
+            </ul>
+          </details>
+        {{ end }}
+        {{ with .chapters }}{{ template "section-nav-list" . }}{{ end }}
+      </li>
+    {{ end }}
+  </ul>
+{{ end }}

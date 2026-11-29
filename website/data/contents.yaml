@@ -1,0 +1,67 @@
+- id: main
+  label: Project overview
+- id: overview
+  label: The flood problem
+  topics:
+    - [plan-2014, What is Plan 2014?]
+    - [confluence, Where the rivers meet]
+    - [release-policies, Comparing the three policies]
+- id: lake-ontario
+  label: Lake Ontario model
+  topics:
+    - [lake-ontario-system-dynamics, System dynamics]
+    - [lake-ontario-outflow, Lake Ontario outflow]
+    - [lake-ontario-prediction-horizon, Prediction horizon]
+    - [lake-ontario-control-variables, Control variables]
+    - [lake-ontario-cost-function, Stage cost]
+    - [lake-ontario-terminal-cost, Terminal cost]
+    - [lake-ontario-constraints, Constraints]
+- id: ottawa-river
+  label: Ottawa River model
+  topics:
+    - [ottawa-river-system-dynamics, Reservoir dynamics]
+    - [pointe-claire-water-level, Pointe-Claire water level]
+    - [ottawa-river-prediction-horizon, Prediction horizon]
+    - [ottawa-river-control-variables, Control variables]
+    - [ottawa-river-cost-function, Stage cost]
+    - [ottawa-river-terminal-cost, Terminal cost]
+    - [ottawa-river-constraints, Constraints]
+- id: lake-ontario-mpcs
+  label: Implemented MPCs
+  topics:
+    - [ottawa-decision, Shared Ottawa objective]
+  chapters:
+    - id: plan-2014-baseline
+      label: Plan 2014 baseline MPC
+      topics:
+        - [plan-2014-baseline-selection, Release selection]
+        - [lake-ontario-replay, Lake Ontario replay]
+        - [ottawa-river-replay, Ottawa River replay]
+    - id: ordinary-mpc
+      label: Forecast-based MPC
+      topics:
+        - [mpc-formulation, Forecast and objective]
+        - [coupled-replay, Downstream replay]
+    - id: anticipating-mpc
+      label: Stackelberg MPC
+      topics:
+        - [stackelberg-formulation, Best response and objective]
+        - [stackelberg-ottawa-replay, Downstream replay]
+- id: flood-limits
+  label: Hard flood constraints
+  topics:
+    - [hard-flood-replay, Replay the April stops]
+    - [forecast-stage-limits, Forecast limits]
+- id: replay
+  label: Model outcomes
+  topics:
+    - [spring-inflows, Change the spring inflows]
+    - [policy-scorecard, Performance versus Plan 2014]
+    - [operating-impacts, Shoreline and operating impacts]
+    - [spring-policy-figures, Comparing the flood springs]
+    - [historical-comparison, Historical comparison]
+    - [verification, How we checked the numbers]
+- id: caveats
+  label: Caveats and improvements
+- id: technology
+  label: How the project is built

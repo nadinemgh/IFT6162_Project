@@ -7,6 +7,7 @@ resources/_gen/
 !data/
 data/*
 !data/story.yaml
+!data/contents.yaml
 !data/equations.yaml
 !data/river_map.json
 !data/mpc_audit.json

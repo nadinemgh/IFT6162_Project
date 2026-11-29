@@ -1,3 +1,5 @@
+import { initSectionNav } from "./section-nav.js";
+
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const motionChoice = document.querySelector(".motion-choice");
 const checkbox = motionChoice.querySelector("input");
@@ -26,13 +28,13 @@ checkbox.addEventListener("change", () => {
 reducedMotion.addEventListener("change", updateMotion);
 updateMotion();
 
-/** Let the reader interrupt an arrow with the wheel, keyboard, touch or Back. */
+/** Let the reader interrupt a section jump with the wheel, keyboard, touch or Back. */
 function stopScrolling() {
   cancelAnimationFrame(scrollFrame);
 }
 
-/** Animate section arrows even in viewers that force native anchor scrolling to jump. */
-function followArrow(event) {
+/** Animate jumps from the contents and arrows when the reader has motion enabled. */
+function followSectionLink(event) {
   const link = event.currentTarget;
   const section = document.getElementById(link.hash.slice(1));
   if (!page.classList.contains("motion-enabled") || !section || event.button !== 0 ||
@@ -58,7 +60,10 @@ function followArrow(event) {
   scrollFrame = requestAnimationFrame(step);
 }
 
-for (const link of document.querySelectorAll(".section-next")) link.addEventListener("click", followArrow);
+initSectionNav();
+for (const link of document.querySelectorAll(".section-next, .section-nav a")) {
+  link.addEventListener("click", followSectionLink);
+}
 for (const type of ["wheel", "touchstart", "pointerdown", "keydown", "popstate", "pagehide"]) {
   window.addEventListener(type, stopScrolling, { passive: true });
 }
