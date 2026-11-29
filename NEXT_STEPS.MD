@@ -17,6 +17,7 @@ Ontario remains the leader. It proposes a release schedule, and Ottawa optimizes
 - [x] **Test Plan 2014 as a shoreline safeguard.** The four-period check removed the 2018 Ontario regression and lowered total Ontario exposure relative to Plan 2014. The 2011 and 2020 regressions remained. Triggering earlier with 5–35 cm buffers did not resolve them.
 - [x] **Test a one-period Ottawa arrival check.** In 2020, it freed downstream flow room at decision 30 but sent the Ottawa release pulse one period later. Annual Ontario exposure rose. All tested variants retained full completion and zero Lake St. Louis exposure in the shared benchmark.
 - [x] **Check two successive Ottawa arrivals.** The two-replan guard rejected both one-period switches for each MPC and reproduced the frozen trajectories' annual outcomes. In 2020, the issued forecast showed 700 m³/s more Ontario release room at the first replan and 700 m³/s less at the second. A 2–4% Pointe-Claire roughness sensitivity gave Plan 2014 positive downstream exposure. The two-replan guard matched the frozen MPCs under both perturbations.
+- [x] **Rank several release schedules through two replans.** Both MPCs selected the same alternative in 2020, which gave Ontario 39 m³/s more release room at decision 30. Across the matched 20-year replay, cost fell 0.06% relative to the frozen MPC, and the same three years still had more Ontario exposure than Plan 2014. The candidate did not change downstream exposure in either roughness sensitivity. Keep the frozen controller as the reference.
 - [ ] **Run a matched comparison if the causal change helps.** Freeze the settings before comparing completion, flood exposure at both lakes, and physical violations. Compare annual cost on jointly completed years. Keep the current frozen results as the reference for this hard-limit experiment.
 
 The 2017 ice cap puts this case on a separate track. A follow-up would test whether the system could have entered winter with more room.
@@ -32,6 +33,9 @@ Reproduce the historical shoreline and 2019 sensitivity diagnostics with fresh o
 
 .venv-ontario/bin/python results/loslr/study_two_replan_arrival_guard.py \
   --output results/loslr/plan2014_two_replan_guard_rerun
+
+.venv-ontario/bin/python results/loslr/replay_two_replan_candidate_ranking.py \
+  --output results/loslr/plan2014_candidate_ranking_history_rerun
 ```
 
 Before changing the research reference, validate downstream headroom with observed reach and branch flows. Keep peak-protected External-ranked MPC as the reference until a candidate reduces Lake St. Louis exposure, adds zero Ontario exposure in every matched year, preserves completion, and adds no physical violations.
