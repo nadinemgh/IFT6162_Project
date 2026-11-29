@@ -210,7 +210,7 @@ hard_flood_limits:
     - ['t,\ k,\ N', 'At decision t, k counts steps ahead, starting at zero. Both planners check up to N = 4 quarter-months and execute the first release. A hat marks a prediction made at t.']
     - ['\widehat h^{\mathrm{LO}}_{k|t},\ \widehat h^{\mathrm{LO}}_{k+1|t}', 'Lake Ontario levels at the start and end of the step (m IGLD 1985). The first step starts at the observed lake level. The upper limit applies at the end of every step.']
     - ['\widehat h^{\mathrm{PC}}_{k|t}', 'Pointe-Claire level on Lake St. Louis, predicted with the Ottawa response to the proposed Lake Ontario releases and rounded to the nearest centimetre. Both MPCs check this response.']
-    - ['F', 'The [Plan 2014 target](#pointe-claire-target) for the starting Lake Ontario level. The planner also converts this target to a combined-flow ceiling for the Ottawa solver using the [Pointe-Claire rating curve](#pointe-claire-water-level).']
+    - ['F', 'The [Pointe-Claire target](#pointe-claire-target) for the starting Lake Ontario level. The planner also converts this target to a combined-flow ceiling for the Ottawa solver using the [Pointe-Claire rating curve](#pointe-claire-water-level).']
 
 lake_optimization:
   code:

@@ -71,5 +71,5 @@ spotlights:
   - id: flood-limits
     title: "Hard flood constraints"
     subtitle: "Which release plans pass the forecast?"
-    content: "In the full-year replays, a high-water penalty makes a release plan more expensive. We ran both MPCs again with two additional checks. Each planner rejects a schedule if a predicted level exceeds the limit at Lake Ontario or at Pointe-Claire on Lake St. Louis. If every schedule tested fails, the simulation stops before either dam makes its next release."
+    content: "We reran forecast-based MPC and Stackelberg MPC with hard limits at both shorelines. At each decision, a schedule must keep predicted water levels within both limits for the whole planning horizon. If every candidate fails, the simulation stops before either dam makes its next release."
     next: { id: "replay", label: "Model outcomes" }

@@ -292,6 +292,101 @@
   font-size: .88rem;
 }
 
+.spotlight .flood-intro {
+  grid-column: 1 / -1;
+  max-width: 100%;
+}
+
+.flood-intro > p {
+  max-width: 70ch;
+}
+
+.flood-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(17rem, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 3vw, 3rem);
+  margin-top: 1.1rem;
+}
+
+.flood-layout :where(figure + figure) {
+  margin-top: 1rem;
+}
+
+.hard-plot {
+  position: relative;
+  height: clamp(11rem, 17vw, 15rem);
+  margin-block: .5rem;
+}
+
+.flood-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem 1.1rem;
+  margin: 0 0 .7rem;
+  padding: 0;
+  list-style: none;
+  font-size: .86rem;
+}
+
+.flood-legend li::before {
+  content: "";
+  display: inline-block;
+  margin-right: .4rem;
+  vertical-align: middle;
+}
+
+.flood-ordinary::before {
+  width: .6rem;
+  height: .6rem;
+  border: 2px solid var(--controller);
+}
+
+.flood-stackelberg::before {
+  width: .42rem;
+  height: .42rem;
+  background: var(--ink);
+  border-radius: 50%;
+}
+
+.flood-limit::before, .flood-forecast::before {
+  width: 1.4rem;
+  border-top: 2px dotted var(--hard-limit);
+}
+
+.flood-forecast::before {
+  border-top: 2px dashed var(--focus);
+}
+
+.flood-conclusion {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  background: var(--panel);
+  border-top: 2px solid var(--controller);
+}
+
+.flood-conclusion h4 {
+  margin: 0;
+  font: 400 clamp(1.4rem, 2.2vw, 2rem)/1.2 var(--serif);
+}
+
+.flood-conclusion h5 {
+  margin: 1.15rem 0 0;
+  font: 650 1rem/1.3 var(--sans);
+  color: var(--water);
+}
+
+.flood-conclusion p {
+  margin-top: .65rem;
+}
+
+.flood-stop:not(:empty) {
+  margin-top: .7rem;
+  border-left: 3px solid var(--hard-limit);
+  padding-left: .75rem;
+  font-weight: 600;
+}
+
 .results {
   margin-top: 3rem;
 }
@@ -425,8 +520,13 @@ th[scope="rowgroup"] {
 }
 
 @media (width <= 48rem) {
-  .charts {
-    grid-template-columns: 1fr;
+  .charts, .flood-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flood-layout figcaption {
+    flex-wrap: wrap;
+    gap: .15rem .65rem;
   }
 
   .timeline {

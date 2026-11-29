@@ -5,6 +5,7 @@ import {
 import DataLabels from "chartjs-plugin-datalabels";
 import { startPeakExplorer } from "./peak-explorer.js";
 import { updateImpactFigures } from "./impact-figures.js";
+import { startHardFloodReplay } from "./hard-flood-replay.js";
 
 /** Show the same tooltip as a pointer for the previous or next plotted value. */
 function inspectWithKeyboard(event) {
@@ -142,33 +143,6 @@ function ottawaStorage(names, rows) {
   };
 }
 
-/** Show how many releases were executed before a flood-year run ended. */
-function floodCompletion(years, rows) {
-  return {
-    type: "bar",
-    data: {
-      labels: rows.map(row => row.label),
-      datasets: years.map((year, i) => ({
-        label: year, data: rows.map(row => row.values[i]), backgroundColor: policyColors[i],
-        maxBarThickness: 17
-      }))
-    },
-    options: {
-      indexAxis: "y",
-      layout: { padding: { right: 26 } },
-      scales: {
-        x: { min: 0, max: 48, ticks: { stepSize: 12 } },
-        y: { grid: { display: false }, ticks: { color: theme("ink") } }
-      },
-      plugins: {
-        legend: { display: true, align: "start", labels: { boxWidth: 12 } },
-        datalabels: { color: theme("ink"), offset: 2 },
-        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ": " + ctx.raw + " of 48 quarter-months" } }
-      }
-    }
-  };
-}
-
 /** Plot the release at each rounded midpoint, with a five-centimetre close-up. */
 function planRuleCurve(names, rows, closeup) {
   const colors = [theme("baseline"), theme("ink"), theme("water")];
@@ -223,8 +197,7 @@ function chartConfig(figure) {
     values: Array.from(row.querySelectorAll("td"), cell => Number(cell.dataset.value))
   }));
   const chartTypes = {
-    "lake-ontario": lakeOntarioRise, "ottawa-river": ottawaStorage, "rule-curve": planRuleCurve,
-    "hard-flood": floodCompletion
+    "lake-ontario": lakeOntarioRise, "ottawa-river": ottawaStorage, "rule-curve": planRuleCurve
   };
   const closeup = figure.querySelector(".curve-zoom input")?.checked;
   const config = chartTypes[figure.dataset.figure](names, rows, closeup);
@@ -257,4 +230,5 @@ function showFigure(figure) {
 
 document.fonts.ready.then(() => document.querySelectorAll(".river-graph").forEach(showFigure));
 document.fonts.ready.then(() => startPeakExplorer(Chart, theme));
+document.fonts.ready.then(() => startHardFloodReplay(Chart, theme));
 document.addEventListener("replay-case-change", event => updateImpactFigures(Chart, theme, event.detail));

@@ -1,4 +1,4 @@
-<form class="case-controls" data-replay-controls aria-label="{{ .label }} replay controls">
+<form class="case-controls" data-replay-controls="{{ .clock | default "reference" }}" aria-label="{{ .label }} replay controls">
   <div class="replay-controls">
     <fieldset><legend>{{ if .annual }}Replay year{{ else }}Flood spring{{ end }}</legend><div class="choices">
       <label><input type="radio" name="year" value="2017" checked><span>2017</span></label>
@@ -13,7 +13,7 @@
     <div class="timeline">
       <button type="button" data-play aria-pressed="false">Play</button>
       <label for="quarter-{{ .id }}">Quarter-month <output for="quarter-{{ .id }}"></output></label>
-      <input type="range" name="quarter" id="quarter-{{ .id }}" min="1" max="48" value="1" step="1">
+      <input type="range" name="quarter" id="quarter-{{ .id }}" min="1" max="{{ .last | default 48 }}" value="1" step="1">
     </div>
   {{ end }}
 </form>

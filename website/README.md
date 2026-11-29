@@ -28,7 +28,7 @@ If your browser requests reduced motion, select **Animate section transitions** 
 | River and MPC equations, symbol lists and code links | [data/equations.yaml](data/equations.yaml) |
 | Each river’s model, operator optimization and replay | [river-dynamics.html](layouts/_partials/river-dynamics.html) |
 | Fixed Ottawa forecast and plan-dependent best response in the two scoring rules | [controller-math.html](layouts/_partials/controller-math.html) |
-| Shared hard flood limits, completion figure and matched exposure | [flood-limits.html](layouts/_partials/flood-limits.html) and [export_flood_limits.py](tools/export_flood_limits.py) |
+| Hard flood limits, executed levels and rejected April forecasts | [flood-limits.html](layouts/_partials/flood-limits.html), [hard-flood-replay.js](assets/js/hard-flood-replay.js) and [export_flood_limits.py](tools/export_flood_limits.py) |
 | May 2017 figure data and captions | [river-figure.html](layouts/_partials/river-figure.html) |
 | Quarter-month coastal impacts, hydropower value and boating costs | [impact-figures.html](layouts/_partials/impact-figures.html) and [impact-figures.js](assets/js/impact-figures.js) |
 | Diagram of the two flows entering Lake St. Louis | [confluence-figure.html](layouts/_partials/confluence-figure.html) |
@@ -46,7 +46,7 @@ Hugo typesets the LaTeX at build time using its built-in KaTeX renderer. Edit an
 
 The river sections replay the filtered Plan 2014 run. Lake Ontario shows dam release and lake level. Ottawa shows the release its reservoir operator chose given that Lake Ontario schedule, and end-of-step storage in billion m³. After both MPCs are introduced, **Follow the water downstream** compares either method with filtered Plan 2014 at both dams and gauges. Its policy selector also updates Model outcomes. The three replays share a year and a quarter-month slider position. Play draws one quarter-month every 150 ms, starting in January.
 
-**Hard flood constraints** follows the two methods and their replay. It shows how far each controller ran when schedules had to meet the forecast level limits at both shorelines. **Model outcomes** then compares the full-year reference runs.
+**Hard flood constraints** replays the two MPCs up to their first missed release. At that decision the Lake Ontario chart shows a rejected forecast, and the water-balance check explains why the planners ran out of options. **Model outcomes** then compares the full-year reference runs.
 
 Beside the confluence equation, arrows show Lake Ontario’s current release and the arriving Ottawa release entering Lake St. Louis. The caption accounts for the remaining inflow. After the forecast-based MPC equations, the two May 2017 figures compare Lake Ontario rise and Ottawa storage side by side. They stack on narrow screens.
 
@@ -113,14 +113,17 @@ uv run --locked --group ontario python -m reservoir_control.experiments.final_co
   --output ../stage-runs/hard
 ```
 
-From the website repository root, generate the figure data. Supply the path to the simulator checkout in the last line.
+The solid lines use the executed rows in `hard/trajectories.csv`. For the dashed lines, use the team's archived April decision diagnostics in `hard-flood-limits-2026-11-27`. Its `manifest.json` identifies a rejected schedule for each year and MPC. The original forecast paths and matching trajectories are in `events/{external_mpc,stackelberg_mpc}/`. The website builds from the checked export in `data/hard_flood.json`. To regenerate it, run this from the website repository root with the paths to those inputs.
 
 ```sh
 python website/tools/export_flood_limits.py ../stage-runs website/data/hard_flood.json \
-  --repository ../IFT6162_Project-vincent --revision c5a36cb67508637c2da945d0f3d4694ddad1a2ca
+  --repository ../IFT6162_Project-vincent --revision c5a36cb67508637c2da945d0f3d4694ddad1a2ca \
+  --diagnostics ../hard-flood-limits-2026-11-27
 ```
 
-The exporter checks the simulator sources, matched initial states and forcing, stop rows, completion counts and exposure at both lakes. The figure counts executed releases. Its exposure table compares each policy only through the last decision all three completed. The earlier-release preference and the optional wider search are off in this figure. The full-year reference trajectories at this revision have the same SHA-256 hashes as the original three files. The inflow editor retains its original simulation revision.
+The exporter verifies the archive hashes, checks the physical trajectory through each stop against the earlier diagnostic run, and matches the plotted forecast to a rejected schedule in each MPC's log. It checks every forecast step against the lake water balance and independently recalculates the bounds using the issued supply, the ice or downstream flow limit, and the model's rounding tolerance. These runs use the standard schedule search.
+
+In 2017 both MPCs executed 12 releases. At the first April decision the rejected forecast crossed 75.50 m on step two, when the ice limit also ruled out every allowable schedule. In 2019 both executed 15 releases. At the fourth April decision the illustrated schedule crossed on step three. The downstream flow limit rules out every schedule by step four. These bounds apply from the specific states and forecasts at those two decisions.
 
 To reproduce the earlier-release sensitivity check, repeat the hard-limit command with `--early-release-buffer-m 0.15 --wider-search` and a separate `--output ../stage-runs/earlier-and-wider`. Compare `executed_periods` in the two `runs.csv` files.
 

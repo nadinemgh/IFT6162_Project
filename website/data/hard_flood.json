@@ -7,79 +7,259 @@
     "anticipating": "e568628779ee6e0c0e2fc3577821a86ff4cd225f4c6b8ccce539eaadea932026"
   },
   "hard_trace_sha256": "053c7720929c3003d7312bcab2e7dda1bb99286c604887e955e7f8ee24fe8a2e",
+  "forecast_archive_sha256": {
+    "ordinary": "78b0bb7321dab2d0098a240cbe78a105cedb4c194299bb10de4648d355479f9d",
+    "anticipating": "f13868985a365cfb93d04afb5cd532bc3dd6c1ebf222c64834fe8c815f4eb782"
+  },
+  "bound_manifest_sha256": "ccb3a0b6386db6461eb6adde8dee95c135110a556fed23d3295eed17aff99915",
+  "lake_ontario_limit_m": 75.5,
   "years": {
     "2017": {
-      "common_periods": 12,
       "policies": {
-        "plan2014": {
-          "executed": 48,
-          "stop": null,
-          "rejections": {},
-          "exposure_m_qm": {
-            "lake_ontario": 0.0,
-            "lake_st_louis": 0.0
-          }
-        },
         "ordinary": {
-          "executed": 12,
-          "stop": 13,
-          "rejections": {
-            "ontario_shoreline_lead_2": 6
-          },
-          "exposure_m_qm": {
-            "lake_ontario": 0.0,
-            "lake_st_louis": 0.0
-          }
+          "lake_ontario_m": [
+            74.543253,
+            74.579953,
+            74.655711,
+            74.727091,
+            74.767832,
+            74.838202,
+            74.895104,
+            74.995777,
+            75.090726,
+            75.145608,
+            75.19746,
+            75.302847
+          ],
+          "pointe_claire_m": [
+            21.51,
+            21.62,
+            21.66,
+            21.27,
+            21.32,
+            21.29,
+            21.64,
+            21.33,
+            21.6,
+            21.35,
+            21.67,
+            21.51
+          ],
+          "target_m": [
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1
+          ]
         },
         "anticipating": {
-          "executed": 12,
-          "stop": 13,
-          "rejections": {
-            "ontario_shoreline_lead_2": 6
-          },
-          "exposure_m_qm": {
-            "lake_ontario": 0.0,
-            "lake_st_louis": 0.0
-          }
+          "lake_ontario_m": [
+            74.543253,
+            74.579953,
+            74.655711,
+            74.727091,
+            74.767832,
+            74.838202,
+            74.895104,
+            74.995777,
+            75.090726,
+            75.145608,
+            75.19746,
+            75.302847
+          ],
+          "pointe_claire_m": [
+            21.51,
+            21.62,
+            21.66,
+            21.27,
+            21.32,
+            21.29,
+            21.64,
+            21.33,
+            21.6,
+            21.35,
+            21.67,
+            21.51
+          ],
+          "target_m": [
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1
+          ]
         }
+      },
+      "stop": 13,
+      "stop_target_m": 22.2,
+      "forecast": {
+        "lake_ontario_m": [
+          75.408234,
+          75.513621,
+          75.619008,
+          75.724395
+        ],
+        "release_m3_s": [
+          6230.0,
+          6230.0,
+          6230.0,
+          6230.0
+        ],
+        "first_breach_lead": 2
+      },
+      "bound": {
+        "lead": 2,
+        "minimum_level_m": 75.51362041,
+        "maximum_mean_release_m3_s": 6230.00001,
+        "required_mean_release_m3_s": 6432.277950002108
       }
     },
     "2019": {
-      "common_periods": 15,
       "policies": {
-        "plan2014": {
-          "executed": 48,
-          "stop": null,
-          "rejections": {},
-          "exposure_m_qm": {
-            "lake_ontario": 0.0,
-            "lake_st_louis": 0.0
-          }
-        },
         "ordinary": {
-          "executed": 15,
-          "stop": 16,
-          "rejections": {
-            "ontario_shoreline_lead_3": 78,
-            "ontario_shoreline_lead_2": 27
-          },
-          "exposure_m_qm": {
-            "lake_ontario": 0.0,
-            "lake_st_louis": 0.0
-          }
+          "lake_ontario_m": [
+            74.756042,
+            74.713618,
+            74.781968,
+            74.826749,
+            74.927086,
+            75.025066,
+            75.038197,
+            75.072204,
+            75.031463,
+            75.06749,
+            75.098803,
+            75.144594,
+            75.183988,
+            75.225402,
+            75.313281
+          ],
+          "pointe_claire_m": [
+            22.1,
+            22.1,
+            21.46,
+            21.61,
+            21.41,
+            21.72,
+            22.03,
+            22.1,
+            22.1,
+            22.1,
+            22.09,
+            22.06,
+            22.09,
+            22.1,
+            22.1
+          ],
+          "target_m": [
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1
+          ]
         },
         "anticipating": {
-          "executed": 15,
-          "stop": 16,
-          "rejections": {
-            "ontario_shoreline_lead_3": 78,
-            "ontario_shoreline_lead_2": 27
-          },
-          "exposure_m_qm": {
-            "lake_ontario": 0.0,
-            "lake_st_louis": 0.0
-          }
+          "lake_ontario_m": [
+            74.756042,
+            74.713618,
+            74.781968,
+            74.826749,
+            74.927086,
+            75.025066,
+            75.038197,
+            75.072204,
+            75.031463,
+            75.06749,
+            75.098803,
+            75.144594,
+            75.183988,
+            75.225402,
+            75.313281
+          ],
+          "pointe_claire_m": [
+            22.1,
+            22.1,
+            21.46,
+            21.61,
+            21.41,
+            21.72,
+            22.03,
+            22.1,
+            22.1,
+            22.1,
+            22.09,
+            22.06,
+            22.09,
+            22.1,
+            22.1
+          ],
+          "target_m": [
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1,
+            22.1
+          ]
         }
+      },
+      "stop": 16,
+      "stop_target_m": 22.2,
+      "forecast": {
+        "lake_ontario_m": [
+          75.392069,
+          75.460419,
+          75.528769,
+          75.597119
+        ],
+        "release_m3_s": [
+          8790.0,
+          9100.0,
+          9100.0,
+          9100.0
+        ],
+        "first_breach_lead": 3
+      },
+      "bound": {
+        "lead": 4,
+        "minimum_level_m": 75.50655227,
+        "maximum_mean_release_m3_s": 9694.945973656468,
+        "required_mean_release_m3_s": 9743.61142500087
       }
     }
   }

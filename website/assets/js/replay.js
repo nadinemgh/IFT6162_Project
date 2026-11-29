@@ -1,29 +1,12 @@
 import { renderChart, scaleFor } from "./charts.js";
+import { playback } from "./playback.js";
 
 const replay = document.querySelector("#replay");
 const controls = [...document.querySelectorAll("[data-replay-controls]")];
-const timelines = [...document.querySelectorAll(".timeline")];
-const charts = [...document.querySelectorAll(".chart")];
+const timelines = [...document.querySelectorAll('[data-replay-controls="reference"] .timeline')];
+const charts = [...document.querySelectorAll(".chart[data-field]")];
 const names = { ordinary: "Forecast-based MPC", anticipating: "Stackelberg MPC" };
-const quarterDurationMs = 150;
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const state = { year: "2017", policy: "ordinary", quartersShown: 0 };
-let timer;
-
-/** Give the river examples and the policy comparison the same play or pause action. */
-function showPlaying(playing) {
-  for (const button of document.querySelectorAll("[data-play]")) {
-    button.textContent = playing ? "Pause" : "Play";
-    button.setAttribute("aria-pressed", String(playing));
-  }
-}
-
-/** Stop the clock before changing cases or inspecting a quarter-month manually. */
-function pause() {
-  clearInterval(timer);
-  timer = undefined;
-  showPlaying(false);
-}
+const state = { year: "2017", policy: "ordinary" };
 
 /** Keep the year and method paired with the same saved baseline throughout the page. */
 function selection(data) {
@@ -118,23 +101,14 @@ async function startReplay() {
   const scales = charts.map(figure => scaleFor(data, figure.dataset.field));
 
   /** Draw both rivers through the same date. Before playback, show the January starting values. */
-  function updateQuarter() {
-    const { year, baseline, chosen, name } = selection(data);
-    const quarter = Math.max(1, state.quartersShown);
-    const index = quarter - 1;
-    const date = `${months[Math.floor(index / 4)]} ${year} · ${index % 4 + 1}/4`;
-    for (const timeline of timelines) {
-      const slider = timeline.querySelector("input");
-      slider.value = quarter;
-      slider.setAttribute("aria-valuetext", `${date}, quarter-month ${quarter} of 48`);
-      timeline.querySelector("output").value = date;
-    }
-    charts.forEach((figure, i) => renderChart(figure, scales[i], data, baseline, chosen, name, state.quartersShown));
+  function updateQuarter(shown) {
+    const { baseline, chosen, name } = selection(data);
+    charts.forEach((figure, i) => renderChart(figure, scales[i], data, baseline, chosen, name, shown));
   }
+  const clock = playback(timelines, updateQuarter);
 
   /** Carry a changed case to every section without losing the selected quarter-month. */
   function updateCase() {
-    pause();
     for (const form of controls) {
       form.elements.year.value = state.year;
       if (form.elements.policy) form.elements.policy.value = state.policy;
@@ -145,20 +119,7 @@ async function startReplay() {
     const current = selection(data);
     document.dispatchEvent(new CustomEvent("replay-case-change", { detail: current }));
     updateResults(current);
-    updateQuarter();
-  }
-
-  /** Play the full year from the current step, restarting after the last step. */
-  function togglePlay() {
-    if (timer !== undefined) { pause(); return; }
-    if (state.quartersShown === 0 || state.quartersShown === 48) state.quartersShown = 1;
-    showPlaying(true);
-    updateQuarter();
-    timer = setInterval(() => {
-      state.quartersShown += 1;
-      updateQuarter();
-      if (state.quartersShown === 48) pause();
-    }, quarterDurationMs);
+    clock.setCase(state.year, 48);
   }
 
   for (const form of controls) {
@@ -170,24 +131,13 @@ async function startReplay() {
       });
     }
   }
-  for (const timeline of timelines) {
-    timeline.querySelector("input").addEventListener("input", event => {
-      pause();
-      state.quartersShown = Number(event.target.value);
-      updateQuarter();
-    });
-    timeline.querySelector("button").addEventListener("click", togglePlay);
-  }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-  window.addEventListener("pagehide", pause);
   showPanels(true);
   updateCase();
-  const observer = new ResizeObserver(updateQuarter);
+  const observer = new ResizeObserver(clock.redraw);
   for (const figure of charts) observer.observe(figure.querySelector("svg"));
 }
 
 startReplay().catch(error => {
-  pause();
   showPanels(false);
   console.error(error);
 });
