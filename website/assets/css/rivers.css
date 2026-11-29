@@ -18,6 +18,19 @@
   font: 700 1rem/1.4 var(--sans);
 }
 
+.equation-links {
+  margin-inline-start: .2rem;
+  font: 500 .8rem/1.3 var(--sans);
+  vertical-align: .35em;
+  letter-spacing: normal;
+}
+
+.equation-links a {
+  display: inline-block;
+  padding-block: .25rem;
+  white-space: nowrap;
+}
+
 .river-details h4 {
   margin: 0;
   font: 650 1.1rem/1.35 var(--sans);

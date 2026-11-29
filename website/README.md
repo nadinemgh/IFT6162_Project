@@ -25,7 +25,7 @@ If your browser requests reduced motion, select **Animate section transitions** 
 | Opening finding and basin map | [banner.html](themes/hugo-story/layouts/_partials/banner.html) and [river-map.html](layouts/_partials/river-map.html) |
 | Arrow scrolling and section fades | [story-motion.js](assets/js/story-motion.js) and [site.css](assets/css/site.css) |
 | Flood context, Plan 2014, simulator links and study constraints | [overview.html](layouts/_partials/overview.html) |
-| River and MPC equations and their symbol lists | [data/equations.yaml](data/equations.yaml) |
+| River and MPC equations, symbol lists and code links | [data/equations.yaml](data/equations.yaml) |
 | Each river’s model, operator optimization and replay | [river-dynamics.html](layouts/_partials/river-dynamics.html) |
 | Fixed Ottawa forecast and plan-dependent best response in the two scoring rules | [controller-math.html](layouts/_partials/controller-math.html) |
 | May 2017 figure data and captions | [river-figure.html](layouts/_partials/river-figure.html) |
@@ -43,6 +43,8 @@ If your browser requests reduced motion, select **Animate section transitions** 
 Hugo typesets the LaTeX at build time using its built-in KaTeX renderer. Edit an equation as you would in Overleaf, without the surrounding display delimiters. Each topic takes its heading, equation and symbol list from one entry in `equations.yaml`. The river sections define the operators’ problems. The two MPC sections show how each method uses Ottawa arrivals to score a Lake Ontario plan. The two adapted Story templates are under [themes/hugo-story](themes/hugo-story/LICENSE.md). The map and photographs credit their sources in their captions. The Technology section groups the theme attribution with the font and chart licenses.
 
 Both rivers and Model outcomes share the selected year and MPC. Both river replays open in January. Play draws the saved trajectories one quarter-month every 300 ms. Moving either slider draws both rivers up to the selected date. Beside the confluence equation, arrows show Lake Ontario’s current release and the arriving Ottawa release entering Lake St. Louis. The caption accounts for the remaining inflow. After the forecast-based MPC equations, the two May 2017 figures compare Lake Ontario rise and Ottawa storage side by side. They stack on narrow screens.
+
+The **See in code** links use `params.equationCodeBranch` in [hugo.toml](hugo.toml). After Vincent’s work is merged, change that setting to `main` and check that the highlighted lines still implement each equation. The rule curve and Pointe-Claire gauge equation link to the original simulator. The replay records the exact commits used for the published numbers.
 
 ## Check and build
 

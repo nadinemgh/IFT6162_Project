@@ -20,7 +20,9 @@
   {{ partial "plan-2014.html" . }}
   <div class="river-details" id="confluence">
     <div class="river-equations">
-      <h3>Where the rivers meet</h3>
+      <h3 aria-label="Where the rivers meet">Where the rivers meet
+        {{ partial "equation-code.html" (dict "topic" "Where the rivers meet" "links" hugo.Data.equations.downstream_flow.code) }}
+      </h3>
       <p>In the study, each Ottawa release takes one quarter-month to reach Lake St. Louis. Water already on its way at the start of the year counts toward the first arrival.</p>
       {{ partial "equation.html" hugo.Data.equations.downstream_flow }}
     </div>

@@ -5,16 +5,20 @@
 {{ $balance := cond $lake "lake_balance" "ottawa_balance" }}
 
 <section class="controller-math" aria-label="{{ .title }} equations">
-  {{ partial "math-topic.html" (dict "section" .id "key" $balance "anchor" (printf "%s-balance" .id)) }}
+  {{ partial "math-topic.html" (dict "section" . "key" $balance "anchor" (printf "%s-balance" .id)) }}
   <div class="math-topic">
     {{ if $lake }}
-      <h3 id="lake-ontario-outflow">How we model Lake Ontario outflow</h3>
+      <h3 id="lake-ontario-outflow" aria-label="How we model Lake Ontario outflow">How we model Lake Ontario outflow
+        {{ partial "equation-code.html" (dict "topic" "Lake Ontario outflow" "links" hugo.Data.equations.lake_rating.code) }}
+      </h3>
       {{ partial "equation.html" hugo.Data.equations.lake_rating }}
       <p class="math-source">The Caldwell and Fay open-water rating gives a reference flow at the midpoint lake level. The International Joint Commission documents its coefficient, exponent and elevation adjustment. In the flood replays, the operator chooses a total dam release and the simulator checks its operating limits. <a href="https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=27">Plan 2014, Annex B2.1</a> · <a href="{{ $native }}/release/ruleCurve.py#L99-L117">Native units</a> · <a href="{{ $model }}/systems/loslr/physics.py#L7-L32">Midpoint model</a></p>
     {{ else }}
-      <h3 id="pointe-claire-water-level">Water level at Pointe-Claire</h3>
+      <h3 id="pointe-claire-water-level" aria-label="Water level at Pointe-Claire">Water level at Pointe-Claire
+        {{ partial "equation-code.html" (dict "topic" "Water level at Pointe-Claire" "links" hugo.Data.equations.pointe_claire_stage.code) }}
+      </h3>
       {{ partial "equation.html" hugo.Data.equations.pointe_claire_stage }}
-      <p class="math-source">The gauge near Montréal responds to the combined flow at Lake St. Louis. An Ottawa release contributes to that flow one step later. The simulator rounds the resulting water level to the nearest centimetre. <a href="#confluence">Where the rivers meet</a> · <a href="{{ $native }}/routing/stlaw.py#L183-L187">Gauge rating</a></p>
+      <p class="math-source">The gauge near Montréal responds to the combined flow at Lake St. Louis. An Ottawa release contributes to that flow one step later. The simulator rounds the resulting water level to the nearest centimetre. <a href="#confluence">Where the rivers meet</a></p>
     {{ end }}
   </div>
 
@@ -23,17 +27,14 @@
     {{ $topics = slice "ottawa_cost" "ottawa_terminal_cost" "ottawa_controls" "ottawa_bounds" "ottawa_horizon" "ottawa_optimization" }}
   {{ end }}
   {{ range $topics }}
-    {{ partial "math-topic.html" (dict "section" $.id "key" .) }}
+    {{ partial "math-topic.html" (dict "section" $ "key" .) }}
   {{ end }}
   {{ if $lake }}
     <p class="math-source">The two MPC controllers choose Lake Ontario releases based on predicted water levels and how much the dam release changes from one quarter-month to the next. After each simulated release, we use impact models from the third-party Lake Ontario–St. Lawrence River simulator to estimate the number of buildings affected by flooding, recreational boating costs, and hydropower value. We use those estimates to compare runs.
       <a href="{{ $model }}/systems/loslr/operator.py#L55-L64">Impact models</a> ·
-      <a href="{{ $model }}/systems/loslr/simulator.py#L68-L73">Lake balance</a> ·
-      <a href="{{ $model }}/systems/loslr/coupled.py#L83-L97">Operating cost</a> ·
-      <a href="{{ $model }}/experiments/coupled_planning.py#L106-L129">Year-end scoring</a> ·
       <a href="https://github.com/pierrelux/rlbook/blob/fe139e6794c668cf0882345228990d3a518d94ed/receding-horizon-control.md#the-receding-horizon-principle">Course formulation</a></p>
   {{ else }}
-    <p class="math-source">A larger Lake Ontario release next period leaves less room downstream for water that Ottawa releases today. If that limit binds, Ottawa can respond by holding more water in storage. <a href="{{ $model }}/systems/ottawa/hard_follower.py#L170-L179">Ottawa objective</a> · <a href="{{ $model }}/experiments/coupled_forecast.py#L47-L70">Downstream ceiling</a></p>
+    <p class="math-source">A larger Lake Ontario release next period leaves less room downstream for water that Ottawa releases today. If that limit binds, Ottawa can respond by holding more water in storage. <a href="#lake-ontario-constraints">Downstream ceiling</a></p>
   {{ end }}
 </section>
 {{ partial "river-replay.html" . }}

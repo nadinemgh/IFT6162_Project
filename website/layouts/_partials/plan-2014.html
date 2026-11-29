@@ -6,7 +6,9 @@
   </div>
   {{ partial "plan-rule-curve.html" . }}
   <div class="river-equations">
-    <h4 id="pointe-claire-target" tabindex="-1">The flood target at Pointe-Claire</h4>
+    <h4 id="pointe-claire-target" tabindex="-1" aria-label="The flood target at Pointe-Claire">The flood target at Pointe-Claire
+      {{ partial "equation-code.html" (dict "topic" "Plan 2014 flood target at Pointe-Claire" "links" (slice (slice "See in code" "src/reservoir_control/systems/loslr/coupled.py#L65-L80"))) }}
+    </h4>
     <p>The superscripts identify Lake Ontario (LO) and Pointe-Claire (PC) on Lake St. Louis. At the start of quarter-month {{ transform.ToMath "k" }}, the Lake Ontario level {{ transform.ToMath `h_k^{\mathrm{LO}}` }} sets the Plan 2014 flood target {{ transform.ToMath `F(h_k^{\mathrm{LO}})` }} for the Pointe-Claire level {{ transform.ToMath `h_k^{\mathrm{PC}}` }}. The target rises in steps as Lake Ontario rises. All elevations are in metres (IGLD 1985).</p>
     <table class="target-levels" aria-label="Plan 2014 flood targets in metres, IGLD 1985">
       <thead><tr><th scope="col">Starting Lake Ontario level (m)</th><th scope="col">Pointe-Claire target (m)</th></tr></thead>
