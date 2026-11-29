@@ -28,7 +28,9 @@ If your browser requests reduced motion, select **Animate section transitions** 
 | River and MPC equations, symbol lists and code links | [data/equations.yaml](data/equations.yaml) |
 | Each river’s model, operator optimization and replay | [river-dynamics.html](layouts/_partials/river-dynamics.html) |
 | Fixed Ottawa forecast and plan-dependent best response in the two scoring rules | [controller-math.html](layouts/_partials/controller-math.html) |
+| Shared hard flood limits, completion figure and matched exposure | [flood-limits.html](layouts/_partials/flood-limits.html) and [export_flood_limits.py](tools/export_flood_limits.py) |
 | May 2017 figure data and captions | [river-figure.html](layouts/_partials/river-figure.html) |
+| Quarter-month coastal impacts, hydropower value and boating costs | [impact-figures.html](layouts/_partials/impact-figures.html) and [impact-figures.js](assets/js/impact-figures.js) |
 | Diagram of the two flows entering Lake St. Louis | [confluence-figure.html](layouts/_partials/confluence-figure.html) |
 | River chart styles, tooltips and PNG export | [river-figures.js](assets/js/river-figures.js) |
 | All page, map and chart colors | [assets/css/theme.css](assets/css/theme.css) |
@@ -44,7 +46,7 @@ Hugo typesets the LaTeX at build time using its built-in KaTeX renderer. Edit an
 
 Both rivers and Model outcomes share the selected year and MPC. Both river replays open in January. Play draws the saved trajectories one quarter-month every 300 ms. Moving either slider draws both rivers up to the selected date. Beside the confluence equation, arrows show Lake Ontario’s current release and the arriving Ottawa release entering Lake St. Louis. The caption accounts for the remaining inflow. After the forecast-based MPC equations, the two May 2017 figures compare Lake Ontario rise and Ottawa storage side by side. They stack on narrow screens.
 
-The **See in code** links use `params.equationCodeBranch` in [hugo.toml](hugo.toml). After Vincent’s work is merged, change that setting to `main` and check that the highlighted lines still implement each equation. The rule curve and Pointe-Claire gauge equation link to the original simulator. The replay records the exact commits used for the published numbers.
+Each **View code** link opens the implementation of that equation. Extra sources appear under **Related code** below its symbols. Team links use `params.equationCodeBranch` in [hugo.toml](hugo.toml). After Vincent’s work is merged, change that setting to `main` and check the highlighted lines. The rule curve and Pointe-Claire gauge equation link to the original simulator. The replay records the exact commits used for its numbers.
 
 ## Check and build
 
@@ -94,6 +96,29 @@ python website/tools/export_replay.py ../flood-year-runs website/static/replay.j
 The exporter checks source hashes, matched forcing and initial state, all 48 executed steps per year, and annual metrics. It checks each Ottawa arrival against the prior release (including the initial queue) and the three flow contributions against the simulator’s total. Forecast-based and Stackelberg MPC matched on **48/48 Lake Ontario releases in 2017 and 48/48 in 2019**, before rounding. Spring metrics use April through June (quarter-months 13–24). The Ottawa storage comparison uses the last step of the year. Only derived values go into the website.
 
 Hugo reads the 2017 replay into a small HTML table for each worked example. Chart.js plots those cells in the browser. **View chart data** opens the values, and **Download figure (PNG)** exports a 2400 × 960 image with the year, units and policy labels. Review the May captions when replacing the runs.
+
+**Model outcomes → Shoreline and operating impacts** uses the same export. Each trace in `replay.json` contains 48 values from `upstream_coastal`, `downstream_coastal`, `negative_energy_value` or `recreational_boating`. The exporter reverses the sign of negative energy value to show revenue. Each chart compares annual sums with filtered Plan 2014. A building can count in more than one quarter-month. The spring table takes the peak building count and sums the two dollar indicators over April–June.
+
+### Reproduce the hard flood limits
+
+Use a simulator checkout at [c5a36cb](https://github.com/vdandenault/IFT6162_Project/tree/c5a36cb67508637c2da945d0f3d4694ddad1a2ca). From that checkout, repeat the three reference runs above in a fresh directory named `../stage-runs`. Then run both MPCs with the forecast limits enabled.
+
+```sh
+uv run --locked --group ontario python -m reservoir_control.experiments.final_coupled_study \
+  --mode development --event-only --recovery peak_protected --hard-flood-checks \
+  --output ../stage-runs/hard
+```
+
+From the website repository root, generate the figure data. Supply the path to the simulator checkout in the last line.
+
+```sh
+python website/tools/export_flood_limits.py ../stage-runs website/data/hard_flood.json \
+  --repository ../IFT6162_Project-vincent --revision c5a36cb67508637c2da945d0f3d4694ddad1a2ca
+```
+
+The exporter checks the simulator sources, matched initial states and forcing, stop rows, completion counts and exposure at both lakes. The figure counts executed releases. Its exposure table compares each policy only through the last decision all three completed. The earlier-release preference and the optional wider search are off in this figure. The full-year reference trajectories at this revision have the same SHA-256 hashes as the original three files. The inflow editor retains its original simulation revision.
+
+To reproduce the earlier-release sensitivity check, repeat the hard-limit command with `--early-release-buffer-m 0.15 --wider-search` and a separate `--output ../stage-runs/earlier-and-wider`. Compare `executed_periods` in the two `runs.csv` files.
 
 ### Reproduce the inflow experiment
 

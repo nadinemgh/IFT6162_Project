@@ -10,3 +10,4 @@ data/*
 !data/equations.yaml
 !data/river_map.json
 !data/mpc_audit.json
+!data/hard_flood.json

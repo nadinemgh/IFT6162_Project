@@ -1,12 +1,8 @@
+{{ $path := index .link 1 }}
 {{ $team := printf "https://github.com/vdandenault/IFT6162_Project/blob/%s/" site.Params.equationCodeBranch }}
-<sup class="equation-links">
-  {{- range $i, $link := .links }}
-    {{- $label := index $link 0 }}
-    {{- $path := index $link 1 }}
-    {{- $url := cond (strings.HasPrefix $path "https://") $path (print $team $path) }}
-    {{- if $i }} · {{ end -}}
-    <a href="{{ $url }}" aria-label="{{ $label }} ({{ $.topic }})">{{ $label }}</a>
-  {{- else }}
-    {{- errorf "Missing equation code link for %q" $.topic }}
-  {{- end -}}
-</sup>
+{{ $url := cond (strings.HasPrefix $path "https://") $path (print $team $path) }}
+{{ $label := index .link 0 }}
+<a class="equation-code" href="{{ $url }}" aria-label="{{ $label }} ({{ .topic }})">
+  {{- if .primary }}<span class="code-icon" aria-hidden="true">&lt;/&gt;</span> {{ end -}}
+  {{ $label -}}
+</a>

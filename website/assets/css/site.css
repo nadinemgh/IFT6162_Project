@@ -179,6 +179,10 @@ h1 {
   line-height: 1.38;
 }
 
+.hero-answer a {
+  color: var(--ice);
+}
+
 .banner-actions {
   display: flex;
   flex-wrap: wrap;

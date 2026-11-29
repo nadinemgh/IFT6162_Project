@@ -18,17 +18,41 @@
   font: 700 1rem/1.4 var(--sans);
 }
 
-.equation-links {
-  margin-inline-start: .2rem;
-  font: 500 .8rem/1.3 var(--sans);
-  vertical-align: .35em;
-  letter-spacing: normal;
+.equation-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .85rem;
 }
 
-.equation-links a {
-  display: inline-block;
+.equation-heading .equation-code {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .35rem;
   padding-block: .25rem;
+  color: var(--muted);
+  font: 500 .875rem/1.4 var(--sans);
+  text-decoration: none;
   white-space: nowrap;
+}
+
+.equation-heading .equation-code:is(:hover, :focus-visible) {
+  color: var(--water);
+  text-decoration: underline;
+}
+
+.code-icon {
+  font: 600 .85em/1 monospace;
+}
+
+.equation-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .75rem;
+  margin-top: .6rem;
+  color: var(--muted);
+  font-size: .875rem;
 }
 
 .river-details h4 {

@@ -3,10 +3,10 @@
   {{ if $forecast }}
     {{ partial "math-topic.html" (dict "section" . "key" "ottawa_forecast" "anchor" "ordinary-mpc-system-dynamics") }}
     {{ partial "math-topic.html" (dict "section" . "key" "forecast_mpc") }}
-    <p class="math-source">The operators execute the first releases from the chosen plans, observe the next state and replan. <a href="#lake-ontario-optimization">Lake Ontario objective</a> · <a href="#ottawa-river-optimization">Ottawa feasibility check</a></p>
+    <p class="math-source">The operators execute the first pair of releases, observe the next state and replan. With <a href="#flood-limits">hard flood constraints</a>, a schedule can rank first on the fixed forecast and still fail the check with Ottawa’s response. <a href="#lake-ontario-optimization">Lake Ontario objective</a> · <a href="#ottawa-river-optimization">Ottawa feasibility check</a></p>
   {{ else }}
     {{ partial "math-topic.html" (dict "section" . "key" "ottawa_response" "anchor" "anticipating-mpc-ottawa-best-response") }}
     {{ partial "math-topic.html" (dict "section" . "key" "stackelberg_mpc") }}
-    <p class="math-source">Each candidate goes through the <a href="#ottawa-river-optimization">Ottawa optimization</a> before its arrivals enter the <a href="#lake-ontario-optimization">Lake Ontario objective</a>. <a href="#replay">Compare the flood springs</a></p>
+    <p class="math-source">For each eligible candidate, the planner uses the <a href="#ottawa-river-optimization">Ottawa best response</a> in the <a href="#lake-ontario-optimization">Lake Ontario objective</a>. When <a href="#flood-limits">hard flood constraints</a> are enabled, that same response must pass both stage checks before the schedule can win. <a href="#replay">Compare the flood springs</a></p>
   {{ end }}
 </section>

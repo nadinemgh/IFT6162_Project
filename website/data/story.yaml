@@ -25,7 +25,7 @@ spotlights:
     content: "The Ottawa operator can store incoming water or release it. Its release reaches Lake St. Louis one decision later. How much room will be left there when that water arrives?"
     note: "In our experiments, we pair historical Lake Ontario conditions with a single reservoir representing the Ottawa River system. We choose its storage capacity, inflows and travel time to Lake St. Louis."
     style: "geography reverse"
-    next: { id: "ordinary-mpc", label: "Forecast-based MPC" }
+    next: { id: "flood-limits", label: "Hard flood constraints" }
     image:
       src: "images/ottawa-river.webp"
       alt: "Aerial view of the river channels near Île Perrot, where Ottawa and St. Lawrence waters meet."
@@ -34,10 +34,15 @@ spotlights:
       source: "https://commons.wikimedia.org/wiki/File:Canal_de_Beauharnois,_Grande_Ile,_Saint_Lawrence_River,_Pointe-des-Cascades,_Ottawa_River,_Perrot_Island.jpg"
       width: 1200
       height: 800
+  - id: flood-limits
+    title: "Hard flood constraints"
+    subtitle: "Which release plans pass the forecast?"
+    content: "A high-water penalty makes a plan more expensive. A hard limit rules it out. We ran both MPCs with two additional checks, one for each shoreline. If every schedule tested fails, the simulation stops before either dam makes that release."
+    next: { id: "ordinary-mpc", label: "Forecast-based MPC" }
   - id: ordinary-mpc
     title: "Forecast-based MPC"
     subtitle: "Plan with one Ottawa forecast"
-    content: "Give Lake Ontario one forecast of Ottawa water arriving at Lake St. Louis. It scores every release schedule against that forecast, then checks whether Ottawa can operate within the downstream capacity left by the proposed schedule."
+    content: "The code calls this external-ranked MPC. Lake Ontario ranks release schedules using one fixed forecast of Ottawa arrivals. It takes the first schedule in that ranking that passes the operating checks with Ottawa’s optimized response."
     style: "method"
     strategy: "ordinary"
     river_examples: [lake-ontario, ottawa-river]

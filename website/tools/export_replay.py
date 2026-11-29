@@ -127,13 +127,21 @@ def checked_case(rows, summary, lake_limit):
         if not math.isclose(value, float(summary[name]), abs_tol=1e-8, rel_tol=1e-12):
             raise ValueError(f"{summary['case']} {summary['arm']}: {name} differs from runs.csv")
 
+    series = {
+        "upstream_buildings": [float(r["upstream_coastal"]) for r in rows],
+        "downstream_buildings": [float(r["downstream_coastal"]) for r in rows],
+        "hydropower_value_usd": [-float(r["negative_energy_value"]) for r in rows],
+        "boating_cost_usd": [float(r["recreational_boating"]) for r in rows],
+    }
+    if any(not math.isfinite(value) for values in series.values() for value in values):
+        raise ValueError(f"Missing impact indicator in {summary['case']} {summary['arm']}")
     spring = rows[12:24]  # QMs 13–24 inclusive (four periods per month).
     impacts = period_metrics(spring, lake_limit)
     impacts.update(
-        upstream_peak_buildings=max(float(r["upstream_coastal"]) for r in spring),
-        downstream_peak_buildings=max(float(r["downstream_coastal"]) for r in spring),
-        hydropower_value_usd=-sum(float(r["negative_energy_value"]) for r in spring),
-        boating_cost_usd=sum(float(r["recreational_boating"]) for r in spring),
+        upstream_peak_buildings=max(series["upstream_buildings"][12:24]),
+        downstream_peak_buildings=max(series["downstream_buildings"][12:24]),
+        hydropower_value_usd=sum(series["hydropower_value_usd"][12:24]),
+        boating_cost_usd=sum(series["boating_cost_usd"][12:24]),
     )
     record = {}
     for name, key in SERIES.items():
@@ -143,6 +151,7 @@ def checked_case(rows, summary, lake_limit):
             values if name == "lake_ontario_release_m3_s" else [round(v, 6) for v in values]
         )
     record.update(
+        impacts=series,
         may_end_flow=may_flow_components(rows),
         annual_cost=round(checks["full_cost"], 9),
         annual_ottawa_service_shortfall_million_m3=round(
@@ -169,6 +178,12 @@ def export(root, repository, revision):
             or plan["controllers"] != [arm]
         ):
             raise ValueError(f"Expected the two event-only development years for {arm}")
+        if (
+            plan.get("hard_flood_checks", False)
+            or plan.get("early_release_buffer_m") is not None
+            or plan.get("wider_candidate_offsets_m3_s") is not None
+        ):
+            raise ValueError(f"The reference figures require the original release search for {arm}")
         check_sources(repository, revision, plan["sources_sha256"])
         settings = {
             k: plan[k]

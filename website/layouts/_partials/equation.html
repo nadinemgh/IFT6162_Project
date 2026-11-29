@@ -1,9 +1,18 @@
+{{ $equation := .equation }}
+{{ $topic := .topic | default .title }}
+{{ partial "equation-heading.html" (dict "id" .id "title" .title "topic" $topic "links" $equation.code) }}
+{{ with .intro }}<p>{{ . }}</p>{{ end }}
 <div class="display-equation">
-  {{ transform.ToMath .latex (dict "displayMode" true) }}
+  {{ transform.ToMath $equation.latex (dict "displayMode" true) }}
 </div>
 <dl class="symbols">
-  {{ range .symbols }}
+  {{ range $equation.symbols }}
     <dt>{{ transform.ToMath (index . 0) }}</dt>
     <dd>{{ index . 1 | markdownify }}</dd>
   {{ end }}
 </dl>
+{{ with after 1 $equation.code }}
+  <p class="equation-related">Related code
+    {{ range . }}{{ partial "equation-code.html" (dict "link" . "topic" $topic) }}{{ end }}
+  </p>
+{{ end }}

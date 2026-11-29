@@ -2,9 +2,8 @@
 {{ $rule := printf "https://github.com/ksemmendinger/loslr_regulation_optimization/blob/%s/functions/release/ruleCurve.py#L99-L159" $run.native_revision }}
 <figure class="river-graph" data-figure="rule-curve">
   <figcaption>
-    <h4 id="rule-curve-title" aria-label="Lake Ontario rule curve">Lake Ontario rule curve
-      {{ partial "equation-code.html" (dict "topic" "Lake Ontario rule curve" "links" (slice (slice "See in code" $rule))) }}
-    </h4>
+    {{ partial "equation-heading.html" (dict "id" "rule-curve-title" "title" "Lake Ontario rule curve" "minor" true
+        "links" (slice (slice "View code" $rule))) }}
     <p class="figure-period">One forecast quarter-month · Open water, before operating limits</p>
   </figcaption>
   <label class="curve-zoom" hidden>

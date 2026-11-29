@@ -142,8 +142,9 @@ async function startReplay() {
     for (const spring of document.querySelectorAll("[data-flood-year]")) {
       spring.hidden = spring.dataset.floodYear !== state.year;
     }
-    document.dispatchEvent(new CustomEvent("flood-year-change", { detail: state.year }));
-    updateResults(selection(data));
+    const current = selection(data);
+    document.dispatchEvent(new CustomEvent("replay-case-change", { detail: current }));
+    updateResults(current);
     updateQuarter();
   }
 

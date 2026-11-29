@@ -123,7 +123,7 @@ export function startPeakExplorer(Chart, theme) {
 
   const yearControl = section.querySelector("[data-replay-controls]");
   yearControl.addEventListener("change", () => loadYear(yearControl.elements.year.value));
-  document.addEventListener("flood-year-change", event => loadYear(event.detail));
+  document.addEventListener("replay-case-change", event => loadYear(event.detail.year));
   section.querySelector("[data-peak-reset]").addEventListener("click", () => selectPair(0, 0));
   retry.addEventListener("click", () => loadYear(yearControl.elements.year.value));
   outcome.addEventListener("change", renderResponse);

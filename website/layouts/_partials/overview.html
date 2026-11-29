@@ -20,11 +20,8 @@
   {{ partial "plan-2014.html" . }}
   <div class="river-details" id="confluence">
     <div class="river-equations">
-      <h3 aria-label="Where the rivers meet">Where the rivers meet
-        {{ partial "equation-code.html" (dict "topic" "Where the rivers meet" "links" hugo.Data.equations.downstream_flow.code) }}
-      </h3>
-      <p>In the study, each Ottawa release takes one quarter-month to reach Lake St. Louis. Water already on its way at the start of the year counts toward the first arrival.</p>
-      {{ partial "equation.html" hugo.Data.equations.downstream_flow }}
+      {{ partial "equation.html" (dict "equation" hugo.Data.equations.downstream_flow "id" "confluence-title" "title" "Where the rivers meet"
+          "intro" "In the study, each Ottawa release takes one quarter-month to reach Lake St. Louis. Water already on its way at the start of the year counts toward the first arrival.") }}
     </div>
     {{ partial "confluence-figure.html" . }}
   </div>
@@ -37,8 +34,10 @@
           <dd>Four decisions per month, 48 per year. The operators execute the first planned releases, observe the next state and replan. Spring covers April through June, steps 13–24.</dd></div>
         <div><dt>Competing objectives</dt>
           <dd>High water threatens homes on both shorelines. Low water affects recreational boating. Water routed through turbines generates electricity. We report flood exposure, affected buildings, boating costs and hydropower value.</dd></div>
-        <div><dt>Hard limits in these runs</dt>
-          <dd>Releases must satisfy the native Lake Ontario rules, Ottawa storage and outlet bounds, and a combined downstream flow ceiling. Lake Ontario levels above 75.50 m incur a cost. Enforcing forecast stage limits at both shorelines is a separate experiment.</dd></div>
+        <div><dt>What the planners know</dt>
+          <dd>For each of the next four steps the Lake Ontario forecast repeats the last observed supply. The long-term supply input to the rule curve averages the preceding 48 steps. Ottawa uses a noisy forecast of the synthetic inflow. <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ site.Params.equationCodeBranch }}/src/reservoir_control/experiments/coupled_cases.py#L35-L45">Ottawa forecast</a> · <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ site.Params.equationCodeBranch }}/src/reservoir_control/experiments/coupled_cases.py#L67-L75">Lake Ontario forecast</a></dd></div>
+        <div><dt>Operating limits and flood levels</dt>
+          <dd>All runs enforce native dam rules, Ottawa planning bounds and a combined downstream flow ceiling. The full-year reference replays score high water as a cost. In the <a href="#flood-limits">hard-limit experiment</a>, both MPCs also reject plans that predict a threshold crossing at either shoreline.</dd></div>
       </dl>
   </div>
   {{ partial "next-section.html" (dict "id" "lake-ontario" "label" "Lake Ontario") }}

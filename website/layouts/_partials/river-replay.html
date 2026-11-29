@@ -9,7 +9,7 @@
 {{ end }}
 <section class="river-replay" id="{{ .id }}-replay" tabindex="-1" aria-labelledby="{{ .id }}-replay-title">
   <h3 id="{{ .id }}-replay-title">{{ if $lake }}Follow the Lake Ontario release{{ else }}Follow the water downstream{{ end }}</h3>
-  <p>{{ if $lake }}Compare the dam release with the resulting lake level. Shading marks April through June.{{ else }}Compare Ottawa’s release with the level at Pointe-Claire one quarter-month later.{{ end }} Press Play or move the slider to draw both rivers through the same date.</p>
+  <p>{{ if $lake }}Compare the dam release with the resulting lake level. Shading marks April through June.{{ else }}Compare Ottawa’s release with the level at Pointe-Claire one quarter-month later.{{ end }} These full-year replays use flood penalties. Press Play or move the slider to draw both rivers through the same date. <a href="#flood-limits">See the runs with hard flood limits</a>.</p>
   <p class="replay-status" role="status">Loading trajectories…</p>
   <noscript><p><a href="{{ "replay.json" | relURL }}">Open the trajectory data</a> or enable JavaScript for playback.</p></noscript>
   <div data-replay-panel hidden>

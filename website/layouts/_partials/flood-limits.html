@@ -1,0 +1,63 @@
+{{ $study := hugo.Data.hard_flood }}
+{{ $replay := transform.Unmarshal (os.ReadFile "static/replay.json") }}
+{{ if or (ne $study.native_revision $replay.native_revision) (ne ($study.reference_sha256 | jsonify) ($replay.trace_sha256 | jsonify)) }}
+  {{ errorf "The hard-limit comparison and reference figures use different baseline trajectories." }}
+{{ end }}
+{{ $policies := slice (slice "plan2014" "Filtered Plan 2014") (slice "ordinary" "Forecast-based MPC") (slice "anticipating" "Stackelberg MPC") }}
+<section class="spotlight" id="{{ .id }}" tabindex="-1" aria-labelledby="title-{{ .id }}">
+  <div class="content">
+    <hgroup>
+      <h2 id="title-{{ .id }}">{{ .title }}</h2>
+      <p>{{ .subtitle }}</p>
+    </hgroup>
+    <p>{{ .content }}</p>
+    <p>The filtered Plan 2014 baseline keeps its usual operating rules. All three policies start with the same stored water, water in transit and inflow forecasts.</p>
+  </div>
+  <figure class="river-graph" data-figure="hard-flood">
+    <figcaption>
+      <h3 id="hard-completion-title">How far did each run get?</h3>
+      <p class="figure-period">2017 and 2019 · January through December</p>
+    </figcaption>
+    <div class="river-plot" hidden>
+      <canvas role="img" aria-labelledby="hard-completion-title" aria-describedby="hard-completion-note"></canvas>
+    </div>
+    <p class="figure-note" id="hard-completion-note">Four decisions make one month. Each bar ends at the last release the model executed. Later water levels are unknown when a run stops.</p>
+    <details class="figure-data" open>
+      <summary>View chart data</summary>
+      <table>
+        <caption>Quarter-months completed out of 48</caption>
+        <thead><tr><th scope="col">Policy</th>{{ range $year, $case := $study.years }}<th scope="col">{{ $year }}</th>{{ end }}</tr></thead>
+        <tbody>{{ range $policies }}
+          {{ $key := index . 0 }}
+          <tr><th scope="row">{{ index . 1 }}</th>
+            {{ range $study.years }}{{ $n := (index .policies $key).executed }}<td data-value="{{ $n }}">{{ $n }}</td>{{ end }}
+          </tr>
+        {{ end }}</tbody>
+      </table>
+    </details>
+    <a class="figure-download" download="flood-limits-completion.png" hidden>Download figure (PNG)</a>
+  </figure>
+  <div class="controller-math">
+    {{ partial "math-topic.html" (dict "section" . "key" "hard_flood_limits") }}
+    <p class="math-source">Forecast-based MPC ranks schedules with a fixed Ottawa forecast. In hard-limit mode, both planners apply the Pointe-Claire stage test after solving for Ottawa’s response. The initial fixed-forecast ranking still uses the downstream stage penalty. Water levels during execution use realized inflows.</p>
+    <details class="verification">
+      <summary>What happened at the first missed release?</summary>
+      <p>In 2017 the first missed release was the first quarter-month of April. The rejected plans put Lake Ontario over 75.50 m two steps ahead. In 2019 the first missed release was the fourth quarter-month of April, with breaches two or three steps ahead. This records what happened in the schedules the planners searched.</p>
+      <p>We also tried releasing earlier and searching more schedules. When Lake Ontario came within 15 cm of its forecast limit under the reference release, both planners favoured the largest feasible first release. If the usual search failed, they could vary later releases independently. Both MPCs still stopped on the same dates in these two years. <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $study.revision }}/src/reservoir_control/experiments/coupled_planning.py#L46-L55">Early-release trigger</a> · <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $study.revision }}/src/reservoir_control/experiments/coupled_planning.py#L333-L338">Wider search</a></p>
+      <div class="table-wrap">
+        <table>
+          <caption>Realized flood exposure over dates all three policies completed (m·quarter-months)</caption>
+          <thead><tr><th scope="col">Shared period</th><th scope="col">Policy</th><th scope="col">Lake Ontario</th><th scope="col">Lake St. Louis</th></tr></thead>
+          <tbody>{{ range $year, $case := $study.years }}{{ range $policies }}
+            {{ $measured := (index $case.policies (index . 0)).exposure_m_qm }}
+            <tr><td>{{ $year }} · 1–{{ $case.common_periods }}</td><th scope="row">{{ index . 1 }}</th>
+              {{ range slice "lake_ontario" "lake_st_louis" }}<td>{{ if gt $case.common_periods 0 }}{{ printf "%.3f" (index $measured .) }}{{ else }}No overlap{{ end }}</td>{{ end }}
+            </tr>
+          {{ end }}{{ end }}</tbody>
+        </table>
+      </div>
+      <p>We reran the two MPCs with the standard schedule search and hard flood checks, and independently recalculated both predicted levels at every lead of every accepted plan. The two full-year reference MPCs and filtered Plan 2014 also reproduced their original trajectories. <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $study.revision }}">Study revision {{ substr $study.revision 0 7 }}</a> · <a href="https://github.com/vdandenault/IFT6162_Project/blob/website/website/README.md#reproduce-the-hard-flood-limits">Reproduction commands</a></p>
+    </details>
+  </div>
+  {{ partial "next-section.html" .next }}
+</section>

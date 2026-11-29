@@ -8,16 +8,10 @@
   {{ partial "math-topic.html" (dict "section" . "key" $balance "anchor" (printf "%s-balance" .id)) }}
   <div class="math-topic">
     {{ if $lake }}
-      <h3 id="lake-ontario-outflow" aria-label="How we model Lake Ontario outflow">How we model Lake Ontario outflow
-        {{ partial "equation-code.html" (dict "topic" "Lake Ontario outflow" "links" hugo.Data.equations.lake_rating.code) }}
-      </h3>
-      {{ partial "equation.html" hugo.Data.equations.lake_rating }}
+      {{ partial "equation.html" (dict "equation" hugo.Data.equations.lake_rating "id" "lake-ontario-outflow" "title" "How we model Lake Ontario outflow") }}
       <p class="math-source">The Caldwell and Fay open-water rating gives a reference flow at the midpoint lake level. The International Joint Commission documents its coefficient, exponent and elevation adjustment. In the flood replays, the operator chooses a total dam release and the simulator checks its operating limits. <a href="https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=27">Plan 2014, Annex B2.1</a> · <a href="{{ $native }}/release/ruleCurve.py#L99-L117">Native units</a> · <a href="{{ $model }}/systems/loslr/physics.py#L7-L32">Midpoint model</a></p>
     {{ else }}
-      <h3 id="pointe-claire-water-level" aria-label="Water level at Pointe-Claire">Water level at Pointe-Claire
-        {{ partial "equation-code.html" (dict "topic" "Water level at Pointe-Claire" "links" hugo.Data.equations.pointe_claire_stage.code) }}
-      </h3>
-      {{ partial "equation.html" hugo.Data.equations.pointe_claire_stage }}
+      {{ partial "equation.html" (dict "equation" hugo.Data.equations.pointe_claire_stage "id" "pointe-claire-water-level" "title" "Water level at Pointe-Claire") }}
       <p class="math-source">The gauge near Montréal responds to the combined flow at Lake St. Louis. An Ottawa release contributes to that flow one step later. The simulator rounds the resulting water level to the nearest centimetre. <a href="#confluence">Where the rivers meet</a></p>
     {{ end }}
   </div>

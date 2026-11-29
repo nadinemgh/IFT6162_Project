@@ -1,7 +1,7 @@
 # Each key explains physical quantities, grouping time indices and unit conversions.
 lake_balance:
   code:
-    - [See in code, src/reservoir_control/systems/loslr/simulator.py#L66-L71]
+    - [View code, src/reservoir_control/systems/loslr/simulator.py#L66-L71]
   title: System dynamics
   latex: 'h_{t+1}^{\mathrm{LO}} = h_t^{\mathrm{LO}} + \frac{\Delta t\,(N_t - Q_t^{\mathrm{LO}})}{A_{\text{lake}}}'
   symbols:
@@ -14,7 +14,7 @@ lake_balance:
 
 lake_rating:
   code:
-    - [See in code, src/reservoir_control/systems/loslr/simulator.py#L43-L50]
+    - [View code, src/reservoir_control/systems/loslr/simulator.py#L43-L50]
     - [Constants, src/reservoir_control/systems/loslr/physics.py#L7-L10]
   latex: 'Q_t^{\mathrm{LO}} = 555.823\left(\frac{h_t^{\mathrm{LO}}+h_{t+1}^{\mathrm{LO}}}{2}-69.509\right)^{3/2} + 10u_t'
   symbols:
@@ -27,7 +27,7 @@ lake_rating:
 
 ottawa_balance:
   code:
-    - [See in code, src/reservoir_control/experiments/fixed_schedule_replay.py#L193-L197]
+    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L193-L197]
   title: System dynamics
   latex: 'S_{t+1} = S_t + \Delta t \left(i_t - r_t\right)'
   symbols:
@@ -38,7 +38,7 @@ ottawa_balance:
 
 downstream_flow:
   code:
-    - [See in code, src/reservoir_control/experiments/fixed_schedule_replay.py#L168-L174]
+    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L168-L174]
   latex: 'Q_t^{\mathrm{PC}} = Q_t^{\mathrm{LO}} + r_{t-1} + b_t'
   symbols:
     - ['Q_t^{\mathrm{PC}}', 'Combined flow entering Lake St. Louis in quarter-month t (m³/s). The model uses this flow to calculate the water level at Pointe-Claire.']
@@ -48,7 +48,7 @@ downstream_flow:
 
 pointe_claire_stage:
   code:
-    - [See in code, https://github.com/ksemmendinger/loslr_regulation_optimization/blob/8b8de9e89487552f8590f4d42d87484e5edc6872/functions/routing/stlaw.py#L186-L187]
+    - [View code, https://github.com/ksemmendinger/loslr_regulation_optimization/blob/8b8de9e89487552f8590f4d42d87484e5edc6872/functions/routing/stlaw.py#L186-L187]
   latex: 'h_t^{\mathrm{PC}} = 16.57 + \left(\frac{\rho_t Q_t^{\mathrm{PC}}}{604}\right)^{0.58}'
   symbols:
     - ['h_t^{\mathrm{PC}}', 'Pointe-Claire water level on Lake St. Louis (m, IGLD 1985). The gauge rating starts from 16.57 m.']
@@ -59,7 +59,7 @@ pointe_claire_stage:
 
 lake_cost:
   code:
-    - [See in code, src/reservoir_control/systems/loslr/coupled.py#L83-L92]
+    - [View code, src/reservoir_control/systems/loslr/coupled.py#L83-L92]
     - [Weights, configs/coupled.json#L14-L19]
   title: Stage cost
   id: lake-ontario-cost-function
@@ -79,7 +79,7 @@ lake_cost:
 
 lake_terminal_cost:
   code:
-    - [See in code, src/reservoir_control/systems/loslr/coupled.py#L93-L97]
+    - [View code, src/reservoir_control/systems/loslr/coupled.py#L93-L97]
     - [Year-end check, src/reservoir_control/experiments/coupled_planning.py#L175-L183]
   title: Terminal cost
   latex: |-
@@ -94,7 +94,7 @@ lake_terminal_cost:
 
 ottawa_cost:
   code:
-    - [See in code, src/reservoir_control/systems/ottawa/hard_follower.py#L170-L177]
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L170-L177]
     - [Weights, configs/coupled.json#L61-L69]
   title: Stage cost
   id: ottawa-river-cost-function
@@ -106,7 +106,7 @@ ottawa_cost:
 
 ottawa_terminal_cost:
   code:
-    - [See in code, src/reservoir_control/systems/ottawa/hard_follower.py#L174-L179]
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L174-L179]
     - [Weight, configs/coupled.json#L65-L69]
   title: Terminal cost
   latex: 'c_M^O(S_M) = 2s_M^2'
@@ -116,7 +116,7 @@ ottawa_terminal_cost:
 
 ottawa_bounds:
   code:
-    - [See in code, src/reservoir_control/systems/ottawa/hard_follower.py#L240-L254]
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L240-L254]
   title: Constraints
   latex: |-
     \begin{aligned}
@@ -130,11 +130,11 @@ ottawa_bounds:
     - ['Q_k^{\mathrm{LO}}', 'Lake Ontario release in the announced schedule for step k (m³/s).']
     - ['b_k', 'Background inflow is the water reaching Lake St. Louis in addition to the Lake Ontario dam release and the release arriving from the modeled Ottawa reservoir. In the 2017 and 2019 replays, we assume 2,000 m³/s every quarter-month.']
     - ['a_k', 'Ottawa water arriving at Lake St. Louis during this step (m³/s). The first arrival is already in transit.']
-    - ['C_k(\vec{U})', '[Maximum combined flow into Lake St. Louis](#lake-ontario-constraints) this quarter-month. The model uses whichever is lower: 12,000 m³/s or the flow allowed by Plan 2014’s Pointe-Claire flood rule for the proposed release schedule.']
+    - ['C_k(\vec{U})', '[Maximum combined flow into Lake St. Louis](#lake-ontario-constraints) this quarter-month. The reference runs use the lower of 12,000 m³/s and the flow allowed by Plan 2014’s Pointe-Claire flood rule. The [hard flood constraints](#flood-limits) can lower this ceiling further.']
 
 lake_controls:
   code:
-    - [See in code, src/reservoir_control/experiments/coupled_planning.py#L57-L66]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L57-L66]
     - [First release, src/reservoir_control/experiments/fixed_schedule_replay.py#L129-L132]
   title: Control variables
   latex: '\vec{U}=(Q_0^{\mathrm{LO}},\ldots,Q_{N-1}^{\mathrm{LO}})'
@@ -144,7 +144,7 @@ lake_controls:
 
 lake_constraints:
   code:
-    - [See in code, src/reservoir_control/experiments/coupled_forecast.py#L97-L107]
+    - [View code, src/reservoir_control/experiments/coupled_forecast.py#L97-L107]
     - [Flow ceiling, src/reservoir_control/experiments/coupled_forecast.py#L54-L73]
   title: Constraints
   latex: |-
@@ -159,14 +159,14 @@ lake_constraints:
     - ['Q_k^{\mathrm{LO}}', 'Lake Ontario dam release at step k (m³/s). Each candidate must also meet the native Plan 2014 operating rules.']
     - ['b_k', 'Background inflow is the water reaching Lake St. Louis in addition to the Lake Ontario dam release and the release arriving from the modeled Ottawa reservoir. In the 2017 and 2019 replays, we assume 2,000 m³/s every quarter-month.']
     - ['a_k^{\text{response}}', 'Ottawa River flow that would reach Lake St. Louis this quarter-month given Lake Ontario’s planned dam releases (m³/s). Both controllers check that Ottawa can stay within its operating limits under that plan.']
-    - ['C_k(\vec{U})', 'Maximum combined flow into Lake St. Louis this quarter-month. The model uses whichever is lower: 12,000 m³/s or the flow allowed by Plan 2014’s Pointe-Claire flood rule for the proposed release schedule. Each quarter-month that Lake Ontario is predicted to end above 75.50 m adds a penalty to the plan’s score. The farther above 75.50 m, the larger the penalty.']
+    - ['C_k(\vec{U})', 'Maximum combined flow into Lake St. Louis this quarter-month. The equation gives the ceiling in the reference runs. Each quarter-month that Lake Ontario is predicted to end above 75.50 m adds a penalty to the plan’s score. The farther above 75.50 m, the larger the penalty. The [hard-limit experiment](#flood-limits) also screens both predicted water levels and can tighten the flow ceiling.']
     - ['C_{\mathrm F}(h_k^{\mathrm{LO}},\rho_k,Q_k^{\mathrm{LO}})', 'Combined flow limit (m³/s) before the flood rule would reduce the proposed Lake Ontario release. The rule cuts the release only if the rounded Pointe-Claire level exceeds its target and the proposed dam release exceeds its rounded allowance. [Simulator calculation](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/src/reservoir_control/experiments/coupled_forecast.py#L47-L69).']
     - ['h_k^{\mathrm{LO}}', 'Lake Ontario level at the start of the step (m IGLD 1985). It selects the [Pointe-Claire target](#pointe-claire-target). For later steps, the predicted level depends on earlier releases in the plan.']
     - ['\rho_k', 'Pointe-Claire roughness factor used to predict the gauge level from the combined flow.']
 
 lake_horizon:
   code:
-    - [See in code, src/reservoir_control/experiments/coupled_planning.py#L57-L66]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L57-L66]
     - [Four-step limit, src/reservoir_control/experiments/coupled_forecast.py#L10]
   title: Prediction horizon
   latex: 'N=\min(4,T-t+1)'
@@ -174,9 +174,28 @@ lake_horizon:
     - ['N', 'Number of releases Lake Ontario plans now, up to four. It executes the first and replans next quarter-month.']
     - ['T-t+1', 'Quarter-months left in the year, including the current one. The current step t runs from 1 to T = 48.']
 
+hard_flood_limits:
+  code:
+    - [View code, src/reservoir_control/experiments/coupled_forecast.py#L110-L141]
+    - [Ottawa flow ceiling, src/reservoir_control/experiments/coupled_forecast.py#L67-L81]
+    - [Response check, src/reservoir_control/experiments/coupled_planning.py#L209-L225]
+  title: Forecast limits at both shorelines
+  id: forecast-stage-limits
+  latex: |-
+    \begin{aligned}
+      \widehat h^{\mathrm{LO}}_{k+1|t} &\leq 75.50\,\mathrm{m},\\
+      \widehat h^{\mathrm{PC}}_{k|t} &\leq F\bigl(\widehat h^{\mathrm{LO}}_{k|t}\bigr),
+      \qquad k=0,\ldots,N-1 .
+    \end{aligned}
+  symbols:
+    - ['t,\ k,\ N', 'At decision t, k counts steps ahead, starting at zero. Both planners check up to N = 4 quarter-months and execute the first release. A hat marks a prediction made at t.']
+    - ['\widehat h^{\mathrm{LO}}_{k|t},\ \widehat h^{\mathrm{LO}}_{k+1|t}', 'Lake Ontario levels at the start and end of the step (m IGLD 1985). The first step starts at the observed lake level. The upper limit applies at the end of every step.']
+    - ['\widehat h^{\mathrm{PC}}_{k|t}', 'Pointe-Claire level on Lake St. Louis, predicted with the Ottawa response to the proposed Lake Ontario releases and rounded to the nearest centimetre. Both MPCs check this response.']
+    - ['F', 'The [Plan 2014 target](#pointe-claire-target) for the starting Lake Ontario level. The planner also converts this target to a combined-flow ceiling for the Ottawa solver using the [Pointe-Claire rating curve](#pointe-claire-water-level).']
+
 lake_optimization:
   code:
-    - [See in code, src/reservoir_control/experiments/coupled_planning.py#L164-L187]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L164-L187]
     - [Schedule selection, src/reservoir_control/experiments/coupled_planning.py#L205-L257]
   title: Lake Ontario optimization
   id: lake-ontario-optimization
@@ -200,7 +219,7 @@ lake_optimization:
 
 ottawa_controls:
   code:
-    - [See in code, src/reservoir_control/systems/ottawa/hard_follower.py#L342-L350]
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L342-L350]
   title: Control variables
   latex: '\vec{r}=(r_0,\ldots,r_{M-1})'
   symbols:
@@ -209,7 +228,7 @@ ottawa_controls:
 
 ottawa_horizon:
   code:
-    - [See in code, src/reservoir_control/experiments/fixed_schedule_replay.py#L101-L112]
+    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L101-L112]
     - [Five-step limit, src/reservoir_control/experiments/fixed_schedule_replay.py#L21]
   title: Prediction horizon
   latex: 'M=\min(5,T-t+1)'
@@ -219,7 +238,7 @@ ottawa_horizon:
 
 ottawa_optimization:
   code:
-    - [See in code, src/reservoir_control/systems/ottawa/hard_follower.py#L218-L254]
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L218-L254]
     - [Solve, src/reservoir_control/systems/ottawa/hard_follower.py#L284-L295]
   title: Ottawa optimization
   id: ottawa-river-optimization
@@ -244,7 +263,7 @@ ottawa_optimization:
 
 ottawa_forecast:
   code:
-    - [See in code, src/reservoir_control/experiments/coupled_planning.py#L57-L64]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L57-L64]
   title: Ottawa flow forecast
   latex: '\widehat{\vec{a}}_t=\operatorname{route}_t(r_{\text{reference}}\,\vec{1})'
   symbols:
@@ -254,7 +273,7 @@ ottawa_forecast:
 
 forecast_mpc:
   code:
-    - [See in code, src/reservoir_control/experiments/coupled_planning.py#L189-L198]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L189-L198]
     - [Feasible choice, src/reservoir_control/experiments/coupled_planning.py#L209-L232]
   title: Forecast-based MPC optimization
   latex: |-
@@ -269,7 +288,7 @@ forecast_mpc:
 
 ottawa_response:
   code:
-    - [See in code, src/reservoir_control/experiments/coupled_planning.py#L209-L223]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L209-L223]
   title: From Ottawa releases to arrivals
   latex: '\vec{a}_t^\star(\vec{U})=\operatorname{route}_t(\vec{r}^\star(\vec{U}))'
   symbols:
@@ -280,7 +299,7 @@ ottawa_response:
 
 stackelberg_mpc:
   code:
-    - [See in code, src/reservoir_control/experiments/coupled_planning.py#L220-L234]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L220-L234]
     - [Minimum score, src/reservoir_control/experiments/coupled_planning.py#L254-L257]
   title: Stackelberg MPC optimization
   latex: |-

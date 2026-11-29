@@ -3,7 +3,7 @@
 {{ if or (ne $audit.revision $run.revision) (ne ($audit.trace_sha256 | jsonify) ($run.trace_sha256 | jsonify)) }}
   {{ errorf "The MPC scoring audit and replay refer to different runs. Reproduce the audit in website/README.md." }}
 {{ end }}
-<section class="replay" id="replay" tabindex="-1" data-source="{{ "replay.json" | relURL }}" aria-labelledby="replay-title">
+<section class="replay" id="replay" tabindex="-1" data-source="{{ "replay.json" | relURL }}?v={{ os.ReadFile "static/replay.json" | sha256 | first 12 }}" aria-labelledby="replay-title">
   <div class="container">
     <header class="replay-heading">
           <hgroup>
@@ -15,12 +15,12 @@
     <div class="spring-overview">
       <div>
         <h3 class="reference-title">The reference springs</h3>
-        <p>These results use the original inflows for the selected year. Compare the two MPCs and filtered Plan 2014 at both shorelines.</p>
+        <p>Compare the two MPCs with filtered Plan 2014 under the original inflows. These full-year runs score flooding as a cost. The <a href="#flood-limits">hard-limit runs</a> end earlier.</p>
         <div data-replay-panel hidden>
           {{ partial "replay-controls.html" (dict "id" "results" "label" "Results" "timeline" false) }}
         </div>
         <div class="ranking-result">
-          <h3>Why did the MPCs agree?</h3>
+          <h3>Why did the MPCs agree in the reference runs?</h3>
           {{ range $year, $counts := $audit.years }}
             <p data-flood-year="{{ $year }}">In {{ $year }}, anticipating Ottawa changed the predicted Pointe-Claire level for <strong>{{ $counts.changed_stage }} of {{ $counts.schedules }} eligible schedules</strong>.
               {{ if and (eq $counts.positive_penalty 0) (eq $counts.changed_score 0) }}
@@ -38,28 +38,31 @@
     <noscript><p><a href="{{ "replay.json" | relURL }}">Open the recorded outcomes</a> or enable JavaScript to compare them.</p></noscript>
     <div data-replay-panel hidden>
       <p class="scenario-note" id="scenario-note"></p>
-      <section class="results" aria-labelledby="results-title">
-        <div>
-          <h3 id="results-title">Compared with Plan 2014</h3>
-          <p id="finding"></p>
-        </div>
-        <div class="table-wrap">
+      <section class="results" id="operating-impacts" aria-labelledby="results-title">
+        <h3 id="results-title">Shoreline and operating impacts</h3>
+        <p>The model estimates these impacts after each release. Choose a year and a controller to see when their effects show up around the lakes and along the St. Lawrence.</p>
+        {{ partial "replay-controls.html" (dict "id" "impacts" "label" "Impacts" "annual" true) }}
+        {{ partial "impact-figures.html" . }}
+        <p id="finding"></p>
+        <details class="table-wrap figure-data">
+          <summary>View spring and annual totals</summary>
           <table>
             <caption id="metrics-caption"></caption>
-            <thead><tr><th scope="col">Measure</th><th scope="col">Plan 2014</th><th scope="col" id="selected-name"></th></tr></thead>
+            <thead><tr><th scope="col">Measure</th><th scope="col">Filtered Plan 2014</th><th scope="col" id="selected-name"></th></tr></thead>
             <tbody id="spring-metrics"></tbody>
             <tbody id="annual-metrics"></tbody>
           </table>
-        </div>
+        </details>
       </section>
     </div>
     <details class="verification" id="verification" open>
       <summary>How we checked the numbers</summary>
       <p>We reproduced three complete runs for each year at coupled-study revision <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $run.revision }}">{{ substr $run.revision 0 7 }}</a>. We matched the initial state, inflows and issued forecasts across controllers and checked all 48 executed quarter-months in each run. The baseline applies the simulator’s safety filter to the Plan 2014 release proposal.</p>
-      <p>Spring covers quarter-months 13–24. Flood exposure sums the positive difference between each level and its study threshold over those twelve periods. We checked annual exposure, cost, hydropower value and final Ottawa storage against the saved run summaries. Building counts are peak modeled estimates across the indicator sites in each region.</p>
+      <p>Spring covers quarter-months 13–24. Flood exposure sums the positive difference between each level and its study threshold over those twelve periods. We checked annual exposure, cost, hydropower value and final Ottawa storage against the saved run summaries. The spring table reports each region’s peak building count. The impact charts show each quarter-month and compare the sums over the year.</p>
       <p>We paired forecast-based and Stackelberg MPC by year and quarter-month and compared executed releases before rounding. We also replayed each decision and inspected both scores for every eligible schedule. Each scoring rule reproduced its saved first release. Both controllers faced the same Ottawa operator and the same realized inflows when those releases were executed. <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $run.revision }}/src/reservoir_control/experiments/coupled_planning.py">Candidate scoring</a></p>
       <p>The simulator reports hydropower value and recreational boating impacts in US dollars. We sum its quarter-month indicators for April through June in their original currency. Annual operating cost is a separate weighted score in objective units. <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/blob/{{ $run.native_revision }}/objectiveFunctions/legacyPIs/functions/hydropowerProduction.py#L444">Hydropower units</a> · <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/blob/{{ $run.native_revision }}/objectiveFunctions/legacyPIs/functions/recreationalBoating.py#L154">Boating units</a></p>
-      <p>These two development scenarios use synthetic Ottawa inflow and routing. The comparison here describes the flood years 2017 and 2019. The team reports a separate comparison on 18 other years in the <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $run.revision }}/README.md">study results</a>.</p>
+      <p>We repeated the six reference runs at <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ hugo.Data.hard_flood.revision }}">revision {{ substr hugo.Data.hard_flood.revision 0 7 }}</a>. All three trajectory files matched the originals byte for byte, including the boating and hydropower indicators. The inflow editor uses the original reference configuration. The <a href="#flood-limits">hard-limit comparison</a> uses the updated planner on the same 2017 and 2019 inputs.</p>
+      <p>These two development scenarios use synthetic Ottawa inflow and routing. The team reports a separate comparison on 18 other years in the <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $run.revision }}/README.md">study results</a>.</p>
       <p><a href="{{ "replay.json" | relURL }}">View the plotted data and source revision</a></p>
     </details>
     {{ partial "next-section.html" (dict "id" "technology" "label" "Project technology") }}

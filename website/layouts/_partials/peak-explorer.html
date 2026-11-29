@@ -4,7 +4,7 @@
       data-year{{ . }}="{{ $file | relURL }}?v={{ os.ReadFile (printf "static/%s" $file) | sha256 | first 12 }}"
     {{ end }}>
   <h3 id="peak-title">Change the spring inflows</h3>
-  <p>Draw the inflows for April through June. Each river has four intervals. Set each one below, at or above its reference inflow. The change holds for three quarter-months while both controllers replan every quarter-month.</p>
+  <p>Draw the inflows for April through June. Each river has four intervals. Set each one below, at or above its reference inflow for three quarter-months. Both controllers replan every quarter-month. These precomputed runs score flooding as a cost and enforce the operating flow and storage limits. <a href="#flood-limits">Compare the hard flood limits</a>.</p>
   {{ partial "replay-controls.html" (dict "label" "Inflow experiment" "yearOnly" true) }}
   <p data-peak-loading role="status">Loading the simulated springs…</p>
   <button type="button" data-peak-retry hidden>Retry loading</button>

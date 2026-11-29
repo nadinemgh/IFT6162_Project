@@ -1,6 +1,6 @@
 <form class="case-controls" data-replay-controls aria-label="{{ .label }} replay controls">
   <div class="replay-controls">
-    <fieldset><legend>Flood spring</legend><div class="choices">
+    <fieldset><legend>{{ if .annual }}Replay year{{ else }}Flood spring{{ end }}</legend><div class="choices">
       <label><input type="radio" name="year" value="2017" checked><span>2017</span></label>
       <label><input type="radio" name="year" value="2019"><span>2019</span></label>
     </div></fieldset>
