@@ -78,15 +78,9 @@ Each figure aligns a performance measure with Ontario and Ottawa releases over a
 
 [Operating reward](final_plots/macro_operating_reward.png) · [Upstream coastal impacts](final_plots/macro_upstream_coastal.png) · [Downstream coastal impacts](final_plots/macro_downstream_coastal.png) · [Hydropower value](final_plots/macro_hydropower_value.png) · [Recreational boating cost](final_plots/macro_recreational_boating.png)
 
-The local verification outputs are under `results/loslr/ottawa_frozen_history_v1/` and `results/loslr/flood_case_early_release_v2/`. The local gauge report is under `results/ottawa/reach_validation_verified_v1/`. Use these commands from the repository root to check the saved runs and regenerate the summary and quarter-month figures.
+The figure inputs and commands to regenerate every PNG are in [the figure runbook](final_plots/README.md). The local gauge report is under `results/ottawa/reach_validation_verified_v1/`. If you have the original experiment archive under `results/loslr/`, check the saved runs from the repository root with the following command.
 
 ```sh
 .venv-ontario/bin/python results/loslr/summarize_frozen_ottawa_history.py \
   --batch results/loslr/ottawa_frozen_history_v1
-
-.venv-ontario/bin/python results/loslr/plot_results_summary.py \
-  --output final_plots
-
-.venv-ontario/bin/python results/loslr/plot_quarter_month_benchmark.py \
-  --output final_plots
 ```
