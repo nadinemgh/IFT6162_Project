@@ -117,6 +117,10 @@ def main():
     else:
         years = [1961, 2017, 2019]
     reference = NativeReference()
+    # Keep Vincent's annual starting states paired across experiments. The selected
+    # limiter takes over at the first decision and is included in the run manifest.
+    if args.mode != "stress":
+        reference.limit_module(design.get("lake_ontario_limit_mode", "Bv7"))
     frame = load_inputs(reference)
     model = OntarioModel(reference)
     states = start_states(model, frame, years)
@@ -137,6 +141,8 @@ def main():
         Path(__file__).with_name("coupled_transition.py"),
         Path(__file__).with_name("final_coupled_env.py"),
         Path(__file__).with_name("fixed_schedule_replay.py"),
+        Path(__file__).parents[1] / "systems/ottawa/hard_follower.py",
+        Path(__file__).parents[1] / "systems/loslr/native.py",
         Path(forecasts.__file__),
     ]
     if args.stress_design and args.stress_design.resolve() != CONFIG:

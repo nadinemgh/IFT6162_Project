@@ -71,7 +71,12 @@ class CoupledPlanner:
                 - arrival
             )
             levels = tuple(neutral + offset for offset in WIDER_OFFSETS)
-            requests = product(*(sorted({*levels, room}) for room in room_by_lead[:n]))
+            requests = product(
+                *(
+                    sorted({*levels, room}) if np.isfinite(room) else levels
+                    for room in room_by_lead[:n]
+                )
+            )
         elif profiles:
             room = np.min(
                 np.subtract(problem.downstream_capacity_m3_s, problem.other_downstream_m3_s)[
@@ -79,7 +84,11 @@ class CoupledPlanner:
                 ],
                 initial=problem.downstream_capacity_m3_s[0] - problem.other_downstream_m3_s[0],
             )
-            targets = [max(0.0, room - margin) for margin in (900, 1500, 2200, 2500)]
+            targets = (
+                [max(0.0, room - margin) for margin in (900, 1500, 2200, 2500)]
+                if np.isfinite(room)
+                else [max(0.0, neutral + offset) for offset in OFFSETS]
+            )
             starts = {max(0.0, neutral + offset) for offset in OFFSETS} | {previous * FLOW_SCALE}
             requests.extend(
                 tuple(
@@ -208,7 +217,12 @@ class CoupledPlanner:
         best = None
         for key, schedule in sorted(ranked, key=lambda item: rank(*item)):
             capped = capped_follower(
-                problem, rows, schedule, level, hard_stage=self.hard_flood_checks
+                problem,
+                rows,
+                schedule,
+                level,
+                hard_stage=self.hard_flood_checks,
+                apply_f_limit=self.config.get("lake_ontario_limit_mode", "Bv7") == "Bv7",
             )
             response = solve_hard_follower(capped, self.tolerance)
             if response.status == "infeasible":

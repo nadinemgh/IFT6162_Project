@@ -79,7 +79,9 @@ class HardCoupledEnv(gym.Env):
         return self.observation(), {"case": self.case["name"]}
 
     def observation(self, neutral=None):
+        """Encode the decision state, using zero in the capacity feature for an absent study cap."""
         k, problem, level, previous, ice, _ = self.context
+        capacity = problem.downstream_capacity_m3_s[0]
         row = self.rows[k]
         s = self.state
         arrival = problem.in_transit_contribution_m3_s[0]
@@ -109,7 +111,7 @@ class HardCoupledEnv(gym.Env):
             *(value - 74.8 for value in s.mean_level_history_m),
             s.september_level_m - 74.8 if np.isfinite(s.september_level_m) else 0.0,
             s.september_release_m3_s / 10000 if np.isfinite(s.september_release_m3_s) else 0.0,
-            problem.downstream_capacity_m3_s[0] / 12000,
+            capacity / 12000 if np.isfinite(capacity) else 0.0,
             problem.ontario_executable_release_m3_s[-1] / 10000,
         ]
         # 16 current features, four supply leads, five Ottawa leads, 48

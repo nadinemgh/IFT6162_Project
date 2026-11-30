@@ -61,6 +61,10 @@ def prepared_case(
 
 
 def annual_cases(frame, states, years, base, design):
+    """Build annual cases with historical supplies and the configured optional combined-flow cap."""
+    base = {**base, "lake_ontario_limit_mode": design.get("lake_ontario_limit_mode", "Bv7")}
+    capacity = design["annual_downstream_capacity_m3_s"]
+    capacity = np.inf if capacity is None else capacity
     packed = []
     for year in years:
         state, index = states[year]
@@ -81,14 +85,7 @@ def annual_cases(frame, states, years, base, design):
         inflows = np.interp(np.arange(48), np.arange(12) * 4, design["annual_design"][shape])
         packed.append(
             prepared_case(
-                f"annual_{year}",
-                year,
-                window,
-                state,
-                base,
-                inflows,
-                [design["annual_downstream_capacity_m3_s"]] * 48,
-                shape,
+                f"annual_{year}", year, window, state, base, inflows, [capacity] * 48, shape
             )
         )
     return packed

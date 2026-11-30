@@ -1,0 +1,124 @@
+{
+  "native_commit": "8b8de9e89487552f8590f4d42d87484e5edc6872",
+  "design": {
+    "annual_design": {
+      "steady": [
+        900,
+        900,
+        900,
+        950,
+        1000,
+        1050,
+        1050,
+        1000,
+        950,
+        900,
+        900,
+        900
+      ],
+      "seasonal_wet": [
+        900,
+        975,
+        1100,
+        1300,
+        1450,
+        1500,
+        1450,
+        1300,
+        1125,
+        1000,
+        900,
+        900
+      ],
+      "seasonal_dry": [
+        900,
+        850,
+        800,
+        700,
+        650,
+        600,
+        650,
+        725,
+        800,
+        850,
+        900,
+        900
+      ]
+    },
+    "annual_downstream_capacity_m3_s": null,
+    "lake_ontario_limit_mode": "onlyPhysicalLimits",
+    "incomplete_penalty": 5.0,
+    "training_decisions_per_seed": 16384
+  },
+  "hard_flood_checks": false,
+  "ppo_seeds": [
+    123,
+    124,
+    125,
+    126,
+    127
+  ],
+  "inputs_sha256": {
+    "events/runs.csv": "ea259a7db460643ca4d3062e5205893a1c3dc41ff6f4a579fe1dfa8805719757",
+    "events/trajectories.csv": "6578896b44ad1bae60be7d3d3a01a949b869643a2ed1d24357934220a4b87bfb",
+    "events/plan.json": "c1b1b6810ebf176f3dbe58ee65f0fc15173ef24b20c01eb20fe028d68f056fb7",
+    "reserved/runs.csv": "84026d50e6126e27e844d0c748daaffd5a33b54460d562eaa2f9d57ef3ea48ba",
+    "reserved/trajectories.csv": "431b7f8664803f92ea4412e84e1bc0b9698ec2fa151374cfae94144df4b9f338",
+    "reserved/plan.json": "e55d9034c4b1d0d2d63d2a19cf24ca26d2ba9d47f9840dbc1593d73536d1b9ec",
+    "historical_quarter_months": "ecd3ac28ed1d5e921003e3a43b0f89f59b1dc5fe5794b7e3897e60ecf2100baf",
+    "published/final_four_controller_flood_cases_v1/runs.csv": "4b6a99fb144baa16941183c872c1140aca33196af2f81a995ccbef7457bb638d",
+    "published/final_four_controller_verification_v1/runs.csv": "3ce501656ba6bbd80590d2afa413c7b51e20b19d8c4e9d29fc578083cfa9b511"
+  },
+  "complete_runs": 160,
+  "runs": 160,
+  "mean_annual_costs": {
+    "external_mpc": 0.1648237075240498,
+    "observed": 0.16758721218949074,
+    "ppo": 0.9807000438545298,
+    "rule_curve": 1.0481902823950597,
+    "stackelberg_mpc": 0.16885012655968068
+  },
+  "original_baseline_flood_year_costs": {
+    "2017": 7.8465286829363095,
+    "2019": 0.854690276328179
+  },
+  "renderer_sha256": {
+    "physical_plots.py": "4cdbfa750df86d119d416c70e93b8006cc801da92307d4c7b29be5ec14d03f1e",
+    "physical_data.py": "7f93641f7e21c0c21f9884a40f6028cd183185043e8c38c67c3d695541abf6cd",
+    "plot_style.py": "40557f82aca649502729b04d6d31f88207286968cfb0cfefceb70589ca061c50"
+  },
+  "flood_year_costs": {
+    "2017": {
+      "external_mpc": 0.554357031447647,
+      "observed": 1.089290474789874,
+      "ppo": 1.3991891868586,
+      "rule_curve": 1.701435853327316,
+      "stackelberg_mpc": 0.614605347532405
+    },
+    "2019": {
+      "external_mpc": 0.418473475637557,
+      "observed": 1.440967028828058,
+      "ppo": 4.465919828794884,
+      "rule_curve": 4.949344320960852,
+      "stackelberg_mpc": 0.373063073396178
+    }
+  },
+  "figures_sha256": {
+    "cost.png": "49f372231c1160c10260758191ce027fa4cc8a676be622a3fd58e08b0fbdd38c",
+    "upstream_coastal.png": "d6e8d29048584cd1cc4df3ec3f235346cf6f2eccc0cf5bb7fa9fd7c70735ef12",
+    "downstream_coastal.png": "260be671390727ded5764ce72067ef37c902fb704af9ca049f6196dce351633e",
+    "hydropower_value.png": "fcd419d18eba9419147150160ab8003546bd947ee6b0be140ebcae9bbbdf3113",
+    "recreational_boating.png": "6059265a41378525a245d81e0deaacd3de4cdf48bacc5b19f733d63299463369",
+    "macro_operating_reward.png": "1ee0a07ac508759059496dcbf00ef9e2e58a3140d7834f0d9b3f4e6392ef8a3a",
+    "macro_upstream_coastal.png": "f64fe6ea9ba252d7675b8f9ccd02e4b16b3e2464fa377a7ca521af42e434985c",
+    "macro_downstream_coastal.png": "4593d4e92d1940530777656713f640435eedd29fc42be64a4da9fb39fced4d53",
+    "macro_hydropower_value.png": "449abc867d055498251e9efd8b26d3eecc4e5f06180b16c28f26f1d47cb0f154",
+    "macro_recreational_boating.png": "77243b64c1569334d7302b4212dfb2128ef9b7088f42da79e1951d18f9c4c4a1",
+    "spring_flood_replay_2017.png": "38bdac4cd2c2d11e8c538cc0167447fda3cfc8cb92631aceec98b23531fd0964",
+    "spring_flood_replay_2019.png": "a170be8fb1712cd736d72b8518cbdf4edb6b143573a52d9e2cd3ddac6ee1ea26",
+    "benchmark_aggregate.png": "4b772d0d39c18acd5264500fce5688c63dad137307605910e40cea5d87f2fdb6",
+    "ontario_stackelberg_aggregate_performance.png": "707eedae5fa37c995f5ec6e1b42fc290d19cd074fa2184372f159b0a22a06067",
+    "hard_limit_completion.png": "beead8bc448351631d7c89a140df9f07db06f222bbbc8a1f9922b63573525031",
+    "flood_case_headroom.png": "80b762d5a8bbe9d5d009d5a50cf75e1473e26469bf9180b0967969aa8142d9e9"
+  }
+}

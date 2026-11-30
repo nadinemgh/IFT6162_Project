@@ -50,6 +50,24 @@ def test_analytic_one_period_and_hard_cap():
     assert capped.downstream_flow_m3_s[0] <= 5.0 + 1e-5
 
 
+def test_unbounded_downstream_preserves_ottawa_response_and_records_combined_flow():
+    """Removing the downstream ceiling leaves the independent Ottawa optimum intact."""
+    p = problem(downstream_capacity_m3_s=[np.inf])
+    result = solve_hard_follower(p)
+    high = solve_hard_follower(replace(p, ontario_executable_release_m3_s=[13000]))
+    assert high.success and result.success
+    assert result.first_release_m3_s == pytest.approx(1.25)
+    assert high.first_release_m3_s == pytest.approx(result.first_release_m3_s)
+    assert high.downstream_flow_m3_s[0] == pytest.approx(13002.25)
+
+
+@pytest.mark.parametrize("capacity", [np.nan, -np.inf])
+def test_invalid_missing_ceiling(capacity):
+    """Only positive infinity denotes an absent ceiling."""
+    with pytest.raises(InvalidFollowerInput):
+        solve_hard_follower(problem(downstream_capacity_m3_s=[capacity]))
+
+
 def test_infeasible_no_action_and_initial_state():
     for p in [problem(downstream_capacity_m3_s=[3.5]), problem(initial_storage_m3=30.0)]:
         r = solve_hard_follower(p)

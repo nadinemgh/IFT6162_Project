@@ -1,4 +1,4 @@
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from math import isclose
 
 import numpy as np
@@ -8,6 +8,7 @@ from gymnasium.spaces import Box
 from reservoir_control.experiments.coupled_forecast import native_step
 from reservoir_control.experiments.coupled_transition import advance_ontario, score_ontario
 from reservoir_control.study_config import validate_follower_config
+from reservoir_control.systems.loslr.native import native_reference
 from reservoir_control.systems.loslr.operator import AdjustFlow
 from reservoir_control.systems.loslr.physics import FLOW_SCALE
 from reservoir_control.systems.loslr.simulator import LoslrEnv
@@ -20,6 +21,28 @@ from reservoir_control.systems.ottawa.routing import TransitState
 
 LOOKAHEAD = 5
 PERIODS = 12
+
+
+def physical_release_at_execution(problem, forcing, state, mechanism, tolerance):
+    """Settle today's announced flow against realized hydraulics before Ottawa executes.
+
+    With no joint flow ceiling, the physical limiter depends only on Lake Ontario
+    inputs. Ottawa can therefore solve against the deliverable first release.
+    The remaining forecast commitments and both reservoirs' states stay intact.
+    """
+    announced, *future = problem.ontario_executable_release_m3_s
+    flow = announced / FLOW_SCALE
+    binding = "RF"
+    for _ in range(8):
+        _, allowed, regime = native_step(forcing, forcing["ontNTS"], flow, state, mechanism)
+        if isclose(allowed * FLOW_SCALE, flow * FLOW_SCALE, rel_tol=0, abs_tol=tolerance):
+            return replace(
+                problem, ontario_executable_release_m3_s=[allowed * FLOW_SCALE, *future]
+            ), binding
+        if not 0 <= allowed < flow:
+            raise ArithmeticError("Unexpected physical flow projection")
+        flow, binding = allowed, regime
+    raise ArithmeticError("Realized physical release did not stabilize")
 
 
 def replay(
@@ -85,6 +108,9 @@ def replay_steps(
     )
     mdp = env.reset(MDPState())
     mechanism = AdjustFlow(
+        constraint_fn=native_reference()
+        .limit_module(config.get("lake_ontario_limit_mode", "Bv7"))
+        .planLimits,
         aid="ont",
         id="flow",
         acts_on=("ont", "flow"),
@@ -127,6 +153,20 @@ def replay_steps(
             )
             break
         problem = selected
+        announced = float(problem.ontario_executable_release_m3_s[0])
+        binding = "RF"
+        if (
+            scored
+            and config.get("lake_ontario_limit_mode") == "onlyPhysicalLimits"
+            and np.isposinf(problem.downstream_capacity_m3_s).all()
+        ):
+            problem, binding = physical_release_at_execution(
+                problem,
+                forcing,
+                (level, previous_flow, previous_ice),
+                mechanism,
+                tolerance.flow_m3_s,
+            )
         committed = float(problem.ontario_executable_release_m3_s[0])
         flow = committed / FLOW_SCALE
         result = solve_hard_follower(problem, tolerance)
@@ -146,6 +186,7 @@ def replay_steps(
             "quarter_month": forcing["QM"],
             "lookahead": len(forecast),
             "ottawa_status": result.status,
+            "ontario_announced_m3_s": announced,
             "ontario_committed_m3_s": committed,
             "ontario_start_m": level,
             "ontario_previous_release_m3_s": previous_flow * FLOW_SCALE,
@@ -177,7 +218,7 @@ def replay_steps(
         )
         record.update(
             ontario_allowed_m3_s=allowed * FLOW_SCALE,
-            ontario_limit_regime=regime,
+            ontario_limit_regime=binding if binding != "RF" else regime,
             ottawa_proposed_release_m3_s=release,
             ottawa_prospective_arrival_m3_s=arrival,
             prospective_combined_m3_s=combined,

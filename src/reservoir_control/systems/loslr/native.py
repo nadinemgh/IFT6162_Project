@@ -78,6 +78,12 @@ class NativeReference:
         self.routing = self.load("functions/routing/stlaw.py")
         self.simulation = self.load("optimizationSimulation.py")
 
+    def limit_module(self, mode: str) -> ModuleType:
+        """Select a verified release limiter for the coupled replay."""
+        if mode not in ("Bv7", "onlyPhysicalLimits"):
+            raise ValueError(f"Unknown Lake Ontario limit mode: {mode}")
+        return self.load(f"functions/limits/{mode}.py")
+
     def load(self, relative: str) -> ModuleType:
         if relative in self._modules:
             return self._modules[relative]

@@ -64,13 +64,18 @@ def forecast_f_ceiling(level, roughness, commitment):
     return max(stage_ceiling, rounded_release_ceiling) - STAGE_FLOW_MARGIN_M3_S
 
 
-def capped_follower(problem, rows, schedule, level, future_roughness=None, hard_stage=False):
-    """Apply candidate-specific forecast F ceilings to Ontario's available leads."""
+def capped_follower(
+    problem, rows, schedule, level, future_roughness=None, hard_stage=False, apply_f_limit=True
+):
+    """Apply the selected downstream operating and stage checks to the Ottawa problem."""
+    if not apply_f_limit and not hard_stage:
+        return replace(problem, ontario_executable_release_m3_s=schedule)
     caps = np.array(problem.downstream_capacity_m3_s, dtype=float)
     for lead, commitment in enumerate(schedule[:ONTARIO_HORIZON]):
         forcing = forecast_forcing(rows, lead, 0.0, future_roughness)
         roughness = forcing["ptclaireR"]
-        caps[lead] = min(caps[lead], forecast_f_ceiling(level, roughness, commitment))
+        if apply_f_limit:
+            caps[lead] = min(caps[lead], forecast_f_ceiling(level, roughness, commitment))
         if hard_stage:
             stage_cap = stage_flow_boundary(f_limit_target(level), roughness)
             caps[lead] = min(caps[lead], stage_cap - STAGE_FLOW_MARGIN_M3_S)

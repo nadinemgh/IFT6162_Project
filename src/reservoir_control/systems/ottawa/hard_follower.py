@@ -96,6 +96,7 @@ class HardFollowerResult:
 
 
 def validate_problem(p):
+    """Validate follower inputs, allowing positive infinity only for absent downstream bounds."""
     scalar = [
         p.initial_storage_m3,
         p.previous_release_m3_s,
@@ -135,8 +136,11 @@ def validate_problem(p):
     for name in names:
         value = np.asarray(getattr(p, name), float).copy()
         length = h + 1 if name.startswith("storage_") else h
-        if value.shape != (length,) or not np.isfinite(value).all():
-            raise InvalidFollowerInput(f"{name} must contain {length} finite values")
+        valid = np.isfinite(value)
+        if name == "downstream_capacity_m3_s":
+            valid |= np.isposinf(value)
+        if value.shape != (length,) or not valid.all():
+            raise InvalidFollowerInput(f"{name} must contain {length} valid values")
         arrays[name] = value
     a = np.asarray(p.routing_matrix, float).copy()
     if a.shape != (h, h) or not np.isfinite(a).all() or (a < 0).any() or np.any(np.triu(a, 1) != 0):
@@ -238,7 +242,8 @@ def solve_hard_follower(p: HardFollowerProblem, tolerances=FollowerTolerances())
         + w.terminal * b[-1] * (f[-1] - target[-1])
     )
     routing = d["routing_matrix"]
-    constraints = np.vstack([b, -b, identity, -identity, routing])
+    bounded = np.isfinite(d["downstream_capacity_m3_s"])
+    constraints = np.vstack([b, -b, identity, -identity, routing[bounded]])
     limits = np.r_[
         d["storage_maximum_m3"][1:] / p.storage_scale_m3 - f,
         f - d["storage_minimum_m3"][1:] / p.storage_scale_m3,
@@ -249,7 +254,7 @@ def solve_hard_follower(p: HardFollowerProblem, tolerances=FollowerTolerances())
             - d["ontario_executable_release_m3_s"]
             - d["other_downstream_m3_s"]
             - d["in_transit_contribution_m3_s"]
-        )
+        )[bounded]
         / p.flow_scale_m3_s,
     ]
     if not all(np.isfinite(a).all() for a in (hessian, linear, constraints, limits)):
@@ -259,7 +264,7 @@ def solve_hard_follower(p: HardFollowerProblem, tolerances=FollowerTolerances())
     fixed = ~np.any(constraints != 0.0, axis=1)
     fixed_tolerance = np.r_[
         np.full(2 * h, tolerances.storage_m3 / p.storage_scale_m3),
-        np.full(3 * h, tolerances.flow_m3_s / p.flow_scale_m3_s),
+        np.full(2 * h + bounded.sum(), tolerances.flow_m3_s / p.flow_scale_m3_s),
     ]
     if np.any(limits[fixed] < -fixed_tolerance[fixed]):
         return failed("infeasible", "Fixed in-transit contribution exceeds downstream capacity")

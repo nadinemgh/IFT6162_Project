@@ -61,6 +61,32 @@ def test_rejects_f_limit_change_without_executing_ottawa(inputs):
     assert "ontario_applied_m3_s" not in rejected
 
 
+def test_physical_only_executes_native_ice_reduction_and_carries_both_states(inputs):
+    """An excessive announcement is reduced before routing, storage and cost updates."""
+    trajectory, config, cases = inputs
+    trajectory["ontFlow"] = 850.0
+    scenario = {**cases["one_period_delay_feasible"], "downstream_capacity_m3_s": [np.inf] * 12}
+    records, plans = replay(
+        trajectory,
+        {**config, "lake_ontario_limit_mode": "onlyPhysicalLimits"},
+        scenario,
+        previous_flow=595.0,
+        previous_ice=2.0,
+        choose_schedule=lambda _, problem, *_state: problem,
+    )
+    first, following = records[:2]
+    assert first["status"] == "executed" and first["ontario_limit_regime"] == "I"
+    assert first["ontario_announced_m3_s"] == 8500
+    assert first["ontario_committed_m3_s"] == first["ontario_applied_m3_s"] == 7040
+    assert plans[0]["problem"]["ontario_executable_release_m3_s"] == [7040, 8500, 8500, 8500, 8500]
+    assert first["st_louis_flow_m3_s"] == pytest.approx(
+        7040 + first["background_m3_s"] + first["ottawa_arrival_m3_s"]
+    )
+    assert following["ontario_previous_release_m3_s"] == 7040
+    assert following["ottawa_start_storage_m3"] == first["ottawa_end_storage_m3"]
+    assert following["ottawa_start_queue_m3"] == first["ottawa_end_queue_m3"]
+
+
 def test_infeasible_follower_stops_before_either_action(inputs):
     trajectory, config, cases = inputs
     records, plans = replay(
