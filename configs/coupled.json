@@ -69,6 +69,7 @@
         "terminal": 2.0
       },
       "reference_release_m3_s": 900.0,
+      "coupled_background_flow_m3_s": 2000.0,
       "known_ontario_executable_schedule_m3_s": [
         7000,
         7000,

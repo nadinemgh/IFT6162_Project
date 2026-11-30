@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from math import isfinite
 
 import numpy as np
 import pandas as pd
@@ -14,15 +15,17 @@ def prepared_case(
 ):
     trajectory = trajectory.copy()
     p = len(trajectory)
-    background = 2000.0
+    background = float(base["coupled_background_flow_m3_s"])
+    if not isfinite(background) or background < 0:
+        raise ValueError("Coupled background flow must be finite and nonnegative")
     reference = base["reference_release_m3_s"]
+    available_release = np.asarray(capacities) - background - reference
+    if (available_release < 0).any():
+        raise ValueError("Downstream capacity must cover the background flow and reference release")
     trajectory["ontLevelBOQ"] = start.level_m
     # The fifth Ontario commitment is anchored by the known initial release
     # and the declared synthetic capacity. No later observed release enters.
-    trajectory["ontFlow"] = (
-        np.minimum(start.previous_release_m3_s, np.asarray(capacities) - background - reference)
-        / FLOW_SCALE
-    )
+    trajectory["ontFlow"] = np.minimum(start.previous_release_m3_s, available_release) / FLOW_SCALE
     scenario = {
         "id": name,
         "realized_net_inflow_m3_s": list(inflows),
