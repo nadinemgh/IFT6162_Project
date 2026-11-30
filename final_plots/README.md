@@ -27,6 +27,8 @@ The renderer checks the actual operating configuration, every executed cost comp
 
 ## Reproduce Vincent’s original figures
 
+The investigation branch also retains two earlier diagnostics of the 12,000 m³/s ceiling and Bv7 operating rules. Their generator selects those original settings explicitly. [Inflow versus outflow](lake_ontario_inflow_vs_outflow.png) · [Release limits](lake_ontario_release_limits.png) · [Diagnostic script](../src/reservoir_control/experiments/lake_ontario_flooding.py)
+
 Use a separate output directory to regenerate Vincent’s original 16 figures from his archived simulations.
 
 ```sh
