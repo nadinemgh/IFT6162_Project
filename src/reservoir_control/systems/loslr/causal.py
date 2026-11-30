@@ -34,22 +34,26 @@ class CausalOntarioSession(OntarioSession):
     def information(self):
         if self.done:
             raise RuntimeError("Replay is complete")
-        previous = self._frame.iloc[self.index - 1]
-        recent = self._frame.iloc[self.index - 48 : self.index]
-        forecast = SupplyForecast(
-            (float(previous.ontNTS),) * 4,
-            float(recent.ontNTS.mean()),
-            float(previous.stlouisontOut),
-            "Previous completed period persistence and trailing 48-period NTS mean",
+        current = self._frame.iloc[self.index]
+        forecast = SupplyForecast( # TODO (nadine) : L:30-L:44 forecasts are already provided in original data (QM1-QM4 columms + forNTS) so why are we doing a surrogate forcast ?
+            nts_m3_s=tuple(float(current[f"ontNTS_QM{k}"]) for k in range(1, 5)),
+            annual_nts_m3_s=float(current.forNTS),
+            slon_m3_s=float(current.slonFlow_QM1),
+            source="Original supplied forecasts",
+            slon_leads_m3_s=tuple(float(current[f"slonFlow_QM{k}"]) for k in range(1, 5)),
         )
-        # The synthetic 1899 initialization has no roughness estimates.
-        # Use a fixed unit coefficient at the first warmup decision.
-        if self.index == 48:
-            longsault, pointe_claire = 1.0, 1.0
-        else:
-            longsault, pointe_claire = float(previous.longsaultR), float(previous.ptclaireR)
-        decision = DecisionInputs(forecast, self.state.previous_ice, longsault, pointe_claire)
-        return decision, decision_time(self._frame.iloc[self.index], self.index - 48)
+        # TODO (nadine) : L:50 : why are we using the roughness coefficients from previous index ? they should be current index 
+        longsault, pointe_claire = float(current.longsaultR), float(current.ptclaireR)
+        routing_metadata = current.to_dict()
+        routing_metadata["iceIndPrev"] = self.state.previous_ice
+        decision = DecisionInputs(
+            forecast,
+            int(current.iceInd),
+            longsault,
+            pointe_claire,
+            routing_metadata=routing_metadata, # TODO (nadine) : not all routing metadata should come from previous index !! everything comes from current EXCEPT iceIndPrev routing_metadata = current.to_dict(),routing_metadata["iceIndPrev"] = previous.iceInd 
+        )
+        return decision, decision_time(current, self.index - 48)
 
     def step(self, action):
         decision, time = self.information()
@@ -58,7 +62,6 @@ class CausalOntarioSession(OntarioSession):
             action,
             forcing_from_row(self._frame.iloc[self.index]),
             time,
-            decision=decision,
         )
         self.state = result.state
         self.index += 1

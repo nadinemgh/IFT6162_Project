@@ -6,13 +6,16 @@ from pathlib import Path
 from time import perf_counter
 
 import pandas as pd
+import numpy as np
 
-from reservoir_control.controllers.mpc.receding_horizon import RecedingHorizonSearch
+from reservoir_control.controllers.mpc.receding_horizon import RecedingHorizonShooting
 from reservoir_control.systems.loslr.causal import CausalOntarioSession
 from reservoir_control.systems.loslr.data import load_inputs
 from reservoir_control.systems.loslr.model import OntarioModel, Plan2014
 from reservoir_control.systems.loslr.native import NativeReference, sha256
-from reservoir_control.systems.loslr.planning import MPCSettings, OntarioPlanningAdapter
+from reservoir_control.systems.loslr.planning import MPCSettings, OntarioPlanningAdapter, PI_WEIGHTS
+from reservoir_control.systems.loslr.operator import ontario_stage_costs
+from reservoir_control.systems.loslr.terminal_value import OnlineGalerkinValue
 
 
 def summarize(frame, settings):
@@ -49,28 +52,67 @@ def summarize(frame, settings):
             metrics["pointe_claire_forecast_mae_m"] = float(
                 (rows.predicted_pointe_claire_m - rows.pointe_claire_m).abs().mean()
             )
+        if "realized_weighted_cost" in rows:
+            metrics["realized_weighted_cost"] = float(rows.realized_weighted_cost.sum())
         result.setdefault(str(year), {})[policy] = metrics
     return result
 
 
-def compare(reference, frame, years, settings):
+def observe_value(learner, time, level, realized, result):
+    # Use actual executed flow and native routing, never forecast PI values.
+    data = {
+        **realized.to_dict(),
+        **result.info["native_routing"],
+        "Year": time.year,
+        "QM": time.period,
+        "Month": (time.period - 1) // 4 + 1,
+        "ontLevelBOQ": level,
+        "ontLevelEOQ": result.metrics["ontario_level_end_m"],
+        "ontLevelMOQ": result.state.mean_level_history_m[-1],
+        "ontLevel": result.metrics["ontario_level_mean_m"],
+        "ontFlow": result.metrics["executed_release_m3_s"] / 10,
+        "flowRegime": result.info["flow_regime"],
+    }
+    costs = ontario_stage_costs({k: np.asarray([v]) for k, v in data.items()})
+    cost = float(costs[0] @ PI_WEIGHTS)
+    learner.observe(time, level, cost, result.state.level_m)
+    return cost
+
+
+def compare(reference, frame, years, settings, *, adaptive_terminal=False, gamma=0.98):
     model = OntarioModel(reference)
     baseline = CausalOntarioSession(model, frame)
     rule = Plan2014(reference)
-    controller = RecedingHorizonSearch(
-        OntarioPlanningAdapter(model, settings), beam_width=settings.beam_width
-    )
+    adapter = OntarioPlanningAdapter(model, settings)
+    controller = RecedingHorizonShooting(adapter)
+    baseline_value = OnlineGalerkinValue(gamma) if adaptive_terminal else None
     records = []
 
     for year in years:
         while baseline.information()[1].year < year:
             decision, time = baseline.information()
-            baseline.step(rule.action(baseline.state, decision.forecast, time))
+            level = baseline.state.level_m
+            realized = frame.iloc[baseline.index]
+            result = baseline.step(rule.action(baseline.state, decision.forecast, time))
+            if baseline_value is not None:
+                observe_value(baseline_value, time, level, realized, result)
 
         # The input frame is read-only. Each branch advances its own state and index.
         mpc = copy(baseline)
+        # Clone BEFORE advancing either branch: no future baseline leakage.
+        mpc_value = baseline_value.clone() if baseline_value is not None else None
+        adapter.value_learner = mpc_value
+        print(year, list(baseline.state.mean_level_history_m))
+        print(
+            year,
+            baseline.state.level_m,
+            baseline.state.previous_release_m3_s,
+            baseline.state.previous_ice,
+        )
         for policy, session in (("rule_curve", baseline), ("mpc", mpc)):
-            for _ in range(48):
+            for _ in range(
+                48
+            ):  # TODO : why hardcode the simulation length ? what if I want to simulate for 2 years ?
                 decision, time = session.information()
                 previous_release = session.state.previous_release_m3_s
                 row = {
@@ -78,8 +120,21 @@ def compare(reference, frame, years, settings):
                     "quarter_month": time.period,
                     "policy": policy,
                     "ontario_start_m": session.state.level_m,
+                    "previous_release_m3_s": previous_release,
+                    "previous_ice": session.state.previous_ice,
+                    "initial_mean_level_history": (
+                        json.dumps(session.state.mean_level_history_m) if time.period == 1 else ""
+                    ),
                 }
                 if policy == "mpc":
+                    if mpc_value is not None:
+                        snapshot = mpc_value.snapshot(time)
+                        row.update(
+                            value_samples=snapshot.count,
+                            value_condition=snapshot.condition,
+                            value_last_index=snapshot.last_index,
+                            value_coefficients=json.dumps(snapshot.coefficients.tolist()),
+                        )
                     started = perf_counter()
                     plan = controller.plan(session.state, decision, time)
                     row.update(
@@ -99,13 +154,36 @@ def compare(reference, frame, years, settings):
                     if plan.feasible != (max(excesses) <= 1e-9):
                         raise RuntimeError("Plan feasibility disagrees with forecast stage margins")
                     action = plan.actions[0]
+                    adjustments = tuple(a.adjustment_native for a in plan.actions)
+
+                    row["adjustment_requested"] = adjustments[0]
                 else:
                     action = rule.action(session.state, decision.forecast, time)
+                # realized = frame.iloc[session.index]
+                # result = session.step(action)
+                # release = result.metrics["executed_release_m3_s"]
                 realized = frame.iloc[session.index]
+                planned_release = (
+                    float(
+                        model.release_limits(session.state, action, time, decision=decision)[
+                            "ontFlow"
+                        ]
+                    )
+                    * 10
+                )
                 result = session.step(action)
+                learner = mpc_value if policy == "mpc" else baseline_value
+                if learner is not None:
+                    row["realized_weighted_cost"] = observe_value(
+                        learner, time, row["ontario_start_m"], realized, result
+                    )
                 release = result.metrics["executed_release_m3_s"]
-                if policy == "mpc" and release != plan.steps[0].release_m3_s:
-                    raise RuntimeError("Planned and executed first releases differ")
+                row["planned_release_m3_s"] = planned_release
+                row["execution_correction_m3_s"] = release - planned_release
+
+                if policy == "mpc":
+                    row["planned_release_m3_s"] = plan.steps[0].release_m3_s
+                    row["execution_correction_m3_s"] = release - plan.steps[0].release_m3_s
                 row.update(
                     ontario_end_m=result.state.level_m,
                     pointe_claire_m=result.metrics["pointe_claire_level_m"],
@@ -118,6 +196,18 @@ def compare(reference, frame, years, settings):
                     realized_nts_m3_s=float(realized.ontNTS),
                     realized_slon_m3_s=float(realized.stlouisontOut),
                 )
+                row.update(
+                    {
+                        **realized.to_dict(),
+                        **result.info["native_routing"],
+                        "ontLevelBOQ": row["ontario_start_m"],
+                        "ontLevelEOQ": result.metrics["ontario_level_end_m"],
+                        "ontLevelMOQ": result.state.mean_level_history_m[-1],
+                        "ontLevel": result.metrics["ontario_level_mean_m"],
+                        "ontFlow": release / 10,
+                        "flowRegime": result.info["flow_regime"],
+                    }
+                )
                 records.append(row)
     return pd.DataFrame(records)
 
@@ -129,6 +219,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--checkout", type=Path)
     parser.add_argument("--years", type=int, nargs="+", default=[1995, 2017, 2019])
+    parser.add_argument("--adaptive-terminal", action="store_true")
+    parser.add_argument("--value-gamma", type=float, default=0.98)
     args = parser.parse_args()
     years = sorted(set(args.years))
     if any(not 1901 <= year <= 2020 for year in years):
@@ -137,13 +229,24 @@ def main():
         raise FileExistsError(args.output)
     reference = NativeReference(args.checkout)
     settings = MPCSettings()
-    rows = compare(reference, load_inputs(reference), years, settings)
+    rows = compare(
+        reference,
+        load_inputs(reference),
+        years,
+        settings,
+        adaptive_terminal=args.adaptive_terminal,
+        gamma=args.value_gamma,
+    )
     args.output.mkdir(parents=True, exist_ok=True)
     trace = args.output / "comparison.csv"
     rows.to_csv(trace, index=False)
     summary = {
         "study_settings": vars(settings),
         "horizon_quarter_months": 4,
+        "terminal_value": "online_galerkin_lstd"
+        if args.adaptive_terminal
+        else "rule_curve_tracking",
+        "value_gamma": args.value_gamma if args.adaptive_terminal else None,
         "forecast": "Shared past-only persistence and trailing annual mean",
         "initialization": "Both controllers start each year from the continuous causal rule-curve state",
         "upstream": reference.provenance(),
@@ -152,6 +255,8 @@ def main():
             name: sha256(Path(__file__).with_name(name))
             for name in (
                 "mpc.py",
+                "terminal_value.py",
+                "differentiable_objective.py",
                 "planning.py",
                 "model.py",
                 "causal.py",
@@ -171,5 +276,7 @@ def main():
     sys.stdout.write(json.dumps(summary["results"], indent=2, allow_nan=False) + "\n")
 
 
-if __name__ == "__main__":
-    main()
+# if __name__ == "__main__":
+#     main()
+
+main()

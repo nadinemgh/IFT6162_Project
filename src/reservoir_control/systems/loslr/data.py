@@ -99,6 +99,7 @@ class SupplyForecast:
     annual_nts_m3_s: float
     slon_m3_s: float
     source: str = "upstream supplied; historical fitting/issuance not independently verified"
+    slon_leads_m3_s: tuple[float, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +141,9 @@ def load_inputs(reference: NativeReference, last_year: int | None = None) -> pd.
     if last_year is not None and not 1900 <= last_year <= 2020:
         raise ValueError("last_year must be in the supplied simulation range1900..2020")
     frame = pd.read_csv(BytesIO(reference.verify_file(INPUT_FILE)), sep="\t")
+    fcstNA = frame["forNTS"].notna()
+    fcstNA.iloc[:48] = True
+    frame = frame.loc[fcstNA, :].copy()
     if last_year is not None:
         frame = frame.loc[frame.Year <= last_year].copy()
     frame = frame.reset_index(drop=True)

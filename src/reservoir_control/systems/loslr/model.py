@@ -13,6 +13,12 @@ from reservoir_control.systems.loslr.data import (
     baseline_parameters,
 )
 from reservoir_control.systems.loslr.native import NativeReference
+from reservoir_control.systems.loslr.physics import (
+    DATUM,
+    FLOW_SCALE,
+    PREPROJECT_SLOPE,
+    checked_lake_step,
+)
 
 
 @dataclass(frozen=True)
@@ -33,6 +39,7 @@ class DecisionInputs:
     ice: int
     longsault_roughness: float
     pointe_claire_roughness: float
+    routing_metadata: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -44,6 +51,7 @@ class ReleaseRequest:
     preproject_flow_m3_s: float = math.nan
     rulecurve_adjustment_native: float = math.nan
     rulecurve_regime: str = ""
+    adjustment_native: float | None = None
 
 
 class Plan2014:
@@ -143,6 +151,34 @@ class OntarioModel:
         }
         return Transition(next_state, metrics, info)
 
+    def adjustment_request(self, state, adjustment, nts_m3_s, time):
+        h_t = state.level_m
+
+        # Cubic transition
+        h_next = checked_lake_step(h_t=h_t, u_t=adjustment, Q_NTS=nts_m3_s)
+
+        # Preproject discharge
+        h_mean = (h_t + h_next) * 0.5
+        preproject = PREPROJECT_SLOPE * (h_mean - DATUM) ** 1.5
+
+        # Total discharge in native units
+        flow = max(0.0, preproject + adjustment)
+
+        # September rule
+        flow, regime = self.reference.september.septemberRule(
+            time.period,
+            h_t,
+            flow,
+            "RF",
+            state.september_level_m,
+            state.september_release_m3_s / FLOW_SCALE,
+            conv=BALANCE_CONVERSION,
+        )
+
+        return ReleaseRequest(
+            m3_s=float(flow * FLOW_SCALE), regime=str(regime), adjustment_native=float(adjustment)
+        )
+
     def release_limits(
         self,
         state: OntarioState,
@@ -168,9 +204,19 @@ class OntarioModel:
         if not math.isfinite(action.m3_s) or action.m3_s < 0:
             raise ValueError("Release request must be finite and nonnegative")
         rnd = self.reference.utils.round_d
-        request_native = action.m3_s / 10
         forecast = forcing.forecast if decision is None else decision.forecast
-        difference = rnd((forecast.nts_m3_s[0] / 10 - request_native) / BALANCE_CONVERSION, 6)
+
+        nts = forecast.nts_m3_s[0]
+
+        if action.adjustment_native is not None:
+            # Forecast during planning, realized inflow during execution.
+            nts = forcing.nts_m3_s if decision is None else decision.forecast.nts_m3_s[0]
+
+            action = self.adjustment_request(state, action.adjustment_native, nts, time)
+
+        request_native = action.m3_s / 10
+
+        difference = rnd((nts / 10 - request_native) / BALANCE_CONVERSION, 6)
         preliminary_level = state.level_m + difference
         if action.round_preliminary_level:
             preliminary_level = rnd(preliminary_level, 6)
@@ -222,6 +268,43 @@ class OntarioModel:
             output="all",
         )
         return limits
+
+    def constraint_margins(self, state, action, decision, time):
+        limits = self.release_limits(state, action, time, decision=decision)
+
+        q = action.m3_s / FLOW_SCALE
+        q_prev = state.previous_release_m3_s / FLOW_SCALE
+
+        # Same preliminary level calculation as release_limits()
+        rnd = self.reference.utils.round_d
+        nts = decision.forecast.nts_m3_s[0]
+
+        preliminary_level = state.level_m + rnd((nts / FLOW_SCALE - q) / BALANCE_CONVERSION, 6)
+
+        if action.round_preliminary_level:
+            preliminary_level = rnd(preliminary_level, 6)
+
+        # Original Bv7 J-limit equations
+        jdn = 70.0
+        jup = (
+            142.0
+            if preliminary_level > 75.20 and decision.ice == 0 and state.previous_ice < 2
+            else 70.0
+        )
+
+        j_lower = q_prev - jdn
+        j_upper = q_prev + jup
+
+        return np.array(
+            [
+                limits["iFlow"] - q if limits["iFlow"] != 0 else 1.0,
+                limits["lFlow"] - q,
+                q - limits["mFlow"],
+                q - j_lower,
+                j_upper - q,
+                limits["fFlow"] - q,
+            ]
+        )
 
     def advance_storage(
         self,

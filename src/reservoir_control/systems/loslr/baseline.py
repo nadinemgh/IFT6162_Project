@@ -24,34 +24,83 @@ _NATIVE_WORKER = r"""
 import importlib, json, sys, tomllib, warnings
 from pathlib import Path
 import pandas as pd
+import numpy as np
+pd.options.future.infer_string = False
+original_series_getitem = pd.Series.__getitem__
+def legacy_series_getitem(self, key):
+    if isinstance(key, (int, np.integer)) and self.index.inferred_type not in {
+        "integer",
+        "mixed-integer",
+        "floating",
+        "complex",
+    }:
+        return self.iloc[key]
+
+    return original_series_getitem(self, key)
 from optimizationSimulation import simulation
 from functions.release import ruleCurve
 from functions.limits import Bv7
 from functions.limits.septemberRule import septemberRule
 from functions.routing import stlaw
-warnings.filterwarnings("ignore", category=pd.errors.SettingWithCopyWarning)
+from unittest.mock import patch
+if hasattr(pd.errors, "SettingWithCopyWarning"):
+    warnings.filterwarnings("ignore", category=pd.errors.SettingWithCopyWarning)
 settings=json.loads(sys.argv[1]); out=Path(settings["output"])
-data=pd.read_csv(settings["input"],sep="\t")
-data=data.loc[data.Year<=settings["last_year"]].reset_index(drop=True)
-result=simulation(data,{},ruleCurve.getReleaseFunctionInputs,ruleCurve.releaseFunction,
- septemberRule,Bv7.getPlanLimitsInputs,Bv7.planLimits,
- stlaw.getStLawrenceRoutingInputs,stlaw.stLawrenceRouting,settings["parameters"])
+data = pd.read_csv(settings["input"], sep="\t")
+fcstNA = data["forNTS"].notna()
+fcstNA.iloc[:48] = True
+data = data.loc[fcstNA, :].copy()
+
+data = data.loc[
+    data.Year <= settings["last_year"]
+].reset_index(drop=True)
+with patch.object(pd.Series, "values", property(lambda self: self.to_numpy(copy=True))):
+    result = simulation(
+        data, {},
+        ruleCurve.getReleaseFunctionInputs,
+        ruleCurve.releaseFunction,
+        septemberRule,
+        Bv7.getPlanLimitsInputs,
+        Bv7.planLimits,
+        stlaw.getStLawrenceRoutingInputs,
+        stlaw.stLawrenceRouting,
+        settings["parameters"],
+    )
 result.to_csv(out/"native_trace.csv",index=False)
-pi_status={"complete":False}
+pi_status = {"complete": False}
 try:
- config=tomllib.loads(Path(settings["config"]).read_text())
- names=config["performanceIndicators"]["objectiveModels"]
- modules=[importlib.import_module("objectiveFunctions.legacyPIs.functions."+name) for name in names]
- objectives=importlib.import_module("objectiveFunctions.legacyPIs.objectiveSimulation")
- scored=result.iloc[48:].reset_index(drop=True)
- mapping={name:scored[name].values for name in scored}
- frames=objectives.objectiveSimulation(mapping,modules,"simulation")
- for name,frame in zip(names,frames,strict=True):frame.to_csv(out/("pi_"+name+".csv"),index=False)
- values=objectives.objectiveSimulation(mapping,modules,"netAnnualAverage")
- pi_status={"complete":True,"native_signed_objectives":dict(zip(names,[float(x) for x in values],strict=True)),
- "aggregation":"Native netAnnualAverage; maximization indicators negated as upstream defines"}
+    config = tomllib.loads(Path(settings["config"]).read_text())
+    names = config["performanceIndicators"]["objectiveModels"]
+    modules = [
+        importlib.import_module("objectiveFunctions.legacyPIs.functions." + name)
+        for name in names
+    ]
+    objectives = importlib.import_module("objectiveFunctions.legacyPIs.objectiveSimulation")
+    scored = result.iloc[48:].reset_index(drop=True)
+    mapping = {name: scored[name].values for name in scored}
+
+    with (
+        patch.object(pd.Series, "values", property(lambda self: self.to_numpy(copy=True))),
+        patch.object(pd.Series, "__getitem__", legacy_series_getitem),
+    ):
+        frames = objectives.objectiveSimulation(mapping, modules, "simulation")
+        for name, frame in zip(names, frames, strict=True):
+            frame.to_csv(out / ("pi_" + name + ".csv"), index=False)
+        values = objectives.objectiveSimulation(mapping, modules, "netAnnualAverage")
+
+    pi_status = {
+        "complete": True,
+        "native_signed_objectives": dict(zip(names, [float(x) for x in values], strict=True)),
+        "aggregation": "Native netAnnualAverage; maximization indicators negated as upstream defines",
+    }
 except Exception as error:
- pi_status={"complete":False,"failure_type":type(error).__name__,"failure":str(error)}
+    import traceback
+    traceback.print_exc()
+    pi_status = {
+        "complete": False,
+        "failure_type": type(error).__name__,
+        "failure": str(error),
+    }
 (out/"performance_indicators.json").write_text(json.dumps(pi_status,indent=2,allow_nan=False)+"\n")
 """
 
