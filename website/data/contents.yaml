@@ -5,7 +5,7 @@
   topics:
     - [plan-2014, What is Plan 2014?]
     - [confluence, Where the rivers meet]
-    - [release-policies, Comparing the three policies]
+    - [release-policies, Comparing the four policies]
 - id: lake-ontario
   label: Lake Ontario model
   topics:
@@ -47,19 +47,24 @@
       topics:
         - [stackelberg-formulation, Best response and objective]
         - [stackelberg-ottawa-replay, Downstream replay]
+- id: ppo
+  label: PPO release policy
+  topics:
+    - [ppo-training-objective, Training objective]
+    - [ppo-release, Choosing a release]
+    - [ppo-river-replay, Downstream replay]
 - id: flood-limits
   label: Hard flood constraints
   topics:
     - [hard-flood-replay, Replay the April stops]
     - [forecast-stage-limits, Forecast limits]
+    - [spring-policy-figures, Seasonal storage experiment]
 - id: replay
   label: Model outcomes
   topics:
-    - [spring-inflows, Change the spring inflows]
     - [policy-scorecard, Performance versus Plan 2014]
-    - [operating-impacts, Shoreline and operating impacts]
-    - [spring-policy-figures, Comparing the flood springs]
-    - [historical-comparison, Historical comparison]
+    - [historical-comparison, Releases and impacts]
+    - [spring-inflows, Change the spring inflows]
     - [verification, How we checked the numbers]
 - id: caveats
   label: Caveats and improvements

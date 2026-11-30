@@ -12,7 +12,7 @@ function draw(parent, tag, attributes, text = "") {
   return node;
 }
 
-/** Keep a site's vertical scale fixed across both years and all three policies. */
+/** Keep a site's vertical scale fixed across both years and all four policies. */
 export function scaleFor(data, field) {
   const values = [];
   for (const year of Object.values(data.years)) {

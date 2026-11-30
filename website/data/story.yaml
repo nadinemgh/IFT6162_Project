@@ -83,7 +83,17 @@ spotlights:
             fields: *policy_replay_fields
             limit: *policy_replay_limits
             finding: *policy_replay_finding
-        next: { id: "flood-limits", label: "Hard flood constraints" }
+        next: { id: "ppo", label: "Proximal policy optimization (PPO)" }
+  - id: ppo
+    title: "Proximal policy optimization (PPO)"
+    replay:
+      id: ppo-river
+      title: "Follow the water downstream with PPO"
+      description: "A single trained policy adjusts the Plan 2014 request at each decision. Compare its executed releases, reservoir storage and shoreline levels with the baseline through the same quarter-month."
+      policy: ppo
+      fields: *policy_replay_fields
+      limit: *policy_replay_limits
+    next: { id: "flood-limits", label: "Hard flood constraints" }
   - id: flood-limits
     title: "Hard flood constraints"
     subtitle: "Which release plans pass the forecast?"

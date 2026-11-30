@@ -15,7 +15,7 @@
     <h3>Water levels up to the missed release</h3>
     <p>This replay uses the standard release search and a fixed Ottawa storage target of 3 billion m³. The two MPCs reached the same levels on every executed step. Move the slider to the missed release to see one rejected Lake Ontario forecast. The <a href="#spring-policy-figures">seasonal storage experiment</a> shows what happened with a lower spring target and different release options.</p>
     <div data-hard-controls hidden>
-      {{ partial "replay-controls.html" (dict "id" "hard-flood" "label" "Hard flood constraints" "annual" true "yearOnly" true "timeline" true "clock" "hard" "last" (index $study.years "2017").stop) }}
+      {{ partial "replay-controls.html" (dict "id" "hard-flood" "label" "Hard flood constraints" "annual" true "timeline" true "clock" "hard" "last" (index $study.years "2017").stop) }}
     </div>
     <p class="flood-stop" role="status" data-hard-stop></p>
     <div class="flood-layout">
@@ -75,5 +75,6 @@
       <p>In a separate run we gave the planners a wider choice of schedules and a preference for earlier releases as Lake Ontario approached the limit. Both MPCs still stopped on the same April dates. <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $study.revision }}/src/reservoir_control/experiments/coupled_planning.py#L46-L55">Early-release trigger</a> · <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $study.revision }}/src/reservoir_control/experiments/coupled_planning.py#L333-L338">Wider search</a></p>
     </details>
   </div>
+  <div class="river-replay">{{ partial "hard-limit-figures.html" . }}</div>
   {{ partial "next-section.html" .next }}
 </section>

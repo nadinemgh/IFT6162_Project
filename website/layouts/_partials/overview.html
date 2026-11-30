@@ -26,8 +26,8 @@
     {{ partial "confluence-figure.html" . }}
   </div>
   <section class="river-details study-design" aria-labelledby="release-policies">
-    <h3 id="release-policies">How we compare the three release policies</h3>
-    <p>We compare three ways to choose Lake Ontario’s dam releases during the 2017 and 2019 floods. For each year, all three runs use the same historical Lake Ontario water supplies and the same synthetic Ottawa reservoir and inflows. In every run, the Ottawa operator chooses its own releases in response to Lake Ontario’s plan.</p>
+    <h3 id="release-policies">How we compare the four release policies</h3>
+    <p>We compare four ways to choose Lake Ontario’s dam releases during the 2017 and 2019 floods. For each year, all four runs use the same historical Lake Ontario water supplies and the same synthetic Ottawa reservoir and inflows. In every run, the Ottawa operator chooses its own releases in response to Lake Ontario’s plan.</p>
     <p>The project README calls the baseline <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $run.revision }}/README.md#L50">“Filtered Plan 2014”</a>. Each quarter-month, the Plan 2014 rule proposes a Lake Ontario release. We keep the schedules that meet the dam’s operating limits, let Ottawa stay within its reservoir storage and release limits, and keep the combined flow at Lake St. Louis within its limit.</p>
     <table aria-labelledby="release-policies">
       <thead>
@@ -53,10 +53,15 @@
           <td data-label="Choosing a schedule">Lake Ontario asks how Ottawa would respond to each candidate schedule and uses that response to predict the level at Pointe-Claire.</td>
           <td data-label="What earns the lower score?">The same water-level and release-change penalties as forecast-based MPC, using the Pointe-Claire level predicted for that schedule.</td>
         </tr>
+        <tr>
+          <th scope="row"><a href="#ppo">PPO</a></th>
+          <td data-label="Choosing a schedule">A trained network adjusts today’s Plan 2014 request using current conditions and forecasts.</td>
+          <td data-label="What earns the lower score?">A feasible first release closer to the adjusted request. The network learned its adjustments from the operating costs of simulated releases.</td>
+        </tr>
       </tbody>
     </table>
     <p>The operators make four decisions per month. Each carries out the first release in its plan, then replans. We compare April through June (quarter-months 13–24). The release, level and storage curves show what our coupled simulator calculated. <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/tree/{{ $run.native_revision }}">Original Lake Ontario–St. Lawrence River simulator</a> · <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $run.revision }}">Coupled study</a></p>
-    <p>In the full-year reference runs, high water adds to each MPC’s cost. We also ran both MPCs with a rule that rejects any schedule predicting a level above the limit at either shoreline. <a href="#flood-limits">Hard flood constraints experiment</a></p>
+    <p>In the full-year reference runs, high water adds to the operating cost used to evaluate all four policies. We also ran both MPCs with a rule that rejects any schedule predicting a level above the limit at either shoreline. <a href="#flood-limits">Hard flood constraints experiment</a></p>
   </section>
   {{ partial "next-section.html" (dict "id" "lake-ontario" "label" "How we model Lake Ontario") }}
 </section>

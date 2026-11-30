@@ -42,7 +42,8 @@ const metrics = {
 const policyStyles = {
   plan2014: ["baseline", [7, 4]],
   ordinary: ["controller", []],
-  anticipating: ["focus", [3, 3]]
+  anticipating: ["focus", [3, 3]],
+  ppo: ["ppo", [9, 3, 2, 3]]
 };
 
 /** Match the legend swatches to the solid, dashed and dotted lines on the plot. */
@@ -64,9 +65,10 @@ function groupedLines(series, theme, guideLabel, kind) {
   }
   return [...groups.values()].map(({ values, members }) => {
     const [color, dash] = policyStyles[members[0]];
-    let label = policyNames[members[0]];
-    if (members.length === 3) label = "All three policies";
-    else if (members.length === 2) label = members.includes("plan2014") ? members.map(m => policyNames[m]).join(" + ") : "Both MPCs";
+    const bothMpcs = members.includes("ordinary") && members.includes("anticipating");
+    const names = members.filter(key => !(bothMpcs && key === "anticipating"))
+      .map(key => bothMpcs && key === "ordinary" ? "Both MPCs" : policyNames[key]);
+    let label = names.join(" + ");
     if (guideLabel) label = groups.size === 1 ? guideLabel : guideLabel + " · " + label;
     const target = kind === "target";
     const stroke = theme(guideLabel ? (target ? "limit" : "hard-limit") : color);

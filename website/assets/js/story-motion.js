@@ -82,7 +82,7 @@ if ("IntersectionObserver" in window) {
   });
   const groups = document.querySelectorAll(
     ".spotlight > .content, .spotlight > figure, .river-details, .controller-math, .river-examples, .river-replay, " +
-    ".scorecard, .results, .verification, .technology"
+    ".scorecard, .study-figures, .verification, .technology"
   );
   for (const group of groups) observer.observe(group);
 }

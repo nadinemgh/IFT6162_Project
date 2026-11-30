@@ -11,34 +11,13 @@
             <p>What changed in the flood springs?</p>
           </hgroup>
     </header>
-    {{ partial "peak-explorer.html" . }}
     {{ partial "study-scorecard.html" . }}
-    <p class="replay-status" role="status">Loading modeled outcomes…</p>
-    <noscript><p><a href="{{ "replay.json" | relURL }}">Open the recorded outcomes</a> or enable JavaScript to compare them.</p></noscript>
-    <div data-replay-panel hidden>
-      <p class="scenario-note" id="scenario-note"></p>
-      <section class="results" id="operating-impacts" aria-labelledby="results-title">
-        <h3 id="results-title">Shoreline and operating impacts</h3>
-        <p>The model estimates these impacts after each release. Choose a year and a controller to see when their effects show up around the lakes and along the St. Lawrence.</p>
-        {{ partial "replay-controls.html" (dict "id" "impacts" "label" "Impacts" "annual" true) }}
-        {{ partial "impact-figures.html" . }}
-        <p id="finding"></p>
-        <details class="table-wrap figure-data">
-          <summary>View spring and annual totals</summary>
-          <table>
-            <caption id="metrics-caption"></caption>
-            <thead><tr><th scope="col">Measure</th><th scope="col">Plan 2014 baseline</th><th scope="col" id="selected-name"></th></tr></thead>
-            <tbody id="spring-metrics"></tbody>
-            <tbody id="annual-metrics"></tbody>
-          </table>
-        </details>
-      </section>
-    </div>
     {{ partial "study-figures.html" . }}
-    <details class="verification" id="verification" open>
+    {{ partial "peak-explorer.html" $run.ppo }}
+    <details class="verification" id="verification">
       <summary>How we checked the numbers</summary>
-      <p>We reproduced three complete runs for each year at coupled-study revision <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $run.revision }}">{{ substr $run.revision 0 7 }}</a>. We matched the initial state, inflows and issued forecasts across controllers and checked all 48 executed quarter-months in each run.</p>
-      <p>Spring covers quarter-months 13–24. Flood exposure sums the positive difference between each level and its study threshold over those twelve periods. We checked annual exposure, cost, hydropower value and final Ottawa storage against the saved run summaries. The spring totals use each region’s peak building count. The impact charts show each quarter-month and compare the sums over the year.</p>
+      <p>We checked four complete policy runs for each year at coupled-study revision <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ $run.revision }}">{{ substr $run.revision 0 7 }}</a>. We matched the initial state, inflows and issued forecasts across controllers and checked all 48 executed quarter-months in each run.</p>
+      <p>Spring covers quarter-months 13–24. Flood exposure sums the height above each site’s applicable threshold over those twelve periods. We checked annual exposure, operating cost, hydropower value and final Ottawa storage against the simulator’s run summaries.</p>
       <h3>Checking the May 2017 water balance</h3>
       <div class="river-examples">
         {{ range where hugo.Data.story.spotlights "id" "in" (slice "lake-ontario" "ottawa-river") }}
@@ -59,8 +38,8 @@
       </div>
       <p>We paired forecast-based and Stackelberg MPC by year and quarter-month and compared executed releases before rounding. We also replayed each decision and inspected both scores for every eligible schedule. Each scoring rule reproduced its saved first release. Both controllers faced the same Ottawa operator and the same realized inflows when those releases were executed. <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $run.revision }}/src/reservoir_control/experiments/coupled_planning.py">Candidate scoring</a></p>
       <p>The simulator reports hydropower value and recreational boating impacts in US dollars. We sum its quarter-month indicators for April through June in their original currency. Annual operating cost is a separate weighted score in objective units. <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/blob/{{ $run.native_revision }}/objectiveFunctions/legacyPIs/functions/hydropowerProduction.py#L444">Hydropower units</a> · <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/blob/{{ $run.native_revision }}/objectiveFunctions/legacyPIs/functions/recreationalBoating.py#L154">Boating units</a></p>
-      <p>We repeated the six reference runs at <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ hugo.Data.hard_flood.revision }}">revision {{ substr hugo.Data.hard_flood.revision 0 7 }}</a>. All three trajectory files matched the originals byte for byte, including the boating and hydropower indicators. The inflow editor uses the original reference configuration. The <a href="#flood-limits">hard-limit comparison</a> uses the updated planner on the same 2017 and 2019 inputs.</p>
-      <p>The <a href="#historical-comparison">historical comparison</a> covers the other 18 years from 2001 to 2020. All scenarios use synthetic Ottawa inflow and routing.</p>
+      <p>We repeated the six baseline and MPC reference runs at <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ hugo.Data.hard_flood.revision }}">revision {{ substr hugo.Data.hard_flood.revision 0 7 }}</a>. All three trajectory files matched the originals byte for byte, including the boating and hydropower indicators. The inflow editor uses the original reference configuration. The <a href="#flood-limits">hard-limit comparison</a> uses the updated planner on the same 2017 and 2019 inputs.</p>
+      <p>Vincent’s <a href="#historical-comparison">historical figures</a> cover the 18 evaluation years and both flood springs. His PPO curves average five training seeds. The inflow editor and PPO replay use one retrained policy with seed {{ $run.ppo.seed }}. All these experiments use synthetic Ottawa inflow and routing.</p>
       <p><a href="{{ "replay.json" | relURL }}">View the plotted data and source revision</a></p>
     </details>
     {{ partial "next-section.html" (dict "id" "caveats" "label" "Caveats and possible improvements") }}

@@ -27,6 +27,11 @@ export function savedRuns(data) {
   for (const run of data.scenarios) {
     const [lake, ottawa] = run.profile_ids;
     if (!data.profiles.lake_ontario[lake] || !data.profiles.ottawa[ottawa]) throw new Error("Unknown inflow profile");
+    for (const policy of ["plan2014", "ordinary", "anticipating", "ppo"]) {
+      if (!Number.isInteger(run.policies[policy]) || !data.traces[run.policies[policy]]) {
+        throw new Error("Missing simulated trace for " + policy);
+      }
+    }
     pairs.set(lake + "," + ottawa, run);
   }
   if (pairs.size !== ids.lake_ontario.size * ids.ottawa.size || pairs.size !== data.scenarios.length) {

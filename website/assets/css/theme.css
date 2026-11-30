@@ -18,6 +18,7 @@
   --chart-grid: #dbe5eb;
   --baseline: #304757;
   --controller: var(--water);
+  --ppo: #286a4c;
   --flow-lake: var(--water);
   --flow-ottawa: var(--baseline);
   --limit: #764d21;

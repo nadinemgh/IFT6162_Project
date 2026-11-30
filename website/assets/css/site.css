@@ -34,13 +34,13 @@ h1, h2, h3, p, figure {
   margin: 0;
 }
 
-h1, h2, .results h3 {
+h1, h2 {
   font-family: var(--serif);
   font-weight: 400;
   text-wrap: balance;
 }
 
-h2, .results h3 {
+h2 {
   font-size: clamp(2rem, 4vw, 3.55rem);
   line-height: 1.08;
   letter-spacing: -.04em;

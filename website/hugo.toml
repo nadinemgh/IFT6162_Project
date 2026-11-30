@@ -18,5 +18,7 @@ disableKinds = ["taxonomy", "term", "RSS", "sitemap", "404"]
     "spring_flood_replay_2017.png", "spring_flood_replay_2019.png",
     "cost.png", "upstream_coastal.png", "downstream_coastal.png",
     "hydropower_value.png", "recreational_boating.png", "benchmark_aggregate.png",
-    "hard_limit_completion.png", "flood_case_headroom.png"
+    "hard_limit_completion.png", "flood_case_headroom.png",
+    "macro_operating_reward.png", "macro_upstream_coastal.png", "macro_downstream_coastal.png",
+    "macro_hydropower_value.png", "macro_recreational_boating.png"
   ]

@@ -17,7 +17,10 @@ for (const year of [2017, 2019]) {
   test("every possible " + year + " drawing selects its own two inflows and checked policies", () => {
     const file = new URL("../static/experiments/peaks-" + year + ".json.gz", import.meta.url);
     const data = JSON.parse(gunzipSync(readFileSync(file)).toString("utf8"));
-    assert.equal(data.schema, 4);
+    assert.equal(data.schema, 5);
+    assert.equal(data.ppo.seed, 123);
+    assert.equal(data.ppo.training_decisions, 16384);
+    assert.match(data.ppo.checkpoint_sha256, /^[a-f0-9]{64}$/);
     assert.equal(data.quarters_per_input, 3);
     assert.deepEqual(data.quarters, Array.from({ length: 12 }, (_, i) => 13 + i));
     assert.deepEqual(data.heights_m3_s, { lake_ontario: [-500, 0, 500], ottawa: [-200, 0, 200] });
@@ -42,7 +45,8 @@ for (const year of [2017, 2019]) {
       const run = runs.get(lake, ottawa);
       assert.deepEqual(run.profile_ids, [lake, ottawa]);
       assert.match(run.source_sha256, /^[a-f0-9]{64}$/);
-      assert.deepEqual(Object.keys(run.policies).sort(), ["anticipating", "ordinary", "plan2014"]);
+      assert.match(run.ppo_source_sha256, /^[a-f0-9]{64}$/);
+      assert.deepEqual(Object.keys(run.policies).sort(), ["anticipating", "ordinary", "plan2014", "ppo"]);
       const lengths = Object.values(run.policies).map(id => data.traces[id].lake_ontario_level_m.length);
       assert.equal(run.spring_steps, Math.min(...lengths));
       assert.ok(run.equal_releases <= run.spring_steps && run.spring_steps <= 12);

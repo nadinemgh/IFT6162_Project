@@ -1,9 +1,12 @@
 """Run the two spring inflow controls against the website's pinned simulator."""
 
+# ruff: noqa: PLC0415
+# The CLI selects and verifies the simulator checkout before importing its modules.
 import argparse
 import hashlib
 import io
 import json
+import logging
 import os
 import pickle
 import subprocess
@@ -14,10 +17,11 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from functools import lru_cache
 from pathlib import Path
 
-from export_replay import POLICIES, YEARS, checked_case, read_csv
+from export_replay import POLICIES, YEARS, check_sources, checked_case, read_csv, replay_inputs
 from spring_profiles import LEVELS, QUARTERS, QUARTERS_PER_INPUT, annual_change, profiles
 
 WEBSITE = Path(__file__).resolve().parents[1]
+LOG = logging.getLogger(__name__)
 
 
 def digest(path):
@@ -58,16 +62,33 @@ def cache_follower_solves():
     fixed_schedule_replay.solve_hard_follower = solve
 
 
-def run_batch(output, case, base, costs, lake_id, selected_ids):
-    """Run each Ottawa profile against this Lake Ontario supply and keep the private CSVs."""
-    from reservoir_control.experiments.coupled_cases import prepared_case
-    from reservoir_control.experiments.final_coupled_study import (
-        NativeReference,
-        OntarioModel,
-        evaluate,
-    )
+@lru_cache(maxsize=1)
+def worker_model():
+    """Load the verified native simulator once per worker."""
+    from reservoir_control.experiments.final_coupled_study import NativeReference, OntarioModel
 
-    model = OntarioModel(NativeReference())
+    return OntarioModel(NativeReference())
+
+
+@lru_cache(maxsize=1)
+def trained_agent(checkpoint):
+    """Keep one frozen CPU agent per worker for deterministic evaluation."""
+    import torch
+
+    from reservoir_control.controllers.ppo.agent import PPOAgent
+
+    torch.set_num_threads(1)
+    return PPOAgent.load(checkpoint)
+
+
+def run_batch(output, case, base, costs, lake_id, selected_ids, checkpoint=None):
+    """Run the requested policies on each exact input pair and keep the private CSVs."""
+    from reservoir_control.experiments.coupled_cases import prepared_case
+    from reservoir_control.experiments.final_coupled_study import evaluate
+
+    model = worker_model()
+    agents = [trained_agent(checkpoint)] if checkpoint else []
+    controllers = ["ppo"] if checkpoint else list(POLICIES.values())
     year = case["year"]
     directory = output / str(year)
     directory.mkdir(exist_ok=True)
@@ -104,10 +125,10 @@ def run_batch(output, case, base, costs, lake_id, selected_ids):
                 model,
                 [edited],
                 costs,
-                [],
+                agents,
                 ready,
                 recovery_mode="peak_protected",
-                controllers=list(POLICIES.values()),
+                controllers=controllers,
             )
             hashes = {file: digest(ready / file) for file in ("runs.csv", "trajectories.csv")}
             (ready / "checksums.json").write_text(json.dumps(hashes), encoding="utf-8")
@@ -117,11 +138,18 @@ def run_batch(output, case, base, costs, lake_id, selected_ids):
 
 def main():
     """Reproduce both references before dispatching the independent scenario batches."""
+    logging.basicConfig(format="%(message)s")
+    LOG.setLevel(logging.INFO)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("simulator", type=Path, help="Checkout of the website simulator revision")
     parser.add_argument("reference_runs", type=Path, help="Original three event-run directories")
     parser.add_argument("output", type=Path, help="Private directory for CSVs and the manifest")
     parser.add_argument("--workers", type=int, default=1, help="Number of simultaneous batches")
+    parser.add_argument(
+        "--ppo-training",
+        type=Path,
+        help="Run PPO alone using this seed's completed training directory",
+    )
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers must be positive")
@@ -172,6 +200,27 @@ def main():
         "heights_m3_s": LEVELS,
         "profiles": {river: profiles(river) for river in LEVELS},
     }
+    checkpoint = None
+    if args.ppo_training:
+        training = json.loads((args.ppo_training / "plan.json").read_bytes())
+        checkpoint = (args.ppo_training / "agent/final.pt").resolve()
+        agent = trained_agent(checkpoint)
+        check_sources(WEBSITE.parent, replay["revision"], training["sources_sha256"])
+        if (
+            training["upstream"] != plan["upstream"]
+            or training["costs"] != plan["costs"]
+            or training["mode"] != "train"
+            or training["recovery"] != "original"
+            or agent.seed not in training["seeds"]
+            or agent.steps != plan["design"]["training_decisions_per_seed"]
+        ):
+            raise ValueError("PPO checkpoint does not match the reference training protocol")
+        manifest["ppo"] = {
+            "seed": agent.seed,
+            "training_decisions": agent.steps,
+            "training_years": training["costs"]["training_years"],
+            "checkpoint_sha256": digest(checkpoint),
+        }
     output.mkdir(parents=True, exist_ok=True)
     manifest_path = output / "manifest.json"
     if manifest_path.exists() and json.loads(manifest_path.read_bytes()) != manifest:
@@ -188,10 +237,18 @@ def main():
         raise ValueError("Controller costs differ from the reference")
     for case in annual_cases(frame, starts, YEARS, base, design):
         year = case["year"]
-        run_batch(output, case, base, costs, 0, [0])
+        run_batch(output, case, base, costs, 0, [0], checkpoint)
         directory = output / str(year) / "0-0"
         rows = read_csv(directory / "trajectories.csv")
         summaries = {r["arm"]: r for r in read_csv(directory / "runs.csv")}
+        if checkpoint:
+            baseline = read_csv(args.reference_runs / "rule_curve_events/trajectories.csv")
+            baseline = [row for row in baseline if int(row["year"]) == year]
+            checked_case(rows, summaries["ppo"], replay["lake_ontario_limit_m"])
+            if replay_inputs(rows) != replay_inputs(baseline):
+                raise ValueError(f"Unmatched PPO reference inputs for {year}")
+            LOG.info("Checked PPO against the %s reference forcing.", year)
+            continue
         for policy, arm in POLICIES.items():
             reference = replay["years"][str(year)]["policies"][policy]
             result = checked_case(
@@ -199,7 +256,7 @@ def main():
             )
             if result != reference:
                 raise ValueError(f"Reference replay mismatch for {year} {arm}")
-        print(f"Reproduced all three {year} reference trajectories.", flush=True)
+        LOG.info("Reproduced all three %s reference trajectories.", year)
     with ProcessPoolExecutor(max_workers=args.workers, initializer=cache_follower_solves) as pool:
         jobs = []
         lake_profiles = profiles("lake_ontario")
@@ -223,11 +280,19 @@ def main():
                             costs,
                             lake_id,
                             selected[start : start + 8],
+                            checkpoint,
                         )
                     )
-        for job in as_completed(jobs):
+        for finished, job in enumerate(as_completed(jobs), start=1):
             year, lake_id = job.result()
-            print(f"Finished {year} Lake Ontario profile {lake_id}.", flush=True)
+            if finished % 50 == 0 or finished == len(jobs):
+                LOG.info(
+                    "Finished %d/%d batches (latest: %s, profile %s).",
+                    finished,
+                    len(jobs),
+                    year,
+                    lake_id,
+                )
 
 
 if __name__ == "__main__":

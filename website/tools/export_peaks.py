@@ -1,14 +1,17 @@
 """Verify closed-loop peak experiments and export the two public JSON files."""
 
+# ruff: noqa: PLC0415
+# Simulator imports must resolve to the checkout selected on the command line.
 import argparse
 import gzip
 import json
+import logging
 import math
 import sys
 import tempfile
 from pathlib import Path
 
-from export_replay import POLICIES, SERIES, START, YEARS, checked_case, read_csv
+from export_replay import POLICIES, SERIES, START, YEARS, checked_case, read_csv, replay_inputs
 from simulate_peaks import WEBSITE, digest, verify_source
 from spring_profiles import LEVELS, QUARTERS, QUARTERS_PER_INPUT, annual_change, profiles
 
@@ -185,7 +188,26 @@ def checked_trace(rows, summary, original, changes, lake_limit, config, roughnes
     return trace, [float(r["ontario_applied_m3_s"]) for r in valid], largest_excess
 
 
-def export_year(year, source, metadata, original, replay, config, roughness, round_d, tier):
+def policy_runs(path, year, seeds):
+    """Read each expected arm once, with its original seed and checksum."""
+    hashes = json.loads((path / "checksums.json").read_bytes())
+    if any(digest(path / f) != hashes[f] for f in ("runs.csv", "trajectories.csv")):
+        raise ValueError(f"Input checksum mismatch in {path}")
+    rows = read_csv(path / "trajectories.csv")
+    runs = read_csv(path / "runs.csv")
+    summaries = {r["arm"]: r for r in runs}
+    if (
+        len(runs) != len(seeds)
+        or summaries.keys() != seeds.keys()
+        or any(int(r["year"]) != year or int(r["seed"]) != seeds[r["arm"]] for r in rows + runs)
+    ):
+        raise ValueError(f"Unexpected policies, seed or year in {path}")
+    return rows, summaries, hashes["trajectories.csv"]
+
+
+def export_year(
+    year, source, metadata, original, replay, config, roughness, round_d, tier, ppo_source
+):
     """Index the actual run for each peak pair and store duplicate visible traces once."""
     dataset = {**metadata, "year": year, "scenarios": [], "traces": []}
     trace_ids = {}
@@ -195,22 +217,22 @@ def export_year(year, source, metadata, original, replay, config, roughness, rou
     for li, lake in enumerate(lake_profiles):
         for oi, ottawa in enumerate(ottawa_profiles):
             path = source / str(year) / f"{li}-{oi}"
-            hashes = json.loads((path / "checksums.json").read_bytes())
-            if any(digest(path / f) != hashes[f] for f in ("runs.csv", "trajectories.csv")):
-                raise ValueError(f"Input checksum mismatch in {path}")
-            rows = read_csv(path / "trajectories.csv")
-            summaries = {r["arm"]: r for r in read_csv(path / "runs.csv")}
-            if set(summaries) != set(POLICIES.values()) or any(
-                int(r["year"]) != year for r in rows
-            ):
-                raise ValueError(f"Missing policy or mixed years in {path}")
-            scenario = {
-                "profile_ids": [li, oi],
-                "policies": {},
-                "source_sha256": hashes["trajectories.csv"],
-            }
+            rows, summaries, source_hash = policy_runs(
+                path, year, dict.fromkeys(POLICIES.values(), -1)
+            )
+            scenario = {"profile_ids": [li, oi], "policies": {}, "source_sha256": source_hash}
+            policies = POLICIES
+            if ppo_source:
+                ppo_path = ppo_source / str(year) / f"{li}-{oi}"
+                records, summary, ppo_hash = policy_runs(
+                    ppo_path, year, {"ppo": metadata["ppo"]["seed"]}
+                )
+                scenario["ppo_source_sha256"] = ppo_hash
+                rows.extend(records)
+                summaries.update(summary)
+                policies = {**POLICIES, "ppo": "ppo"}
             decisions = {}
-            for policy, arm in POLICIES.items():
+            for policy, arm in policies.items():
                 selected = [r for r in rows if r["arm"] == arm]
                 trace, decisions[policy], excess = checked_trace(
                     selected,
@@ -223,12 +245,11 @@ def export_year(year, source, metadata, original, replay, config, roughness, rou
                     round_d,
                     tier,
                 )
-                if (
-                    li == oi == 0
-                    and checked_case(selected, summaries[arm], replay["lake_ontario_limit_m"])
-                    != replay["years"][str(year)]["policies"][policy]
-                ):
-                    raise ValueError("Reset differs from the website reference")
+                if li == oi == 0:
+                    reset = checked_case(selected, summaries[arm], replay["lake_ontario_limit_m"])
+                    annual = replay["years"][str(year)]["policies"][policy]
+                    if any(annual[field] != value for field, value in reset.items()):
+                        raise ValueError("Reset differs from the website reference")
                 key = json.dumps(trace, allow_nan=False)
                 if key not in trace_ids:
                     trace_ids[key] = len(dataset["traces"])
@@ -274,14 +295,45 @@ def write_bytes(path, payload):
         temp.unlink(missing_ok=True)
 
 
+def add_ppo_references(folder, manifest, replay, baselines):
+    """Match the PPO training provenance, annual starts, forcing and forecasts to the grid."""
+    run = json.loads((folder / "manifest.json").read_bytes())
+    for key in manifest:
+        if key != "driver_sha256" and run[key] != manifest[key]:
+            raise ValueError(f"PPO and the reference grid have different {key}")
+    agent = run["ppo"]
+    replay["ppo"] = {**agent, "reference_sha256": {}}
+    for year in YEARS:
+        rows, summaries, checksum = policy_runs(
+            folder / str(year) / "0-0", year, {"ppo": agent["seed"]}
+        )
+        baseline = baselines[year]["plan2014"]
+        if replay_inputs(rows) != replay_inputs(baseline):
+            raise ValueError(f"Unmatched reference forcing for PPO in {year}")
+        result = checked_case(rows, summaries["ppo"], replay["lake_ontario_limit_m"])
+        result["releases_different_from_baseline"] = sum(
+            float(a["ontario_applied_m3_s"]) != float(b["ontario_applied_m3_s"])
+            for a, b in zip(rows, baseline, strict=True)
+        )
+        replay["years"][str(year)]["policies"]["ppo"] = result
+        replay["ppo"]["reference_sha256"][str(year)] = checksum
+        baselines[year]["ppo"] = rows
+    return agent
+
+
 def main():
     """Keep raw runs private and export only the checked series plotted in the widget."""
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("simulator", type=Path)
     parser.add_argument("reference_runs", type=Path)
     parser.add_argument("grid_runs", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--ppo-runs", type=Path, help="Matched PPO runs from simulate_peaks.py")
+    parser.add_argument("--replay-output", type=Path, help="Four-policy annual replay JSON")
     args = parser.parse_args()
+    if bool(args.ppo_runs) != bool(args.replay_output):
+        parser.error("Supply --ppo-runs and --replay-output together")
     simulator = args.simulator.resolve()
     manifest = json.loads((args.grid_runs / "manifest.json").read_bytes())
     replay = json.loads((WEBSITE / "static/replay.json").read_bytes())
@@ -319,7 +371,7 @@ def main():
         for year in YEARS:
             baselines[year][policy] = [r for r in records if int(r["year"]) == year]
     metadata = {
-        "schema": 4,
+        "schema": 5 if args.ppo_runs else 4,
         "revision": replay["revision"],
         "native_revision": replay["native_revision"],
         "limits": {
@@ -335,6 +387,8 @@ def main():
         "reference_inflows": reference_curves(baselines),
         "profiles": manifest["profiles"],
     }
+    if args.ppo_runs:
+        metadata["ppo"] = add_ppo_references(args.ppo_runs, manifest, replay, baselines)
     outputs = {}
     audit = []
     for year in YEARS:
@@ -349,11 +403,13 @@ def main():
             roughness,
             native.utils.round_d,
             f_limit_target,
+            args.ppo_runs,
         )
         outputs[year] = dataset
         audit.extend(checks)
     args.destination.mkdir(parents=True, exist_ok=True)
-    readable = args.grid_runs / "spring-json"
+    verification_dir = args.ppo_runs or args.grid_runs
+    readable = verification_dir / "spring-json"
     readable.mkdir(exist_ok=True)
     for year, dataset in outputs.items():
         raw = json_bytes(dataset)
@@ -366,9 +422,15 @@ def main():
         "json_sha256": {str(y): digest(readable / f"peaks-{y}.json") for y in YEARS},
         "checks": audit,
     }
-    write_bytes(args.grid_runs / "spring-verification.json", json_bytes(receipt))
-    print(
-        f"Verified {len(audit)} trajectories. Largest combined-flow excess: {max(r['max_cap_excess_m3_s'] for r in audit):.3g} m3/s."
+    if args.replay_output:
+        write_bytes(args.replay_output, json_bytes(replay))
+        receipt["replay_sha256"] = digest(args.replay_output)
+        receipt["ppo"] = metadata["ppo"]
+    write_bytes(verification_dir / "spring-verification.json", json_bytes(receipt))
+    logging.info(
+        "Verified %d trajectories. Largest combined-flow excess: %.3g m3/s.",
+        len(audit),
+        max(r["max_cap_excess_m3_s"] for r in audit),
     )
 
 

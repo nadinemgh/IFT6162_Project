@@ -43,6 +43,11 @@ def read_csv(path):
         return list(csv.DictReader(stream))
 
 
+def replay_inputs(rows):
+    """Identify the initial state, realized inputs and issued forecasts of a replay."""
+    return [rows[0][key] for key in START], [[row[key] for key in FORCING] for row in rows]
+
+
 def check_sources(repository, revision, hashes):
     """Match the run's code and configuration hashes to the named Git revision."""
     for original_path, expected in hashes.items():
@@ -204,10 +209,7 @@ def export(root, repository, revision):
             if int(summary["year"]) != year or any(int(r["year"]) != year for r in rows):
                 raise ValueError(f"{case} has a mismatched calendar year")
             result = checked_case(rows, summary, lake_limit)
-            conditions = (
-                [rows[0][key] for key in START],
-                [[r[key] for key in FORCING] for r in rows],
-            )
+            conditions = replay_inputs(rows)
             if conditions != matched_conditions.setdefault(year, conditions):
                 raise ValueError(f"Initial state, forcing or issued forecasts differ for {year}")
             years[str(year)]["design"] = summary["design"]
@@ -243,12 +245,7 @@ def main():
         text=True,
     ).strip()
     replay = export(args.runs, args.repository, revision)
-    payload = json.dumps(
-        replay,
-        ensure_ascii=False,
-        allow_nan=False,
-        separators=(",", ":"),
-    )
+    payload = json.dumps(replay, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", dir=args.output.parent, delete=False
     ) as stream:
@@ -263,7 +260,7 @@ def main():
         ordinary = policies["ordinary"]["lake_ontario_release_m3_s"]
         anticipating = policies["anticipating"]["lake_ontario_release_m3_s"]
         matches = sum(a == b for a, b in zip(ordinary, anticipating, strict=True))
-        print(
+        print(  # noqa: T201 - report the CLI verification result
             f"{year}: identical executed Lake Ontario releases on {matches} of {len(ordinary)} dates"
         )
 

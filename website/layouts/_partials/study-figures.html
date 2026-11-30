@@ -1,43 +1,18 @@
-{{ $benchmark := hugo.Data.shared_benchmark }}
-{{ $report := printf "https://github.com/vdandenault/IFT6162_Project/blob/%s/SUMMARY_OF_RESULTS.MD" $benchmark.revision }}
-<section class="study-figures" aria-labelledby="spring-policy-figures">
-  <h3 id="spring-policy-figures" tabindex="-1">When did the two MPCs choose different releases?</h3>
-  <p>In a second hard-limit experiment, the team tested earlier Lake Ontario releases, a lower spring storage target on the Ottawa River and an operating check for the start of navigation season. At each decision both MPCs tested the same five forecast scenarios. They had to choose one first Lake Ontario release that left a feasible continuation in every scenario.</p>
-  <div data-replay-panel hidden>
-    {{ partial "replay-controls.html" (dict "label" "Spring policy figures" "yearOnly" true) }}
-  </div>
-  {{ range slice "2017" "2019" }}
-    {{ $finding := cond (eq . "2017") "In 2017 both hard-limit paths end before the first April release." "In 2019 the hard-limit release paths diverge slightly. Both planners still stop before the fourth April release." }}
-    {{ partial "study-figure.html" (dict "year" . "file" (printf "spring_flood_replay_%s" .) "width" 2730 "height" 1680
-      "label" (printf "the %s spring policy figure" .) "alt" (printf "March–June %s releases at both dams and levels at Lake Ontario and Pointe-Claire. The team's benchmark continues through June. %s" . $finding)
-      "caption" (printf "%s The vertical line marks that decision. The dashed brown lines mark the flood limits." $finding)) }}
+<section class="study-figures" aria-labelledby="historical-comparison">
+  <h3 id="historical-comparison" tabindex="-1">Releases and impacts over 20 years</h3>
+  <p>Each figure shows one simulated outcome alongside releases from Lake Ontario and the Ottawa reservoir over 2001–2020. The two MPC traces coincide. PPO shows the mean of five trained policies. Shading marks the 2017 and 2019 flood years, and each break starts a new annual simulation.</p>
+  {{ range $index, $measure := slice
+    (dict "key" "operating_reward" "annual" "cost" "title" "Operating reward" "outcome" "the negative operating cost")
+    (dict "key" "upstream_coastal" "title" "Upstream coastal impacts" "outcome" "buildings affected upstream")
+    (dict "key" "downstream_coastal" "title" "Downstream coastal impacts" "outcome" "buildings affected downstream")
+    (dict "key" "hydropower_value" "title" "Hydropower value" "outcome" "the dollar value of hydropower production")
+    (dict "key" "recreational_boating" "title" "Recreational boating costs" "outcome" "the dollar cost to recreational boating") }}
+    <details class="study-sources" name="historical-measure"{{ if eq $index 0 }} open{{ end }}>
+      <summary>{{ .title }}</summary>
+      {{ partial "study-figure.html" (dict "file" (printf "macro_%s" .key) "width" 3780 "height" 1743 "label" .title
+        "alt" (printf "Quarter-month comparison of %s and releases at both dams for the Plan 2014 baseline, forecast-based MPC, Stackelberg MPC and PPO." .outcome)
+        "caption" "Each year contains 48 quarter-months.") }}
+      <a href="{{ printf "figures/%s.png" (.annual | default .key) | relURL }}" target="_blank" rel="noopener">{{ if .annual }}Annual operating cost{{ else }}Annual totals{{ end }} by policy</a>
+    </details>
   {{ end }}
-  <p>The team reports zero flood exposure over the periods each planner completed. Stackelberg MPC finished 15 of 20 historical years and forecast-based MPC finished 14. The difference was 2011, when Stackelberg finished all 48 quarter-months and forecast-based MPC stopped after 19. On the 14 years both finished, Stackelberg’s mean operating cost was 1.9% higher. The <a href="#hard-flood-replay">playable hard-limit replay</a> uses the standard settings, for which we have the quarter-month records. <a href="{{ $report }}#hard-limit-mpc">Team results</a></p>
-  <details class="study-sources">
-    <summary>Which years did the planners finish?</summary>
-    {{ partial "study-figure.html" (dict "file" "hard_limit_completion" "width" 2604 "height" 1344 "label" "the completion and cost comparison"
-      "alt" "Both planners stopped in 2005, 2017, 2018, 2019 and 2020. Forecast-based MPC also stopped in 2011."
-      "caption" "On years both planners finished, mean annual cost was 0.08782 for forecast-based MPC and 0.08947 for Stackelberg MPC.") }}
-  </details>
-  <details class="study-sources">
-    <summary>Could earlier releases have made enough room?</summary>
-    <p>Starting in January, the team gave larger feasible releases priority. Lake Ontario was 5.1 cm lower at the 2017 stop and about 1.5 cm lower in 2019. Both stops persisted. In 2017 even the optimistic bound of 12.4 cm fell short of the 22.4 cm needed under the ice limit.</p>
-    <p>The 2019 calculation held Ottawa’s releases fixed and kept Lake Ontario levels at or below the archived path. That allowed at most 2.2 cm of extra room, against 7.2–7.3 cm needed. Four schedules from a search that could move both rivers failed the native operating checks. An earlier coordinated release that Ottawa would choose for itself remains an open question.</p>
-    {{ partial "study-figure.html" (dict "file" "flood_case_headroom" "width" 2604 "height" 1323 "label" "the flood headroom comparison"
-      "alt" "Additional room on Lake Ontario at the missed release in centimetres, comparing January releases, an optimistic upper bound and the issued forecast requirement in each flood year."
-      "caption" "The January experiment measured how much lower the lake could be at the April stop. Its 2019 bound applies only with the archived Ottawa releases and the stated lake-level restriction.") }}
-  </details>
-  <h3 id="historical-comparison" tabindex="-1">What happened across the historical years?</h3>
-  {{ $reserved := $benchmark.annual_means.reserved }}
-  <p>We reran the three release policies on the 18 years from 2001 to 2020 outside the two flood springs. Both MPCs chose the same releases at both dams. Their mean annual operating score was {{ printf "%.4f" $reserved.ordinary.cost }}, and their mean Lake Ontario flood exposure was {{ printf "%.4f" $reserved.ordinary.exposure }} m·quarter-months.</p>
-  <details class="study-sources">
-    <summary>Compare with the team’s four-policy figures</summary>
-    <p>Vincent’s figures show each year behind the <a href="#policy-scorecard">performance comparison</a>. That comparison also explains the difference between the archived and reproduced Plan 2014 results.</p>
-    <ul>
-      {{ range slice (slice "cost" "Operating cost") (slice "upstream_coastal" "Upstream coastal impacts") (slice "downstream_coastal" "Downstream coastal impacts") (slice "hydropower_value" "Hydropower energy value") (slice "recreational_boating" "Recreational boating costs") }}
-        <li><a href="{{ printf "figures/%s.png" (index . 0) | relURL }}" target="_blank" rel="noopener">{{ index . 1 }}</a></li>
-      {{ end }}
-    </ul>
-    <p>The shaded years, 2017 and 2019, were used in development. The later 20-year hard-limit experiment includes them and the 18 benchmark years. Its completion counts describe this historical sample.</p>
-  </details>
 </section>

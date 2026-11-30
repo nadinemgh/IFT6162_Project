@@ -4,7 +4,6 @@ import {
 } from "chart.js";
 import DataLabels from "chartjs-plugin-datalabels";
 import { startPeakExplorer } from "./peak-explorer.js";
-import { updateImpactFigures } from "./impact-figures.js";
 import { startHardFloodReplay } from "./hard-flood-replay.js";
 
 /** Show the same tooltip as a pointer for the previous or next plotted value. */
@@ -231,4 +230,3 @@ function showFigure(figure) {
 document.fonts.ready.then(() => document.querySelectorAll(".river-graph").forEach(showFigure));
 document.fonts.ready.then(() => startPeakExplorer(Chart, theme));
 document.fonts.ready.then(() => startHardFloodReplay(Chart, theme));
-document.addEventListener("replay-case-change", event => updateImpactFigures(Chart, theme, event.detail));

@@ -29,10 +29,10 @@ function stoppedRuns(data, scenario) {
     if (!groups.has(text)) groups.set(text, []);
     groups.get(text).push(policyNames[policy]);
   }
-  return [...groups].map(([text, names]) => (names.length === 3 ? "All three policies" : names.join(" and ")) + text).join(" ");
+  return [...groups].map(([text, names]) => (names.length === 4 ? "All four policies" : names.join(" and ")) + text).join(" ");
 }
 
-/** Use the same saved run for both displayed inputs and all three policy traces. */
+/** Use the same saved run for both displayed inputs and all four policy traces. */
 export function startPeakExplorer(Chart, theme) {
   const section = document.querySelector("#spring-inflows");
   const status = section.querySelector("[data-peak-loading]");
@@ -68,8 +68,9 @@ export function startPeakExplorer(Chart, theme) {
     const same = scenario.equal_releases;
     let finding = "The two MPCs chose the same Lake Ontario release on " + same + " of " + count + " displayed decision dates.";
     if (count) {
-      const peak = s => Math.max(...data.traces[s.policies.ordinary].lake_ontario_level_m.slice(0, count)).toFixed(3);
-      finding += " Forecast-based MPC reached " + peak(scenario) + " m on Lake Ontario. The unedited reference reached " + peak(data.scenarios[0]) + " m over the same dates.";
+      const peak = policy => Math.max(...data.traces[scenario.policies[policy]].lake_ontario_level_m.slice(0, count)).toFixed(3);
+      finding += " Over those dates, Lake Ontario peaked at " + peak("plan2014") + " m under Plan 2014, " +
+        peak("ordinary") + " m under forecast-based MPC, " + peak("anticipating") + " m under Stackelberg MPC and " + peak("ppo") + " m under PPO.";
     }
     if (count < data.quarters.length) {
       finding += count ? " The last common valid step was " + dateLabel(data.quarters[count - 1]) + "." : " The policies had no shared spring decision.";
@@ -93,7 +94,7 @@ export function startPeakExplorer(Chart, theme) {
       }
       const loaded = await cache.get(year);
       if (wantedYear !== year) return;
-      if (loaded.schema !== 4 || loaded.quarters_per_input !== 3 || String(loaded.year) !== year) {
+      if (loaded.schema !== 5 || loaded.quarters_per_input !== 3 || String(loaded.year) !== year) {
         throw new Error("Unexpected four-interval inflow data");
       }
       data = loaded;

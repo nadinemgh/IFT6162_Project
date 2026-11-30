@@ -64,7 +64,7 @@ lake_cost:
     - [Scoring a release, src/reservoir_control/experiments/final_coupled_env.py#L178-L194]
   title: Stage cost
   id: lake-ontario-cost-function
-  intro: "After each executed release, we use this stage cost to score all three policies. Forecast-based and Stackelberg MPC also use it to choose their releases, using predicted levels over the planning horizon. The [Plan 2014 baseline](#plan-2014-baseline-selection) chooses the feasible first release closest to today’s rule request."
+  intro: "We use this stage cost to score each executed release in the [four-policy benchmark](#policy-scorecard). Forecast-based and Stackelberg MPC also use it to choose their releases, using predicted levels over the planning horizon. The [Plan 2014 baseline](#plan-2014-baseline-selection) chooses the feasible first release closest to today’s rule request."
   latex: >-
     c_k^{\mathrm{LO}} =
     \underbrace{[h_{k+1}^{\mathrm{LO}}-75.50]_+^2}_{\text{High water on Lake Ontario}}
@@ -222,7 +222,7 @@ lake_baseline:
     - [Feasibility checks, src/reservoir_control/experiments/coupled_planning.py#L209-L232]
   title: How the Plan 2014 baseline chooses a release
   id: plan-2014-baseline-selection
-  example: "After each release, the simulator charges the baseline the same [stage cost](#lake-ontario-cost-function) it charges the two MPCs. A completed year also includes the [terminal cost](#lake-ontario-terminal-cost). The [annual operating cost](#operating-impacts) adds them up."
+  example: "After each release, the simulator charges the baseline the same [stage cost](#lake-ontario-cost-function) it charges the two MPCs. A completed year also includes the [terminal cost](#lake-ontario-terminal-cost). The [annual operating cost](#policy-scorecard) adds them up."
   latex: |-
     \vec{Q}_{\mathrm{baseline}}^{\mathrm{LO},\star}\in
     \operatorname*{arg\,min}_{\vec{Q}^{\mathrm{LO}}\in\mathcal A_t}
@@ -324,6 +324,22 @@ ottawa_response:
     - ['\vec{Q}^{\mathrm{OR},\star}(\vec{Q}^{\mathrm{LO}})', 'Ottawa releases that minimize its own cost for this announcement (m³/s).']
     - ['\operatorname{route}_t', 'Routes those releases to Lake St. Louis and includes water already in transit.']
     - ['\vec{a}_t^\star(\vec{Q}^{\mathrm{LO}})', 'Ottawa arrivals at Lake St. Louis predicted for this particular schedule (m³/s).']
+
+ppo_objective:
+  title: Training objective
+  id: ppo-training-objective
+  code:
+    - [View code, https://github.com/vdandenault/IFT6162_Project/blob/3bf89a62a8987033b5a5f2d402cb713dfcb24de8/src/reservoir_control/controllers/ppo/agent.py#L108-L150]
+    - [Parameters, https://github.com/vdandenault/IFT6162_Project/blob/3bf89a62a8987033b5a5f2d402cb713dfcb24de8/src/reservoir_control/controllers/ppo/agent.py#L12-L26]
+    - [Reward, https://github.com/vdandenault/IFT6162_Project/blob/3bf89a62a8987033b5a5f2d402cb713dfcb24de8/src/reservoir_control/experiments/final_coupled_env.py#L185-L209]
+    - [Failure penalty, https://github.com/vdandenault/IFT6162_Project/blob/3bf89a62a8987033b5a5f2d402cb713dfcb24de8/configs/coupled.json#L40-L43]
+  latex: >-
+    \max_{\theta}\,\mathbb{E}_{\pi_\theta}\!\left[r_0 + 0.995\,r_1 + 0.995^2\,r_2 + \cdots\right]
+  symbols:
+    - ['\theta', 'Weights of the neural network that chooses the release adjustment.']
+    - ['\mathbb{E}_{\pi_\theta}', 'Average over simulated training runs. In each run the policy samples adjustments using the probabilities given by its network.']
+    - ['r_0,r_1,r_2,\ldots', 'Rewards in successive quarter-months, up to the end of the run.']
+    - ['0.995', 'Discount per quarter-month. Each reward counts 0.995 times as much as it would one quarter-month earlier.']
 
 stackelberg_mpc:
   code:

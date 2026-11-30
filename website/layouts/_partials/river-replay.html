@@ -10,7 +10,7 @@
   <p class="replay-status" role="status">Loading trajectories…</p>
   <noscript><p><a href="{{ "replay.json" | relURL }}">Open the trajectory data</a> or enable JavaScript for playback.</p></noscript>
   <div data-replay-panel hidden>
-    {{ partial "replay-controls.html" (dict "id" .id "label" .title "annual" true "yearOnly" true "timeline" true) }}
+    {{ partial "replay-controls.html" (dict "id" .id "label" .title "annual" true "timeline" true) }}
     <div class="charts">
       {{ range .fields }}
         {{ $chart := index $fields . }}
@@ -24,5 +24,13 @@
     </div>
     {{ with .limit }}<p class="threshold-note"><span class="limit-key" aria-hidden="true"></span> {{ . | markdownify }}</p>{{ end }}
     {{ with .finding }}<p class="scenario-note">{{ . | markdownify }}</p>{{ end }}
+    {{ with .ppoRun }}
+      {{ $seed := .ppo.seed }}
+      {{ range $year, $run := .years }}
+        {{ with $run.policies.ppo }}
+          <p class="scenario-note" data-flood-year="{{ $year }}">In {{ $year }}, PPO (seed {{ $seed }}) {{ if .releases_different_from_baseline }}chose a different Lake Ontario release from the Plan 2014 baseline on {{ .releases_different_from_baseline }} of {{ len .lake_ontario_release_m3_s }} dates.{{ else }}matched the Plan 2014 baseline’s Lake Ontario release on all {{ len .lake_ontario_release_m3_s }} dates.{{ end }}</p>
+        {{ end }}
+      {{ end }}
+    {{ end }}
   </div>
 </section>
