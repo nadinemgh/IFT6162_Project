@@ -1,4 +1,4 @@
-"""Regenerate the sixteen physical-only benchmark figures from executed runs and observations."""
+"""Regenerate the physical-only benchmark figures and the comparison with Board releases."""
 
 import argparse
 import json
@@ -7,9 +7,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+from matplotlib.dates import DateFormatter, MonthLocator
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
+from matplotlib.ticker import StrMethodFormatter
 from physical_data import (
     ARMS,
     COHORTS,
@@ -23,9 +25,10 @@ from physical_data import (
     YEARS,
     prepare,
     published_baseline,
-    sha256,
 )
 from plot_style import BG, GRID, INK, MUTED, style
+
+from reservoir_control.evaluation.provenance import digest
 
 POLICIES = {
     "rule_curve": ("Plan 2014 baseline", "#3a5c85", "-"),
@@ -99,9 +102,11 @@ def year_axis(ax, macro=False):
 
 
 def save(fig, output, name, note):
-    """Write a chart and its interpretation on the same canvas."""
+    """Write the annotated chart and return its path for the figure manifest."""
     fig.text(0.07, 0.038, note, color=MUTED, fontsize=9.4)
-    fig.savefig(output / (name + ".png"), dpi=150, facecolor=BG)
+    path = output / (name + ".png")
+    fig.savefig(path, dpi=150, facecolor=BG)
+    return path
 
 
 def annual_plot(annual, metric, output, original_baseline):
@@ -190,7 +195,7 @@ def annual_plot(annual, metric, output, original_baseline):
         note = "Annual totals cover 48 quarter-months. Shading marks 2017 and 2019. Coastal totals count a building again in each period it is affected."
         if "coastal" not in metric:
             note = "Annual totals cover 48 quarter-months. Shading marks 2017 and 2019. Dollar values come from the simulator’s impact model."
-    save(fig, output, metric, note)
+    return save(fig, output, metric, note)
 
 
 def macro_plot(periods, metric, output):
@@ -234,7 +239,7 @@ def macro_plot(periods, metric, output):
         + (" and operating reward." if reward else ".")
         + " Ottawa releases and impact estimates come from the models. Shading marks the flood years."
     )
-    save(fig, output, "macro_" + ("operating_reward" if reward else metric), note)
+    return save(fig, output, "macro_" + ("operating_reward" if reward else metric), note)
 
 
 def spring_plot(periods, year, output, shoreline_target):
@@ -277,11 +282,127 @@ def spring_plot(periods, year, output, shoreline_target):
         ax.set_title(name, loc="left", fontsize=11, weight="bold")
         ax.set_xticks([10.5, 14.5, 18.5, 22.5], ["Mar", "Apr", "May", "Jun"])
         ax.set_xlim(8.5, 24.5)
-    save(
+    return save(
         fig,
         output,
         f"spring_flood_replay_{year}",
         "Tan marks the Lake Ontario flood threshold and the range of Pointe-Claire targets across the displayed paths. Ottawa reservoir releases are synthetic.",
+    )
+
+
+def release_comparison(periods, historical, board_csv, output):
+    """Compare official weekly flows and simulated quarter-monthly releases with observations."""
+    board = (
+        pd.read_csv(board_csv, parse_dates=["week_ending"]).set_index("week_ending").sort_index()
+    )
+    calendar = pd.read_csv(
+        historical, usecols=["year", "quarter_month", "start"], parse_dates=["start"]
+    )
+    rows = (
+        "Official Plan 2014",
+        "Simulated baseline",
+        "Forecast-based MPC",
+        "Stackelberg MPC",
+        "PPO",
+    )
+    fig = Figure(figsize=(12, 10.3), facecolor=BG)
+    fig.text(
+        0.04,
+        0.951,
+        "Lake Ontario releases in the two flood years",
+        size=21,
+        weight="bold",
+        color=INK,
+    )
+    fig.text(
+        0.04,
+        0.919,
+        "Each panel shows how closely a prescribed or simulated release tracked the operators’ actual release.",
+        color=MUTED,
+    )
+    axes = fig.subplots(len(rows), 2, sharex="col", sharey=True)
+    fig.subplots_adjust(left=0.209, right=0.978, bottom=0.108, top=0.823, wspace=0.12, hspace=0.46)
+    handles = [
+        Line2D([], [], color=INK, lw=2.6, label="Actual release"),
+        Line2D([], [], color="#5b688b", ls="--", lw=1.8, label="Prescribed or simulated release"),
+        Line2D(
+            [],
+            [],
+            color="#b65c22",
+            marker="o",
+            ls="",
+            label="Example of an authorized flood deviation",
+        ),
+    ]
+    fig.legend(
+        handles=handles, loc="upper left", bbox_to_anchor=(0.032, 0.909), ncols=3, frameon=False
+    )
+    for col, year in enumerate(FLOODS):
+        weekly = board.loc[str(year)]
+        first_week = "2017-01-13" if year == 2017 else "2019-01-04"
+        if not weekly.index.equals(pd.date_range(first_week, f"{year}-12-31", freq="W-FRI")):
+            raise ValueError(f"Incomplete Board weekly observations in {year}")
+        daily = pd.Timedelta(days=1)
+        week_edges = (weekly.index - 6 * daily).append(weekly.index[-1:] + daily)
+        by_period = periods.xs(year, level="year")[RELEASES[0]].unstack("arm").reindex(range(1, 49))
+        starts = pd.DatetimeIndex(
+            calendar[calendar.year == year].sort_values("quarter_month").start
+        )
+        end = pd.Timestamp(year + 1, 1, 1)
+        period_edges = starts.append(pd.DatetimeIndex([end]))
+        comparisons = [(week_edges, weekly.actual_m3_s, weekly.plan_m3_s, "#5b688b")]
+        comparisons.extend(
+            (period_edges, by_period[HISTORY], by_period[arm], POLICIES[arm][1]) for arm in ARMS
+        )
+        for row, (edges, actual, policy, color) in enumerate(comparisons):
+            ax = axes[row, col]
+            if actual.isna().any() or policy.isna().any():
+                raise ValueError(f"Missing {rows[row]} release in {year}")
+            ax.stairs(actual, edges, baseline=None, color=INK, lw=2.4)
+            ax.stairs(policy, edges, baseline=None, color=color, lw=1.8, ls="--")
+            ax.set_title(
+                f"Mean absolute gap   {(actual - policy).abs().mean():,.0f} m³/s",
+                loc="right",
+                size=8.5,
+                color=MUTED,
+                pad=3,
+            )
+            axes_style(ax, "")
+            if col == 0:
+                ax.text(
+                    -0.44,
+                    0.60,
+                    rows[row],
+                    transform=ax.transAxes,
+                    color=INK,
+                    size=10,
+                    weight="bold",
+                )
+                detail = ["Board prescription", "Rule-curve tracking", "", "", "Five-seed mean"][
+                    row
+                ]
+                ax.text(-0.44, 0.38, detail, transform=ax.transAxes, color=MUTED, size=9)
+        ax = axes[0, col]
+        ax.set_title(str(year), loc="left", size=14, weight="bold")
+        example = pd.Timestamp(f"{year}-06-23" if year == 2017 else f"{year}-08-16")
+        ax.plot(example - 3 * daily, weekly.at[example, "actual_m3_s"], "o", color="#b65c22", ms=6)
+        ax.set_xlim(pd.Timestamp(year, 1, 1), end - daily)
+        ax.xaxis.set_major_locator(MonthLocator(bymonth=range(1, 13, 2)))
+        ax.xaxis.set_major_formatter(DateFormatter("%b"))
+    axes[0, 0].set_yticks([6000, 8000, 10000])
+    axes[0, 0].yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+    fig.text(
+        0.04,
+        0.073,
+        "All flows in m³/s. The Board reports weekly means. Simulations and their observed comparison use 48 quarter-months per year.",
+        color=MUTED,
+        size=9.4,
+    )
+    return save(
+        fig,
+        output,
+        "lake_ontario_release_comparison",
+        "The Board recorded major deviations of +600 m³/s in the week ending 23 June 2017 and +490 m³/s in the week ending 16 August 2019.",
     )
 
 
@@ -325,7 +446,7 @@ def aggregate(annual, output):
         )
         ax.set_yticks(range(len(METRICS)), [x[0] for x in METRICS.values()])
         ax.tick_params(length=0, pad=5)
-    save(
+    benchmark = save(
         fig,
         output,
         "benchmark_aggregate",
@@ -359,12 +480,13 @@ def aggregate(annual, output):
     ax.grid(axis="x", color=GRID)
     values.set_xlim(-0.5, 2.5)
     values.axis("off")
-    save(
+    stackelberg = save(
         fig,
         output,
         "ontario_stackelberg_aggregate_performance",
         "Higher hydropower value is favorable. Lower values are favorable for the operating score, coastal impacts and boating cost.",
     )
+    return benchmark, stackelberg
 
 
 def flood_diagnostics(runs, annual, output):
@@ -393,7 +515,7 @@ def flood_diagnostics(runs, annual, output):
             fontsize=12,
         )
     axes[0].invert_yaxis()
-    save(
+    completion = save(
         fig,
         output,
         "hard_limit_completion",
@@ -431,12 +553,13 @@ def flood_diagnostics(runs, annual, output):
     fig.legend(
         handles, labels, loc="upper left", bbox_to_anchor=(0.062, 0.858), frameon=False, ncols=2
     )
-    save(
+    headroom = save(
         fig,
         output,
         "flood_case_headroom",
         "Lake Ontario uses its end-of-period level. Pointe-Claire uses the target for that period’s starting Lake Ontario level. PPO averages five seed-specific maxima.",
     )
+    return completion, headroom
 
 
 def main():
@@ -458,22 +581,15 @@ def main():
     plan = json.loads((args.results / "events/plan.json").read_bytes())
     args.output.mkdir(parents=True, exist_ok=True)
     style()
-    for metric in METRICS:
-        annual_plot(annual, metric, args.output, original_baseline)
-        macro_plot(periods, metric, args.output)
-    for year in FLOODS:
-        spring_plot(periods, year, args.output, plan["costs"]["ontario_flood_cap_m"])
-    aggregate(annual, args.output)
-    flood_diagnostics(runs, annual, args.output)
-    names = [
-        *METRICS,
-        *["macro_" + ("operating_reward" if m == "cost" else m) for m in METRICS],
-        *[f"spring_flood_replay_{y}" for y in FLOODS],
-        "benchmark_aggregate",
-        "ontario_stackelberg_aggregate_performance",
-        "hard_limit_completion",
-        "flood_case_headroom",
-    ]
+    figures = [annual_plot(annual, metric, args.output, original_baseline) for metric in METRICS]
+    figures.extend(macro_plot(periods, metric, args.output) for metric in METRICS)
+    shoreline_target = plan["costs"]["ontario_flood_cap_m"]
+    figures.extend(spring_plot(periods, year, args.output, shoreline_target) for year in FLOODS)
+    figures.extend(aggregate(annual, args.output))
+    figures.extend(flood_diagnostics(runs, annual, args.output))
+    board_csv = Path(__file__).resolve().parents[1] / "plot_inputs/board_weekly_outflows.csv"
+    hashes["published/board_weekly_outflows.csv"] = digest(board_csv)
+    figures.append(release_comparison(periods, args.historical, board_csv, args.output))
     manifest = {
         "native_commit": plan["upstream"]["commit"],
         "design": plan["design"],
@@ -485,7 +601,7 @@ def main():
         "mean_annual_costs": annual.cost.groupby("arm").mean().to_dict(),
         "original_baseline_flood_year_costs": original_baseline.loc[list(FLOODS)].to_dict(),
         "renderer_sha256": {
-            name: sha256(Path(__file__).with_name(name))
+            name: digest(Path(__file__).with_name(name))
             for name in ("physical_plots.py", "physical_data.py", "plot_style.py")
         },
         "flood_year_costs": json.loads(
@@ -493,10 +609,10 @@ def main():
             .loc[list(FLOODS)]
             .to_json(orient="index", double_precision=15)
         ),
-        "figures_sha256": {name + ".png": sha256(args.output / (name + ".png")) for name in names},
+        "figures_sha256": {path.name: digest(path) for path in figures},
     }
     (args.output / "physical_limits_manifest.json").write_text(
-        json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n"
     )
 
 

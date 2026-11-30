@@ -1,12 +1,12 @@
 """Read physical-only policy replays and score observed operations on the same calendar."""
 
-import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from reservoir_control.evaluation.provenance import digest
 from reservoir_control.systems.loslr.coupled import f_limit_target, load_protocol, operating_cost
 
 YEARS = tuple(range(2001, 2021))
@@ -36,11 +36,6 @@ PARTS = {
 RELEASES = ["ontario_applied_m3_s", "ottawa_executed_release_m3_s"]
 LEVELS = ["ontario_end_m", "pointe_claire_m"]
 MARGINS = ["lake_margin_m", "pc_margin_m"]
-
-
-def sha256(path):
-    """Identify the exact input or rendered file."""
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def score(frame, config):
@@ -96,7 +91,7 @@ def published_baseline(hashes):
         for suffix in ("flood_cases", "verification")
     ]
     for path in paths:
-        hashes[f"published/{path.parent.name}/runs.csv"] = sha256(path)
+        hashes[f"published/{path.parent.name}/runs.csv"] = digest(path)
     rows = (
         pd.concat([pd.read_csv(path) for path in paths])
         .query("arm == 'rule_curve'")
@@ -131,7 +126,7 @@ def read_replays(root, config):
         ):
             raise ValueError(f"Wrong experimental protocol in {folder}")
         for name in ("runs.csv", "trajectories.csv", "plan.json"):
-            hashes[f"{group}/{name}"] = sha256(folder / name)
+            hashes[f"{group}/{name}"] = digest(folder / name)
         summaries.append(pd.read_csv(folder / "runs.csv"))
         traces.append(pd.read_csv(folder / "trajectories.csv"))
     runs = pd.concat(summaries, ignore_index=True).set_index(KEY).sort_index()
@@ -188,7 +183,7 @@ def prepare(root, historical):
     config = load_protocol()
     runs, replays, hashes = read_replays(root, config)
     obs = read_historical(historical, config)
-    hashes["historical_quarter_months"] = sha256(historical)
+    hashes["historical_quarter_months"] = digest(historical)
     frame = pd.concat([replays, obs], ignore_index=True)
     values = [*METRICS, *PARTS]
     curves = [*values, *RELEASES, *LEVELS, "downstream_target_m", *MARGINS]

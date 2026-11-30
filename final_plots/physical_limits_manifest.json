@@ -67,7 +67,8 @@
     "reserved/plan.json": "e55d9034c4b1d0d2d63d2a19cf24ca26d2ba9d47f9840dbc1593d73536d1b9ec",
     "historical_quarter_months": "ecd3ac28ed1d5e921003e3a43b0f89f59b1dc5fe5794b7e3897e60ecf2100baf",
     "published/final_four_controller_flood_cases_v1/runs.csv": "4b6a99fb144baa16941183c872c1140aca33196af2f81a995ccbef7457bb638d",
-    "published/final_four_controller_verification_v1/runs.csv": "3ce501656ba6bbd80590d2afa413c7b51e20b19d8c4e9d29fc578083cfa9b511"
+    "published/final_four_controller_verification_v1/runs.csv": "3ce501656ba6bbd80590d2afa413c7b51e20b19d8c4e9d29fc578083cfa9b511",
+    "published/board_weekly_outflows.csv": "7175858e18b7ce550e53823a74c8757fcc010b99e1f02e47d960a8de2d63f8fd"
   },
   "complete_runs": 160,
   "runs": 160,
@@ -83,8 +84,8 @@
     "2019": 0.854690276328179
   },
   "renderer_sha256": {
-    "physical_plots.py": "4cdbfa750df86d119d416c70e93b8006cc801da92307d4c7b29be5ec14d03f1e",
-    "physical_data.py": "7f93641f7e21c0c21f9884a40f6028cd183185043e8c38c67c3d695541abf6cd",
+    "physical_plots.py": "50e1623d87e23f6602688107f5afbc51a6c3e75add6449e536b09c397ea6d512",
+    "physical_data.py": "2f2fbe18f995686b1e920df1f2078b27623f5a1479a818364fae05eb25369632",
     "plot_style.py": "40557f82aca649502729b04d6d31f88207286968cfb0cfefceb70589ca061c50"
   },
   "flood_year_costs": {
@@ -119,6 +120,7 @@
     "benchmark_aggregate.png": "4b772d0d39c18acd5264500fce5688c63dad137307605910e40cea5d87f2fdb6",
     "ontario_stackelberg_aggregate_performance.png": "707eedae5fa37c995f5ec6e1b42fc290d19cd074fa2184372f159b0a22a06067",
     "hard_limit_completion.png": "beead8bc448351631d7c89a140df9f07db06f222bbbc8a1f9922b63573525031",
-    "flood_case_headroom.png": "80b762d5a8bbe9d5d009d5a50cf75e1473e26469bf9180b0967969aa8142d9e9"
+    "flood_case_headroom.png": "80b762d5a8bbe9d5d009d5a50cf75e1473e26469bf9180b0967969aa8142d9e9",
+    "lake_ontario_release_comparison.png": "c485a60fbeeb1a3387233ba6b9b4920c23f6017c2872293f2d1fe68b201bf90d"
   }
 }
