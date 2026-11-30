@@ -18,6 +18,7 @@
   --chart-grid: #dbe5eb;
   --baseline: #304757;
   --controller: var(--water);
+  --ppo: #286a4c;
   --flow-lake: var(--water);
   --flow-ottawa: var(--baseline);
   --limit: #764d21;
@@ -67,13 +68,13 @@ h1, h2, h3, p, figure {
   margin: 0;
 }
 
-h1, h2, .results h3 {
+h1, h2 {
   font-family: var(--serif);
   font-weight: 400;
   text-wrap: balance;
 }
 
-h2, .results h3 {
+h2 {
   font-size: clamp(2rem, 4vw, 3.55rem);
   line-height: 1.08;
   letter-spacing: -.04em;
@@ -1537,6 +1538,10 @@ h1 {
   stroke: var(--controller);
 }
 
+.chart[data-policy="ppo"] {
+  --controller: var(--ppo);
+}
+
 .plot .leader {
   stroke-width: 1px;
 }
@@ -1696,84 +1701,6 @@ h1 {
   border-left: 3px solid var(--hard-limit);
   padding-left: .75rem;
   font-weight: 600;
-}
-
-.results {
-  margin-top: 3rem;
-}
-
-.results h3 {
-  font-size: clamp(2rem, 3.4vw, 3rem);
-}
-
-#finding {
-  margin-top: .9rem;
-}
-
-.results > p {
-  max-width: 72ch;
-  margin-block: .7rem;
-}
-
-.impact-charts {
-  gap: 1.5rem clamp(1.25rem, 3vw, 3rem);
-  margin-block: 1rem;
-}
-
-.impact-charts figure {
-  min-width: 0;
-  padding-top: .8rem;
-  border-top: 1px solid var(--hairline);
-}
-
-.impact-charts figcaption, .impact-legend {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: .4rem 1.25rem;
-}
-
-.impact-charts figcaption {
-  justify-content: space-between;
-}
-
-.impact-charts h4 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.impact-change, .impact-unit, .impact-note {
-  color: var(--muted);
-  font-size: .9rem;
-}
-
-.impact-legend {
-  font-weight: 600;
-}
-
-.impact-legend span::before {
-  display: inline-block;
-  width: 1.75rem;
-  margin-right: .4rem;
-  border-bottom: 3px solid var(--controller);
-  vertical-align: middle;
-  content: "";
-}
-
-.impact-legend .legend-reference::before {
-  border-bottom: 2px dashed var(--baseline);
-}
-
-.impact-legend .legend-spring::before {
-  height: .65rem;
-  background: var(--spring-fill);
-  border: 0;
-}
-
-.impact-plot {
-  position: relative;
-  height: clamp(11rem, 16vw, 15rem);
-  margin-top: .5rem;
 }
 
 .table-wrap {
