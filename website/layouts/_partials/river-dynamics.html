@@ -1,0 +1,46 @@
+{{ $lake := eq .id "lake-ontario" }}
+{{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+{{ $model := printf "https://github.com/vdandenault/IFT6162_Project/blob/%s/src/reservoir_control" site.Params.equationCodeBranch }}
+{{ $native := printf "https://github.com/ksemmendinger/loslr_regulation_optimization/blob/%s/functions" $run.native_revision }}
+{{ $balance := cond $lake "lake_balance" "ottawa_balance" }}
+
+<section class="controller-math" aria-label="{{ .title }} equations">
+  {{ partial "math-topic.html" (dict "section" . "key" $balance "anchor" (printf "%s-balance" .id)) }}
+  {{ with (index hugo.Data.equations $balance).monthly_discharge }}
+    <div class="math-topic">
+      <h3 id="ottawa-monthly-discharge" tabindex="-1">Average Ottawa River discharge by month</h3>
+      <p>The Board’s Carillon record gives the measured discharge for each month and year. Its “Mean – Moyenne” row gives the long-term average for each calendar month. Each replay computes its forecast using only years before that replay. <a href="{{ .source }}" target="_blank" rel="noopener">Ottawa River Regulation Planning Board’s monthly discharge table</a></p>
+      <details class="study-sources">
+        <summary>See the 12 monthly averages at Carillon</summary>
+        <table>
+          <caption>Ottawa River discharge at Carillon, {{ .period }}</caption>
+          <thead><tr><th scope="col">Month</th><th scope="col">Mean discharge (m³/s)</th></tr></thead>
+          <tbody>
+            {{ range .months }}<tr><th scope="row">{{ index . 0 }}</th><td>{{ lang.FormatNumber 0 (index . 1) }}</td></tr>{{ end }}
+          </tbody>
+        </table>
+      </details>
+    </div>
+  {{ end }}
+  {{ if $lake }}
+    <div class="math-topic">
+      {{ partial "equation.html" (dict "equation" hugo.Data.equations.lake_rating "id" "lake-ontario-outflow" "title" "How we model Lake Ontario outflow") }}
+      <p class="math-source">The Caldwell and Fay open-water rating gives a reference flow at the midpoint lake level. The International Joint Commission documents its coefficient, exponent and elevation adjustment. In the flood replays, the operator chooses a total dam release and the simulator checks its operating limits. <a href="https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=27">Plan 2014, Annex B2.1</a> · <a href="{{ $native }}/release/ruleCurve.py#L99-L117">Native units</a> · <a href="{{ $model }}/systems/loslr/physics.py#L7-L32">Midpoint model</a></p>
+    </div>
+  {{ end }}
+
+  {{ $topics := slice "lake_horizon" "lake_controls" "lake_cost" "lake_terminal_cost" "lake_constraints" }}
+  {{ if not $lake }}
+    {{ $topics = slice "ottawa_horizon" "ottawa_controls" "ottawa_cost" "ottawa_terminal_cost" "ottawa_bounds" }}
+  {{ end }}
+  {{ range $topics }}
+    {{ partial "math-topic.html" (dict "section" $ "key" .) }}
+  {{ end }}
+  {{ if $lake }}
+    <p class="math-source">The <a href="#plan-2014-baseline">Plan 2014 baseline</a>, <a href="#ordinary-mpc">forecast-based MPC</a> and <a href="#anticipating-mpc">Stackelberg MPC</a> use this lake balance and these operating limits. After each simulated release, we use impact models from the third-party Lake Ontario–St. Lawrence River simulator to estimate the number of buildings affected by flooding, recreational boating costs, and hydropower value. We use those estimates to compare runs.
+      <a href="{{ $model }}/systems/loslr/operator.py#L55-L64">Impact models</a> ·
+      <a href="https://github.com/pierrelux/rlbook/blob/fe139e6794c668cf0882345228990d3a518d94ed/receding-horizon-control.md#the-receding-horizon-principle">Course formulation</a></p>
+  {{ else }}
+    <p class="math-source">All four policies use these Ottawa costs and constraints. For a given reservoir state and inflow forecast, Ottawa chooses the same releases under each candidate Lake Ontario schedule. Both rivers still contribute to the level at Pointe-Claire. <a href="#ottawa-river-optimization">Ottawa’s optimization</a></p>
+  {{ end }}
+</section>

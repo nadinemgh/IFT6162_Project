@@ -1,0 +1,12 @@
+{{ $forecast := eq .strategy "ordinary" }}
+<section class="controller-math" id="{{ cond $forecast "mpc-formulation" "stackelberg-formulation" }}" aria-label="{{ .title }} equations">
+  {{ if $forecast }}
+    {{ partial "math-topic.html" (dict "section" . "key" "ottawa_forecast" "anchor" "ordinary-mpc-system-dynamics") }}
+    {{ partial "math-topic.html" (dict "section" . "key" "forecast_mpc" "anchor" "lake-ontario-optimization") }}
+    <p class="math-source">The two operators apply the first step and replan next quarter-month. Lake Ontario scores with the fixed Ottawa forecast even when <a href="#ottawa-river-optimization">Ottawa’s optimized outlet release</a> differs from that forecast.</p>
+  {{ else }}
+    {{ partial "math-topic.html" (dict "section" . "key" "ottawa_response" "anchor" "anticipating-mpc-ottawa-best-response") }}
+    {{ partial "math-topic.html" (dict "section" . "key" "stackelberg_mpc") }}
+    <p class="math-source">For each candidate Lake Ontario plan, Stackelberg MPC uses the releases from <a href="#ottawa-river-optimization">Ottawa’s optimization</a> to predict the water level at Pointe-Claire. The physical-only runs score high water at both shorelines as a cost.</p>
+  {{ end }}
+</section>

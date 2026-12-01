@@ -1,0 +1,461 @@
+.river-details {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(2rem, 6vw, 6rem);
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+  padding-top: clamp(1.75rem, 3vw, 2.75rem);
+  border-top: 1px solid var(--hairline);
+}
+
+.river-details h3, .river-graph :is(h3, h4), .river-replay > :is(h3, h4), .overview h3, .caveats h3, .technology h3 {
+  margin: 0;
+  font: 400 clamp(1.55rem, 2.3vw, 2.15rem)/1.14 var(--serif);
+  letter-spacing: -.025em;
+}
+
+.math-topic :is(h3, h4) {
+  margin: 0;
+  font: 700 1rem/1.4 var(--sans);
+}
+
+.planning-section {
+  padding-block: clamp(2.5rem, 5vw, 4.75rem);
+  border-bottom: 2px solid var(--map-line);
+}
+
+.planning-overview > h3 {
+  margin-block: 1.5rem .6rem;
+  font: 400 clamp(1.55rem, 2.3vw, 2.15rem)/1.14 var(--serif);
+}
+
+.planning-overview > p {
+  max-width: 72ch;
+  margin-block: .65rem;
+}
+
+.planning-overview > .math-topic {
+  margin-top: 1.5rem;
+}
+
+.baseline-method > .content {
+  grid-column: 1 / -1;
+}
+
+.content .mpc-method-title {
+  margin: 0;
+  font: 400 clamp(1.75rem, 3vw, 2.7rem)/1.1 var(--serif);
+  letter-spacing: -.03em;
+}
+
+.planning-section > .section-next, .planning-overview > .section-next {
+  display: flex;
+  margin: 1.75rem 0 0 auto;
+}
+
+.equation-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem 1rem;
+}
+
+.equation-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0 .45rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  color: var(--muted);
+  font: 500 .875rem/1.4 var(--sans);
+  list-style: none;
+}
+
+.equation-links li, .equation-code {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+
+.equation-code {
+  padding-block: .25rem;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.equation-code:is(:hover, :focus-visible) {
+  color: var(--water);
+  text-decoration: underline;
+}
+
+.code-icon {
+  font: 600 .85em/1 monospace;
+}
+
+.river-details h4 {
+  margin: 0;
+  font: 650 1.1rem/1.35 var(--sans);
+}
+
+.content h3, .river-equations p + h3 {
+  margin-top: 1.6rem;
+}
+
+.river-equations p {
+  max-width: 54ch;
+  margin-top: .85rem;
+}
+
+.river-equations var {
+  font-family: var(--serif);
+  font-size: 1.06em;
+}
+
+.display-equation {
+  overflow-x: auto;
+  margin: 1rem 0 .7rem;
+  padding: .8rem .45rem;
+  border-inline-start: 3px solid var(--water);
+  background-color: var(--panel);
+  font-size: clamp(1.08rem, 1.65vw, 1.52rem);
+}
+
+.display-equation math {
+  margin-block: .4rem;
+}
+
+/* Leave clearance between Ottawa's signed storage error and its native MathML accent. */
+.math-topic:has(#ottawa-river-cost-function, #ottawa-river-terminal-cost) mover[accent="true"] > mo {
+  position: relative;
+  top: -.13em;
+}
+
+/* Respect the alignment of LaTeX's two-column aligned environment in native MathML. */
+.display-equation mtable[columnalign="right left"] > mtr > mtd:first-child {
+  text-align: right;
+}
+
+.display-equation mtable[columnalign="right left"] > mtr > mtd:nth-child(2) {
+  text-align: left;
+}
+
+.controller-math {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.math-topic + .math-topic {
+  margin-top: 1.5rem;
+}
+
+.math-topic .display-equation {
+  display: flex;
+  margin: .5rem 0;
+}
+
+.math-source {
+  margin-top: .85rem;
+  color: var(--muted);
+}
+
+.symbols {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: .34rem .9rem;
+  margin: .8rem 0 0;
+  font-size: .94rem;
+}
+
+.symbols dt, .symbols dd {
+  margin: 0;
+}
+
+.symbols dt {
+  color: var(--water);
+}
+
+.study-design {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.study-design > p {
+  max-width: 96ch;
+}
+
+.study-design :is(th, td) {
+  text-align: left;
+  vertical-align: top;
+  font-size: 1rem;
+}
+
+.study-design th[scope="row"] {
+  width: clamp(6rem, 18vw, 13rem);
+  font-weight: 600;
+}
+
+.study-design td {
+  width: 40%;
+}
+
+.target-levels {
+  max-width: 54ch;
+  margin-top: 1rem;
+}
+
+.plan-target-figure {
+  align-self: center;
+}
+
+.flood-photo img, .plan-target-figure img {
+  aspect-ratio: auto;
+}
+
+.caveats {
+  align-items: start;
+  row-gap: 1.5rem;
+}
+
+.caveats > h2 {
+  grid-column: 1 / -1;
+}
+
+.caveats .content h3 {
+  margin-top: 0;
+}
+
+.technology {
+  padding-block: clamp(3rem, 6vw, 5rem);
+}
+
+.technology-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem clamp(2rem, 6vw, 6rem);
+  margin-top: 1.8rem;
+}
+
+.technology-columns p {
+  margin-top: .75rem;
+  max-width: 58ch;
+}
+
+.model-note, .figure-period {
+  color: var(--muted);
+}
+
+.river-graph {
+  border-block: 1px solid var(--hairline);
+  background: var(--panel);
+  padding: clamp(1rem, 2.25vw, 2rem);
+}
+
+.river-examples {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: clamp(1rem, 2vw, 2rem);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.confluence-diagram {
+  align-self: center;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  border-block: 1px solid var(--hairline);
+  background: var(--panel);
+  text-align: center;
+  color: var(--muted);
+  font-size: .94rem;
+}
+
+.confluence-sources, .confluence-arrows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.confluence-diagram + .math-topic {
+  margin-top: 1.5rem;
+}
+
+.confluence-diagram strong {
+  display: block;
+  margin-bottom: .25rem;
+  color: var(--ink);
+  font: 500 clamp(1.2rem, 2vw, 1.65rem)/1.2 var(--serif);
+}
+
+.confluence-arrows {
+  align-items: center;
+  width: 52%;
+  aspect-ratio: 4 / 1;
+  margin: .5rem auto;
+}
+
+.confluence-arrows span {
+  position: relative;
+  height: 2px;
+  color: var(--flow-lake);
+  background: currentcolor;
+  transform: rotate(29deg);
+}
+
+.confluence-arrows span::after {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  width: .55rem;
+  height: .55rem;
+  border-block-start: 2px solid;
+  border-inline-end: 2px solid;
+  content: "";
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.confluence-arrows span + span {
+  color: var(--flow-ottawa);
+  transform: scaleX(-1) rotate(29deg);
+}
+
+.confluence-lake {
+  width: fit-content;
+  margin-inline: auto;
+  padding: .5rem 1.4rem;
+  border-radius: .3rem;
+  background: var(--ice);
+}
+
+.confluence-diagram figcaption {
+  margin-top: .9rem;
+  font-size: .9rem;
+}
+
+.figure-period {
+  margin-top: .4rem;
+  font-size: .9rem;
+}
+
+.river-plot {
+  position: relative;
+  height: clamp(11rem, 17vw, 14rem);
+  margin-block: 1.15rem;
+}
+
+.figure-note {
+  margin-top: .9rem;
+  font-size: .98rem;
+}
+
+.figure-data:not(.visually-hidden) {
+  margin-top: .5rem;
+  font-size: .9rem;
+}
+
+.figure-data summary {
+  color: var(--water);
+  font-weight: 600;
+  padding-block: .4rem;
+}
+
+.figure-data table {
+  margin-block: .5rem;
+}
+
+.curve-zoom {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: fit-content;
+  margin-top: .75rem;
+  font-size: .94rem;
+  cursor: pointer;
+}
+
+.curve-zoom input {
+  margin: 0;
+  accent-color: var(--controller);
+}
+
+.curve-table:not(.visually-hidden) {
+  max-height: 17rem;
+  overflow: auto;
+  margin-top: .75rem;
+}
+
+.curve-table th[scope="col"] {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+
+@media (width <= 48rem) {
+  .river-details, .technology-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .river-details {
+    gap: 1.75rem;
+    margin-top: .4rem;
+  }
+}
+
+@media (width <= 40rem) {
+  .study-design thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .study-design tbody tr {
+    display: grid;
+    gap: .65rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .study-design th[scope="row"], .study-design td {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .study-design td::before {
+    display: block;
+    color: var(--muted);
+    font-size: .86rem;
+    font-weight: 650;
+    content: attr(data-label) / "";
+  }
+}
+
+@media (width <= 28rem) {
+  .river-graph {
+    margin-inline: -.5rem;
+  }
+
+  .river-plot {
+    margin-inline: -.5rem;
+  }
+
+  .display-equation {
+    font-size: 1rem;
+    padding-inline: .25rem;
+  }
+
+  .display-equation:has(mtable) {
+    font-size: clamp(.86rem, 4.25vw, 1rem);
+    padding-inline: .125rem;
+  }
+
+  .symbols {
+    gap: .35rem .6rem;
+  }
+}

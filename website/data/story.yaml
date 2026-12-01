@@ -1,0 +1,101 @@
+banner:
+  subtitle: "IFT-6162 · Fall 2026"
+  title: "Can Lake Ontario reduce flooding by anticipating Ottawa River releases?"
+  button: { label: "Explore the trajectories", link: "#coupled-replay" }
+  next: { id: "overview", label: "The flood problem" }
+
+spotlights:
+  - id: lake-ontario
+    title: "How we model Lake Ontario"
+    subtitle: "Hold water or release it?"
+    content: "At Moses–Saunders Dam, how much can a release change the lake level in a single quarter-month? With the same incoming supply, another 297 m³/s of outflow lowers the modeled end level by one centimetre."
+    style: "geography"
+    next: { id: "ottawa-river", label: "How we model the Ottawa River" }
+    image:
+      src: "images/lake-ontario.webp"
+      alt: "A low limestone ledge along the Lake Ontario shoreline, overlooking the open lake."
+      caption: "Lake Ontario shoreline, Sandbanks Provincial Park"
+      photographer: "Jasonpettit"
+      source: "https://commons.wikimedia.org/wiki/File:Lakeview_Trail_Shoreline.jpg"
+      width: 1200
+      height: 800
+  - id: ottawa-river
+    title: "How we model the Ottawa River"
+    subtitle: "Two flows meet at Lake St. Louis"
+    content: "The Ottawa operator can store incoming water or release it. In the revised model, 45% of its release reaches Lake St. Louis one quarter-month later. How does changing that release affect the level at Pointe-Claire?"
+    note: "In our experiments, we pair historical Lake Ontario conditions with a single reservoir representing the Ottawa River system. We pool the 13 principal reservoirs’ storage and use the monthly discharge measured at Carillon as reservoir inflow."
+    style: "geography reverse"
+    next: { id: "lake-ontario-mpcs", label: "Implemented MPCs" }
+    image:
+      src: "images/ottawa-river.webp"
+      alt: "Aerial view of the river channels near Île Perrot, where Ottawa and St. Lawrence waters meet."
+      caption: "Ottawa and St. Lawrence rivers near Île Perrot"
+      photographer: "Dicklyon"
+      source: "https://commons.wikimedia.org/wiki/File:Canal_de_Beauharnois,_Grande_Ile,_Saint_Lawrence_River,_Pointe-des-Cascades,_Ottawa_River,_Perrot_Island.jpg"
+      width: 1200
+      height: 800
+  - id: lake-ontario-mpcs
+    title: "Implemented MPCs"
+    methods:
+      - id: plan-2014-baseline
+        title: "Plan 2014 baseline MPC"
+        subtitle: "Follow today’s rule request"
+        content: "The official [Plan 2014 rule](#plan-2014) proposes a Lake Ontario release for this quarter-month. Our baseline chooses the feasible schedule whose first release comes closest to that request. It checks whether [Ottawa can respond](#ottawa-river-optimization) and applies the physical checks for ice and head at the dam."
+        style: "baseline-method"
+        strategy: "baseline"
+        replays:
+          - id: lake-ontario
+            title: "Follow the Lake Ontario release"
+            description: "Compare the simulated Plan 2014 rule curve under physical dam limits with the real dam releases and real Lake Ontario water levels. The shaded months are April through June."
+            fields: [lake_ontario_release_m3_s, lake_ontario_level_m]
+            limit: "The dotted line marks the study’s 75.50 m Lake Ontario shoreline threshold (IGLD 1985)."
+          - id: ottawa-river
+            title: "How much water does Ottawa release?"
+            description: "For the same baseline run, follow the release leaving the Ottawa outlet and the volume left in storage. Ottawa chooses its release using its own inflow forecast and Lake Ontario’s planned releases."
+            fields: [ottawa_release_m3_s, ottawa_storage_m3]
+        next: { id: "ordinary-mpc", label: "Forecast-based MPC" }
+      - id: ordinary-mpc
+        title: "Forecast-based MPC"
+        subtitle: "Plan with one Ottawa forecast"
+        content: "Lake Ontario ranks schedules using one forecast of Ottawa flow at Lake St. Louis. Starting with the lowest score, it checks each schedule with [Ottawa’s predicted response](#ottawa-river-optimization) and picks the first feasible one. The code calls this external-ranked MPC."
+        style: "method"
+        strategy: "ordinary"
+        replays:
+          - id: coupled
+            title: "Follow the water downstream with forecast-based MPC"
+            description: "Compare forecast-based MPC with the [Plan 2014 baseline](#plan-2014-baseline) in the same year. The shaded band marks April through June. Open the [Stackelberg replay](#stackelberg-ottawa-replay) to see its releases at the same quarter-month."
+            policy: ordinary
+            fields: &policy_replay_fields [lake_ontario_release_m3_s, lake_ontario_level_m, ottawa_release_m3_s, ottawa_storage_m3, lake_st_louis_level_m]
+            limit: &policy_replay_limits "The dotted lines mark the 75.50 m Lake Ontario threshold and the [Pointe-Claire target](#pointe-claire-target) for each run (IGLD 1985). High water adds to the score. At Pointe-Claire the dotted lines bound the targets for the displayed paths. [See the physical limits and flood targets](#flood-limits)."
+            finding: &policy_replay_finding "[See when the two MPCs chose different Lake Ontario releases](#release-agreement)."
+        next: { id: "anticipating-mpc", label: "Stackelberg MPC" }
+      - id: anticipating-mpc
+        title: "Stackelberg MPC"
+        subtitle: "Plan for Ottawa’s response"
+        content: "For each candidate schedule, Lake Ontario first solves [Ottawa’s usual optimization](#ottawa-river-optimization). It routes those releases to Lake St. Louis and uses the predicted water level to score that candidate. Lake Ontario uses the same water-level and release-change penalties as forecast-based MPC."
+        style: "method reverse"
+        strategy: "anticipating"
+        replays:
+          - id: stackelberg-ottawa
+            title: "Follow the water downstream with Stackelberg MPC"
+            description: "Compare Stackelberg MPC with the [Plan 2014 baseline](#plan-2014-baseline) in the same year. The year and quarter-month match the [forecast-based replay](#coupled-replay), so you can compare the two methods at the same decision."
+            policy: anticipating
+            fields: *policy_replay_fields
+            limit: *policy_replay_limits
+            finding: *policy_replay_finding
+        next: { id: "ppo", label: "Proximal policy optimization (PPO)" }
+  - id: ppo
+    title: "Proximal policy optimization (PPO)"
+    replay:
+      id: ppo-river
+      title: "Follow the water downstream with PPO"
+      description: "Each of five trained policies adjusted the Plan 2014 request and ran for a full year. PPO mean is their average at each quarter-month. Compare those trajectories with the simulated Plan 2014 baseline. Real operations show the Lake Ontario releases and water levels recorded at both shorelines."
+      policy: ppo
+      fields: *policy_replay_fields
+      limit: *policy_replay_limits
+    next: { id: "flood-limits", label: "Physical limits and flood targets" }
+  - id: flood-limits
+    title: "Physical limits and flood targets"
+    subtitle: "Where did water rise above target?"
+    content: "Lake Ontario releases face two physical checks at the dam. Ice stability limits flow while ice forms or remains in place. The second check aims to maintain 22.5 m of head, the height difference across the dam. In the four-policy benchmark, exceeding a shoreline target raises the operating cost. Every benchmark run completed the year."
+    next: { id: "replay", label: "Model outcomes" }

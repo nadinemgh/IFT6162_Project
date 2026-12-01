@@ -1,0 +1,13 @@
+baseURL = "/"
+locale = "en-CA"
+title = "Lake Ontario & the Ottawa River"
+theme = "hugo-story"
+disableKinds = ["taxonomy", "term", "RSS", "sitemap", "404"]
+
+[params]
+  equationCodeBranch = "6833f0c0c979d44107f23e1e134de8a27efea65d"
+
+[[module.mounts]]
+  source = "static"
+  target = "static"
+  files = ["! experiments/peaks-*.json.gz"]

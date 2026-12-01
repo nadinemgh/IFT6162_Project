@@ -1,0 +1,20 @@
+<div class="equation-heading">
+  {{ if .minor }}
+    <h4 id="{{ .id }}" tabindex="-1">{{ .title }}</h4>
+  {{ else }}
+    <h3 id="{{ .id }}" tabindex="-1">{{ .title }}</h3>
+  {{ end }}
+  {{ $topic := .topic | default .title }}
+  {{ with .links }}
+    <ul class="equation-links" aria-label="Sources for {{ $topic }}">
+      {{ range $i, $link := . }}
+        <li>
+          {{ if $i }}<span aria-hidden="true">·</span>{{ end }}
+          {{ partial "equation-code.html" (dict "link" $link "topic" $topic "primary" (eq $i 0)) }}
+        </li>
+      {{ end }}
+    </ul>
+  {{ else }}
+    {{ errorf "Missing equation code link for %q" .title }}
+  {{ end }}
+</div>

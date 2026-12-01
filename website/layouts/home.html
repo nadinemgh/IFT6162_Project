@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore how Lake Ontario releases and the Ottawa River interact in the 2017 and 2019 modeled flood springs.">
+  <title>{{ site.Title }} · Flood-year replay</title>
+  {{ $styles := slice (resources.Get "css/theme.css") (resources.Get "css/site.css") (resources.Get "css/section-nav.css") (resources.Get "css/map.css") (resources.Get "css/rivers.css") (resources.Get "css/replay.css") (resources.Get "css/stage-weights.css") (resources.Get "css/scorecard.css") | resources.Concat "css/site.css" | fingerprint }}
+  <link rel="stylesheet" href="{{ $styles.RelPermalink }}">
+  {{ $motion := resources.Get "js/story-motion.js" | js.Build (dict "minify" hugo.IsProduction) | fingerprint }}
+  <script defer src="{{ $motion.RelPermalink }}"></script>
+  {{ $figures := resources.Get "js/river-figures.js" | js.Build (dict "minify" hugo.IsProduction) | fingerprint }}
+  <script defer src="{{ $figures.RelPermalink }}"></script>
+  {{ $replay := resources.Get "js/replay.js" | js.Build (dict "minify" hugo.IsProduction) | fingerprint }}
+  <script defer src="{{ $replay.RelPermalink }}"></script>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to project</a>
+  {{ partial "section-nav.html" . }}
+  <main id="main" tabindex="-1">
+    {{ partial "banner.html" hugo.Data.story.banner }}
+    <div class="container spotlights">
+      {{ partial "overview.html" . }}
+      {{ range hugo.Data.story.spotlights }}
+        {{ if eq .id "flood-limits" }}{{ partial "flood-limits.html" . }}
+        {{ else if eq .id "ppo" }}{{ partial "ppo.html" . }}
+        {{ else if .methods }}{{ partial "planning-section.html" . }}
+        {{ else }}{{ partial "spotlight.html" . }}{{ end }}
+      {{ end }}
+    </div>
+    {{ partial "replay.html" . }}
+    {{ partial "caveats.html" . }}
+    {{ partial "technology.html" . }}
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <div><p><strong>Lake Ontario–Ottawa</strong> · IFT-6162, Fall 2026</p>
+        <p>Vincent Dandenault, Nadine Mohamed and Daniel Martineau</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

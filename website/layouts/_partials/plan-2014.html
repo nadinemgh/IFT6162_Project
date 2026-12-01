@@ -1,0 +1,29 @@
+<section class="river-details" aria-labelledby="plan-2014">
+  <div class="river-equations">
+    <h3 id="plan-2014" tabindex="-1">What is Plan 2014?</h3>
+    <p>Plan 2014 is the International Joint Commission’s plan for regulating Lake Ontario outflow through the Moses–Saunders Dam. Its rule curve uses lake levels and forecast water supplies to project four quarter-month releases. The plan averages them to propose the next release, then applies its operating limits. <a href="https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=31">Plan 2014 release procedure</a> · <a href="https://www.ijc.org/en/loslrb/who/regulation">How the board sets outflows</a></p>
+    <p>In our physical-only experiment, the <a href="#release-policies">simulated Plan 2014 baseline</a> uses the rule’s request and only the ice and minimum-head checks. The same two checks apply to forecast-based MPC, Stackelberg MPC and PPO. In the charts, <strong>Real release</strong> is the water operators actually released and <strong>Real water level</strong> comes from the gauges.</p>
+  </div>
+  {{ partial "plan-rule-curve.html" . }}
+  <div class="river-equations">
+    {{ partial "equation-heading.html" (dict "id" "pointe-claire-target" "title" "The flood target at Pointe-Claire" "minor" true
+        "links" (slice (slice "View code" "src/reservoir_control/systems/loslr/coupled.py#L65-L80"))) }}
+    <p>The equations use two-letter labels for Lake Ontario (LO), Pointe-Claire on Lake St. Louis (PC) and the Ottawa River (OR). At the start of quarter-month {{ transform.ToMath "k" }}, the Lake Ontario level {{ transform.ToMath `h_k^{\mathrm{LO}}` }} sets the Plan 2014 flood target {{ transform.ToMath `F(h_k^{\mathrm{LO}})` }} for the Pointe-Claire level {{ transform.ToMath `h_k^{\mathrm{PC}}` }}. The target rises in steps as Lake Ontario rises. All elevations are in metres (IGLD 1985).</p>
+    <table class="target-levels" aria-label="Plan 2014 flood targets in metres, IGLD 1985">
+      <thead><tr><th scope="col">Starting Lake Ontario level (m)</th><th scope="col">Pointe-Claire target (m)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Below 75.30</th><td>22.10</td></tr>
+        <tr><th scope="row">75.30 to below 75.37</th><td>22.20</td></tr>
+        <tr><th scope="row">75.37 to below 75.50</th><td>22.33</td></tr>
+        <tr><th scope="row">75.50 to below 75.60</th><td>22.40</td></tr>
+        <tr><th scope="row">75.60 and above</th><td>22.48</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure class="site-photo plan-target-figure">
+    <a href="{{ "images/pointe-claire-target.png" | relURL }}" aria-label="Open the full-size chart of the Pointe-Claire target">
+      <img src="{{ "images/pointe-claire-target.png" | relURL }}" width="1072" height="570" alt="Five steps rise from 22.10 to 22.48 m. At each cutoff the filled dot marks the higher target, which applies at that exact lake level." loading="lazy">
+    </a>
+    <figcaption>If Lake Ontario starts at 75.49 m, the target is 22.33 m. At exactly 75.50 m, it rises to 22.40 m. The downstream flood term in the <a href="#lake-ontario-cost-function">Lake Ontario stage cost</a> penalizes only the height above that target. <a href="https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=30">Plan 2014 Compendium, Annex B, Table B4</a>.</figcaption>
+  </figure>
+</section>

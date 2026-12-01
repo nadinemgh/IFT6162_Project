@@ -1,0 +1,89 @@
+.scorecard {
+  margin-block: 2.8rem;
+  padding-top: 1.7rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.scorecard h3 {
+  font: 400 clamp(1.7rem, 2.6vw, 2.45rem)/1.12 var(--serif);
+}
+
+.scorecard p {
+  max-width: 75ch;
+  margin-top: .65rem;
+}
+
+.scorecard-group {
+  border-bottom: 1px solid var(--hairline);
+  padding-block: .6rem;
+}
+
+.scorecard-group summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.scorecard-scroll {
+  overflow-x: auto;
+}
+
+.scorecard table {
+  width: 100%;
+  max-width: 58rem;
+  margin-block: .65rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scorecard-group table {
+  min-width: 28rem;
+}
+
+.scorecard :is(th, td) {
+  padding: .35rem .45rem;
+  text-align: right;
+}
+
+.scorecard th:first-child {
+  width: 36%;
+  text-align: left;
+}
+
+.scorecard :is(td, .scorecard-key span) {
+  background: color-mix(in srgb, var(--tint, var(--paper)) var(--shade, 0%), var(--paper));
+}
+
+.score-improved {
+  --tint: var(--score-improves);
+}
+
+.score-worsened {
+  --tint: var(--score-worsens);
+}
+
+.scorecard-key span {
+  --shade: 45%;
+
+  padding: .05rem .35rem;
+}
+
+.scorecard h4 {
+  margin-block-start: 1.6rem;
+}
+
+@media (width <= 38rem) {
+  .scorecard-group table {
+    min-width: 0;
+    font-size: .8rem;
+    line-height: 1.35;
+  }
+
+  .scorecard-group :is(th, td) {
+    padding: .4rem .15rem;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .scorecard-group th:first-child {
+    width: 22%;
+  }
+}

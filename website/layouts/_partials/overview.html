@@ -1,0 +1,71 @@
+{{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+<section class="spotlight overview" id="overview" tabindex="-1" aria-labelledby="overview-title">
+  <div class="content">
+    <hgroup>
+      <h2 id="overview-title">The flood problem</h2>
+      <p>When both rivers run high</p>
+    </hgroup>
+    <p>When Lake Ontario runs high, releasing more water can spare its shoreline. That water travels down the St. Lawrence to Lake St. Louis near Montréal, where the Ottawa River also arrives. Can the two operators make better use of the room downstream by planning together?</p>
+  </div>
+  <figure class="site-photo flood-photo">
+    <img src="{{ "images/lake-saint-louis-flood-2017.jpg" | relURL }}" width="722" height="323" alt="Four photographs show water in yards beside homes, over a walkway in front of shops and around a waterfront building." loading="lazy">
+    <figcaption>
+      Flooding along Lake Saint-Louis near Montréal, 6 May 2017. We track this lake’s modeled water level at Pointe-Claire. <a href="https://www.ijc.org/sites/default/files/2018-11/GLAM_2017_LOSLRAnnex1-Impact-2018Nov26.pdf#page=108">Photos by Environment and Climate Change Canada</a>.
+      <details>
+        <summary>Source and reuse</summary>
+        <p><cite>Illustrations of flooding in the Lake Saint-Louis Area on May 6, 2017</cite>, figure 6-68 in the GLAM Committee’s impact assessment. This is an unaltered copy of an official Government of Canada work, reproduced independently without government affiliation or endorsement. <a href="https://www.canada.ca/en/canadian-heritage/services/crown-copyright-request.html">Public non-commercial reuse terms</a>.</p>
+      </details>
+    </figcaption>
+  </figure>
+  {{ partial "plan-2014.html" . }}
+  <div class="river-details" id="confluence">
+    <div class="river-equations">
+      {{ partial "equation.html" (dict "equation" hugo.Data.equations.downstream_flow "id" "confluence-title" "title" "Where the rivers meet") }}
+    </div>
+    <div class="river-equations">
+      {{ partial "confluence-figure.html" . }}
+      <div class="math-topic">
+        {{ partial "equation.html" (dict "equation" hugo.Data.equations.pointe_claire_stage "id" "pointe-claire-water-level" "title" "Water level at Pointe-Claire" "minor" true) }}
+      </div>
+    </div>
+  </div>
+  <section class="river-details study-design" aria-labelledby="release-policies">
+    <h3 id="release-policies">How we compare the four release policies</h3>
+    <p>We compare four ways to choose Lake Ontario’s dam releases during the 2017 and 2019 floods. All four runs use the same historical Lake Ontario water supplies. The Ottawa model pools upstream storage at Carillon and uses the measured monthly flow there as its inflow. We evaluated the rule curve, both MPCs and five separately trained PPO policies on the same 20 annual starts.</p>
+    <p>Our simulated Plan 2014 baseline follows the rule-curve request subject to ice stability and minimum head at the dam. Every simulated policy faces those same checks. The <strong>Real operations</strong> series follows operators’ Lake Ontario releases and the water levels recorded at both shorelines.</p>
+    <table aria-labelledby="release-policies">
+      <thead>
+        <tr>
+          <th scope="col">Policy</th>
+          <th scope="col">How Lake Ontario chooses its release schedule</th>
+          <th scope="col">What earns the lower score?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><a href="#plan-2014-baseline">Plan 2014 baseline</a></th>
+          <td data-label="Choosing a schedule">Lake Ontario chooses the lowest-scoring schedule that passes these checks and requests its first release.</td>
+          <td data-label="What earns the lower score?">A first release closer to today’s Plan 2014 request. An exact match scores zero.</td>
+        </tr>
+        <tr>
+          <th scope="row"><a href="#ordinary-mpc">Forecast-based MPC</a></th>
+          <td data-label="Choosing a schedule">At each decision, Lake Ontario uses one forecast of Ottawa flow into Lake St. Louis to rank the candidate schedules.</td>
+          <td data-label="What earns the lower score?">Smaller predicted <a href="#lake-ontario-cost-function">water-level penalties</a> and smaller changes between consecutive Lake Ontario releases. The first change is measured from the dam’s last actual release.</td>
+        </tr>
+        <tr>
+          <th scope="row"><a href="#anticipating-mpc">Stackelberg MPC</a></th>
+          <td data-label="Choosing a schedule">Lake Ontario asks how Ottawa would respond to each candidate schedule and uses that response to predict the level at Pointe-Claire.</td>
+          <td data-label="What earns the lower score?">The same water-level and release-change penalties as forecast-based MPC, using the Pointe-Claire level predicted for that schedule.</td>
+        </tr>
+        <tr>
+          <th scope="row"><a href="#ppo">PPO</a></th>
+          <td data-label="Choosing a schedule">A trained network adjusts today’s Plan 2014 request using current conditions and forecasts.</td>
+          <td data-label="What earns the lower score?">A feasible first release closer to the adjusted request. The network learned its adjustments from the operating costs of simulated releases.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>The operators make four decisions per month. Each carries out the first release in its plan, then replans. We compare April through June (quarter-months 13–24). Lake Ontario checks the first planned release against the physical limits again at execution. <a href="https://github.com/ksemmendinger/loslr_regulation_optimization/tree/{{ $run.native_revision }}">Original Lake Ontario–St. Lawrence River simulator</a> · <a href="https://github.com/vdandenault/IFT6162_Project/tree/{{ site.Params.equationCodeBranch }}">Coupled study</a></p>
+    <p>For all four policies, water above the Lake Ontario or Pointe-Claire target adds to the operating cost. The simulation continues after a crossing. <a href="#flood-limits">Physical limits and flood targets</a></p>
+  </section>
+  {{ partial "next-section.html" (dict "id" "lake-ontario" "label" "How we model Lake Ontario") }}
+</section>

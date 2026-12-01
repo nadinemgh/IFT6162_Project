@@ -1,0 +1,28 @@
+{{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+<section class="replay" id="replay" tabindex="-1" data-source="{{ "physical-replay.json" | relURL }}?v={{ os.ReadFile "static/physical-replay.json" | sha256 | first 12 }}" aria-labelledby="replay-title">
+  <div class="container">
+    <header class="replay-heading">
+      <hgroup><h2 id="replay-title">Model outcomes</h2><p>What changed in the flood years?</p></hgroup>
+    </header>
+    {{ partial "study-scorecard.html" $run }}
+    {{ partial "study-figures.html" . }}
+    {{ partial "stage-weights.html" . }}
+    <details class="verification" id="verification">
+      <summary>How we checked the numbers</summary>
+      {{ if isset $run.checks "ottawa_spill_steps" }}<p>Across the benchmark, Ottawa passed extra water to stay at maximum storage on {{ $run.checks.ottawa_spill_steps }} simulated steps and held water back at minimum storage on {{ $run.checks.ottawa_withheld_steps }}. We checked the storage balance and routed the executed releases in both cases. Each PPO seed contributes its own steps. <a href="#ottawa-river-constraints">Outlet and storage bounds</a></p>{{ end }}
+      <p>Each simulated policy started each year with the same water and faced the same inflows and issued forecasts. All {{ $run.checks.completed_runs }} annual runs in the four-policy benchmark finished. For all {{ lang.FormatNumber 0 $run.checks.executed }} steps we checked the delivered Lake Ontario release against the water balance and recomputed the cost components. The dam’s physical checks reduced {{ $run.checks.physical_reductions }} first releases at execution, by at most {{ $run.checks.max_reduction_m3_s }} m³/s. The trajectories and scores use the water actually released.</p>
+      <p>To score real operations, we used real Lake Ontario releases, lake levels reconstructed from six gauges and the quarter-month mean level at Pointe-Claire. Both flood years have complete Pointe-Claire records. Across all 20 years, 18 quarter-months use the available daily readings because {{ $run.checks.historical_missing_pc_days }} readings are missing. Real operations and simulated policies have different annual starting levels and downstream inflows. <a href="https://waterdata.usgs.gov/monitoring-location/04264331/">Lake Ontario outflow record</a> · <a href="https://www.meds-sdmm.dfo-mpo.gc.ca/isdm-gdsi/twl-mne/inventory-inventaire/sd-ds-eng.asp?no=15330&amp;region=LAU&amp;user=isdm-gdsi">Pointe-Claire gauge</a> · <a href="https://www.ijc.org/sites/default/files/2020-01/FlowChanges2019.pdf">Board’s 2019 release record</a></p>
+      <h3>Checking the May 2017 water balance</h3>
+      <div class="river-examples">
+        {{ range where hugo.Data.story.spotlights "id" "in" (slice "lake-ontario" "ottawa-river") }}{{ partial "river-figure.html" . }}{{ end }}
+      </div>
+      <h3 id="release-agreement" tabindex="-1">When did anticipating Ottawa change the release?</h3>
+      {{ range $year, $case := $run.years }}
+        <p data-flood-year="{{ $year }}">The two MPCs chose different Lake Ontario releases on <strong>{{ $case.different_releases }} of 48 dates in {{ $year }}</strong>, including {{ $case.different_spring_releases }} of the twelve April–June dates.</p>
+      {{ end }}
+      <p>Forecast-based MPC uses previous years’ average Carillon flow for each calendar month after accounting for water already in transit. Stackelberg MPC uses Ottawa’s optimized releases, which can change the predicted Pointe-Claire water level.</p>
+      <p>For PPO we trained five policies (seeds {{ delimit $run.seeds ", " }}), each for {{ lang.FormatNumber 0 $run.training_steps }} decisions. We computed each seed’s cost, peak and exposure on its own trajectory before averaging. The website uses the study’s original figures. <a href="{{ "physical-replay.json" | relURL }}">Plotted values, flow shares and figure checksums</a></p>
+    </details>
+    {{ partial "next-section.html" (dict "id" "caveats" "label" "Caveats and possible improvements") }}
+  </div>
+</section>

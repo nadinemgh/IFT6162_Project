@@ -1,0 +1,391 @@
+# Each key explains physical quantities, grouping time indices and unit conversions.
+lake_balance:
+  code:
+    - [View code, src/reservoir_control/systems/loslr/simulator.py#L66-L71]
+  title: System dynamics
+  latex: 'h_{t+1}^{\mathrm{LO}} = h_t^{\mathrm{LO}} + \frac{\Delta t\,(N_t - Q_t^{\mathrm{LO}})}{A_{\text{lake}}}'
+  symbols:
+    - ['t', 'Quarter-month being simulated.']
+    - ['h_t^{\mathrm{LO}},\ h_{t+1}^{\mathrm{LO}}', 'Lake Ontario levels at the start and end of the quarter-month (m, IGLD 1985). The replay rounds the level change to six decimal places before adding it to the starting level.']
+    - ['N_t', 'Net total supply to Lake Ontario (m³/s). The planner carries the last observed supply forward. The physical update uses realized supply.']
+    - ['Q_t^{\mathrm{LO}}', 'Total Lake Ontario dam release during the step (m³/s).']
+    - ['\Delta t', 'One quarter-month, or 657,000 s on the replay’s 365-day clock. Multiplying net inflow by this duration gives the change in stored water (m³). [Replay clock](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/configs/coupled.json#L48-L52).']
+    - ['A_{\text{lake}}', 'Effective Lake Ontario surface area, 19,512,900,000 m² (19,512.9 km²). The simulator fixes the ratio of area to step duration at 29,700 m²/s in our flow units, or 2,970 for flows in tens of m³/s. Multiplying that ratio in SI units by 657,000 s gives the area used here. [Simulator conversion](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/src/reservoir_control/systems/loslr/physics.py#L7-L10).']
+
+lake_rating:
+  code:
+    - [View code, src/reservoir_control/systems/loslr/simulator.py#L43-L50]
+    - [Constants, src/reservoir_control/systems/loslr/physics.py#L7-L10]
+  latex: 'Q_t^{\mathrm{LO}} = 555.823\left(\frac{h_t^{\mathrm{LO}}+h_{t+1}^{\mathrm{LO}}}{2}-69.509\right)^{3/2} + 10u_t'
+  symbols:
+    - ['Q_t^{\mathrm{LO}}', 'Total modeled Lake Ontario outflow (m³/s).']
+    - ['h_t^{\mathrm{LO}},\ h_{t+1}^{\mathrm{LO}}', 'Starting and ending Lake Ontario levels (m, IGLD 1985). The rating uses their average.']
+    - ['69.509', 'Reference elevation for the outflow model, in metres above mean sea level (IGLD 1985).']
+    - ['3/2', 'Subtract the reference elevation from the average lake level, then multiply that height difference by its square root.']
+    - ['555.823', 'Fitted multiplier for reference outflow in m³/s. The native simulator uses 55.5823 for flow in tens of m³/s.']
+    - ['10u_t', 'Signed adjustment to Lake Ontario’s reference release. Each unit adds 10 m³/s.']
+
+ottawa_balance:
+  code:
+    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L233-L245]
+    - [Monthly discharge at Carillon, &carillon_record https://www.ottawariver.ca/information/historical-data-summaries-water-levels-and-flows/ottawa-river-at-carillon/]
+    - [2017 storage (Figure 5A), https://www.ottawariver.ca/wp-content/uploads/2019/02/2017-Spring-Flood-Summary.pdf#page=10]
+    - [2019 storage and seasonal median (slide 12), https://www.ottawariver.ca/wp-content/uploads/2025/09/2024-Water-Management-Ottawa-River-website.pdf#page=12]
+    - [Replay parameters, physical-replay.json]
+  title: System dynamics
+  intro: 'We represent the basin’s 13 principal reservoirs as one reservoir with its outlet at Carillon. Initial storage is approximately 7.7 billion m³ in January 2017, 8.8 billion in January 2019 and 8 billion in other years. The two flood-year values are readings from the Board’s storage graphs. Actual water levels are recorded at individual reservoirs.'
+  latex: 'S_{t+1} = S_t + \Delta t \left(i_t - Q_t^{\mathrm{OR}}\right)'
+  symbols:
+    - ['S_t,\ S_{t+1}', 'Water stored in the modeled Ottawa reservoir at the start and end of quarter-month t (m³).']
+    - ['i_t', 'To update storage, the simulator uses the Ottawa River flow measured at Carillon. It uses the Board’s mean discharge for that month in each of its four quarter-months. Treating measured outlet flow as inflow to the pooled reservoir is a modeling assumption.']
+    - ['\widehat{i}_{k|t}', 'Before choosing a release, Ottawa forecasts the average measured flow at Carillon for the calendar month of step k, using only years before the replay year. For May 2019 the forecast was 3,117 m³/s and the measured May mean used at execution was 7,731 m³/s.']
+    - ['Q_t^{\mathrm{OR}}', 'The full outlet release leaves Ottawa storage this quarter-month (m³/s). In our routing model, 45% reaches Lake St. Louis one quarter-month later.']
+    - ['\Delta t', 'One nominal quarter-month, or 365 days divided into 48 equal steps (657,000 s).']
+  monthly_discharge:
+    source: *carillon_record
+    period: 1964–2025
+    # The Board’s “Mean - Moyenne” row, in m³/s.
+    months:
+      - [January, 1974]
+      - [February, 1943]
+      - [March, 2203]
+      - [April, 3581]
+      - [May, 3212]
+      - [June, 2040]
+      - [July, 1454]
+      - [August, 1186]
+      - [September, 1120]
+      - [October, 1438]
+      - [November, 1883]
+      - [December, 1981]
+
+downstream_flow:
+  code:
+    - [Tributary flows (Table 1), https://publications.gc.ca/collections/collection_2020/eccc/en40/En40-429-1992-fra.pdf#page=28]
+    - [Tributary flows (Table 2.1), https://publications.gc.ca/collections/collection_2024/eccc/en154/En154-244-1992-1-fra.pdf#page=21]
+    - [Ottawa flow split (section 3.1.1), https://publications.gc.ca/collections/collection_2016/eccc/En40-216-57-1998-eng.pdf#page=30]
+    - [Simulator code, https://github.com/ksemmendinger/loslr_regulation_optimization/blob/8b8de9e89487552f8590f4d42d87484e5edc6872/functions/routing/stlaw.py#L37-L63]
+    - [Archived inflow, https://github.com/ksemmendinger/loslr_regulation_optimization/blob/8b8de9e89487552f8590f4d42d87484e5edc6872/input/README.md#L39]
+    - [Forecast inputs, https://github.com/ksemmendinger/loslr_regulation_optimization/blob/8b8de9e89487552f8590f4d42d87484e5edc6872/input/README.md#L111-L114]
+  intro: 'Three flows enter Lake St. Louis in the replay. Lake Ontario contributes its current release. Ottawa contributes 45% of the modeled reservoir’s release one quarter-month earlier. Smaller tributaries contribute an estimated 4.5% of the simulator’s non-Ontario inflow.'
+  latex: |-
+    \begin{aligned}
+      Q_t^{\mathrm{PC}} &= Q_t^{\mathrm{LO}} + 0.45\,Q_{t-1}^{\mathrm{OR}} + b_t,\\[3pt]
+      \text{where}\quad b_t &= 0.045\,I_t^{\text{archive}}.
+    \end{aligned}
+  symbols:
+    - ['Q_t^{\mathrm{PC}}', 'Combined flow entering Lake St. Louis this quarter-month (m³/s). It determines the modeled water level at Pointe-Claire.']
+    - ['Q_t^{\mathrm{LO}}', 'Lake Ontario dam release entering the St. Lawrence River in the current step (m³/s).']
+    - ['Q_{t-1}^{\mathrm{OR}}', 'Full outlet release from the modeled Ottawa reservoir one quarter-month earlier (m³/s). The first arrival comes from water already in transit.']
+    - ['0.45', 'Environment Canada estimates that about 45% of Ottawa River flow reaches Lake St. Louis through the Sainte-Anne and Vaudreuil channels. We apply this share to the modeled outlet.']
+    - ['I_t^{\text{archive}}', 'The simulator’s recorded total inflow to Lake St. Louis from all sources besides Lake Ontario, including Ottawa (m³/s). Each policy uses the same record for a given quarter-month.']
+    - ['b_t', 'Estimated inflow from the smaller tributaries (m³/s). The Châteauguay and Saint-Louis rivers supplied about 4.1% and 4.3% of the listed tributary flow in two historical water budgets, about 0.4% of all lake inflow. We use 4.5% of the simulator’s non-Ontario series as a rough estimate for each quarter-month.']
+
+pointe_claire_stage:
+  code:
+    - [View code, https://github.com/ksemmendinger/loslr_regulation_optimization/blob/8b8de9e89487552f8590f4d42d87484e5edc6872/functions/routing/stlaw.py#L186-L187]
+  intro: 'The simulator converts the combined flow into a water level at the Pointe-Claire gauge and rounds it to the nearest centimetre. Both Lake Ontario MPCs use the predicted level to score releases. After execution, we use the simulated level to score each policy. Ottawa’s own objective tracks its reservoir storage, release target and changes in release.'
+  latex: 'h_t^{\mathrm{PC}} = 16.57 + \left(\frac{\rho_t Q_t^{\mathrm{PC}}}{604}\right)^{0.58}'
+  symbols:
+    - ['h_t^{\mathrm{PC}}', 'Pointe-Claire water level on Lake St. Louis (m, IGLD 1985). The gauge rating starts from 16.57 m.']
+    - ['Q_t^{\mathrm{PC}}', 'Combined flow entering Lake St. Louis (m³/s).']
+    - ['\rho_t', 'Pointe-Claire roughness factor. The replay uses the roughness information available at the decision.']
+    - ['604', '[Plan 2014’s Pointe-Claire rating curve](https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=31) uses 604 to scale the total Lake St. Louis flow in m³/s. The simulator uses 60.4 when it expresses flow in tens of m³/s.']
+    - ['0.58', 'The exponent 0.58 sets how quickly the predicted water level rises as flow increases.']
+
+lake_cost:
+  code:
+    - [View code, src/reservoir_control/systems/loslr/coupled.py#L83-L92]
+    - [Parameters, configs/coupled.json#L14-L19]
+    - [Scoring a release, src/reservoir_control/experiments/final_coupled_env.py#L185-L201]
+  title: Stage cost
+  id: lake-ontario-cost-function
+  intro: "We use this stage cost to score each executed release in the [four-policy benchmark](#policy-scorecard). Forecast-based and Stackelberg MPC also use it to choose releases from their predicted water levels. The [Plan 2014 baseline](#plan-2014-baseline-selection) chooses the feasible first release closest to today’s rule request. [Try different stage-cost weights](#stage-weights)."
+  latex: >-
+    c_k^{\mathrm{LO}} =
+    \underbrace{[h_{k+1}^{\mathrm{LO}}-75.50]_+^2}_{\text{High water on Lake Ontario}}
+    + \underbrace{[h_k^{\mathrm{PC}}-F(h_k^{\mathrm{LO}})]_+^2}_{\text{Pointe-Claire above target}}
+    + \underbrace{0.25[74.00-h_{k+1}^{\mathrm{LO}}]_+^2}_{\text{Low water on Lake Ontario}}
+    + \underbrace{0.01\left(\frac{Q_k^{\mathrm{LO}}-Q_{k-1}^{\mathrm{LO}}}{1000}\right)^2}_{\text{Change in dam release}} .
+  symbols:
+    - ['c_k^{\mathrm{LO}}', 'Penalty for one predicted quarter-month, in objective points. Lake Ontario adds this stage cost for every release in the plan, starting at k = 0.']
+    - ['[z]_+', 'Positive part, max(0, z). Only the amount beyond a threshold incurs a penalty.']
+    - ['h_k^{\mathrm{LO}},\ h_{k+1}^{\mathrm{LO}}', 'Starting and ending Lake Ontario levels (m). An end level above 75.50 m incurs the high-water penalty. Below 74.00 m, the squared shortfall has weight 0.25.']
+    - ['h_k^{\mathrm{PC}}', 'Pointe-Claire level on Lake St. Louis (m). Planning uses the forecast level. A simulated policy is scored on the level after execution. For real operations, we use the gauge reading.']
+    - ['F(h_k^{\mathrm{LO}})', 'Pointe-Claire target for the starting Lake Ontario level (m), given by the [five Plan 2014 target ranges](#pointe-claire-target).']
+    - ['Q_k^{\mathrm{LO}}-Q_{k-1}^{\mathrm{LO}}', 'Change from the previous dam release (m³/s). Divide by 1,000 m³/s and square the result, then apply the weight 0.01. The clearest way to read 0.01 is as a trade-off. For one quarter-month, the objective gives the same 0.01 points to a 1,000 m³/s release change, a 10 cm high-water overshoot, or a 20 cm low-water shortfall.']
+
+lake_terminal_cost:
+  id: lake-ontario-terminal-cost
+  code:
+    - [View code, src/reservoir_control/systems/loslr/coupled.py#L93-L97]
+    - [Parameters, configs/coupled.json#L20-L21]
+    - [Year-end check, src/reservoir_control/experiments/coupled_planning.py#L184-L192]
+  title: Terminal cost
+  intro: "Each policy receives this final penalty at the end of a completed model year. The two MPCs include it in their planning objective when their horizon reaches the last quarter-month of the year."
+  latex: |-
+    c_N^{\mathrm{LO}}(\vec{x}_N) =
+    \begin{cases}
+      0.1(h_N^{\mathrm{LO}}-74.80)^2 & \text{at year end},\\
+      0 & \text{otherwise}.
+    \end{cases}
+  symbols:
+    - ['c_N^{\mathrm{LO}}', 'Lake Ontario scores the final level once if the plan reaches quarter-month 48. Every spring plan has zero terminal cost.']
+    - ['\vec{x}_N,\ h_N^{\mathrm{LO}}', 'Predicted final state and its Lake Ontario level (m, IGLD 1985). The year-end level target is 74.80 m.']
+
+ottawa_cost:
+  code:
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L174-L183]
+    - [Parameters, configs/coupled.json#L62-L70]
+  title: Stage cost
+  id: ottawa-river-cost-function
+  latex: |-
+    \begin{aligned}
+      c_k^{\mathrm{OR}} &= \left(\frac{\tilde{S}_{k+1}}{10^9\,\mathrm{m}^3}\right)^2 + v_k^2 + 0.2\left(\frac{Q_k^{\mathrm{OR}}-Q_{k-1}^{\mathrm{OR}}}{1{,}000\ \mathrm{m^3/s}}\right)^2,\\[3pt]
+      \text{where}\quad v_k &= \frac{Q_k^{\mathrm{OR}}-\bar Q_{m(k)}^{\mathrm{Carillon}}}{1{,}000\ \mathrm{m^3/s}},\\[3pt]
+      \text{and}\quad \tilde{S}_{k+1} &= S_{k+1}-S_{k+1}^{\mathrm{target}}.
+    \end{aligned}
+  terms:
+    - ['\bigl(\tilde{S}_{k+1}/(10^9\,\mathrm{m}^3)\bigr)^2', 'penalizes ending the quarter-month above or below the storage target.']
+    - ['v_k^2', 'penalizes how far Ottawa’s release is from its target.']
+    - ['Q_k^{\mathrm{OR}}-Q_{k-1}^{\mathrm{OR}}', 'penalizes the change from the previous release, scaled by 1,000 m³/s and weighted by 0.2.']
+  symbols:
+    - ['c_k^{\mathrm{OR}}', 'Stage cost for the Ottawa River operator in one predicted quarter-month, in objective points.']
+    - ['\tilde{S}_{k+1}', 'Signed storage error after the release at step k (m³). It is positive above target and negative below.']
+    - ['S_{k+1}', 'Predicted volume in the reservoir after the release at step k (m³).']
+    - ['S_{k+1}^{\mathrm{target}}', 'Seasonal storage target at the end of the step. We read monthly points from the Board’s 1963–2021 historical median curve, round them to the nearest half-billion m³ and interpolate between month starts. The target falls from 8 billion m³ in January to 2.5 billion in April and reaches 10.5 billion in June. [Board storage curve, slide 12](https://www.ottawariver.ca/wp-content/uploads/2025/09/2024-Water-Management-Ottawa-River-website.pdf#page=12).']
+    - ['\bar Q_{m(k)}^{\mathrm{Carillon}}', 'Release target in m³/s. We average the Carillon measurements for this calendar month across earlier years.']
+    - ['v_k', 'Signed difference between the planned release and its monthly target, in units of 1,000 m³/s.']
+    - ['Q_k^{\mathrm{OR}}', 'Total release leaving the Ottawa reservoir at step k (m³/s).']
+
+ottawa_terminal_cost:
+  code:
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L174-L183]
+    - [Parameters, configs/coupled.json#L65-L70]
+  title: Ottawa’s end-of-plan storage penalty
+  id: ottawa-river-terminal-cost
+  latex: 'c_M^{\mathrm{OR}}(S_M) = 2\left(\frac{\tilde{S}_M}{10^9\,\mathrm{m}^3}\right)^2'
+  symbols:
+    - ['c_M^{\mathrm{OR}}(S_M)', 'The farther the reservoir’s predicted storage is from its target at the end of the plan, the larger the penalty. Ottawa adds it once, alongside the stage cost for the last release.']
+    - ['S_M', 'Predicted reservoir volume after the last release in the plan (m³).']
+    - ['\tilde{S}_M', 'Final storage minus the [storage target](#ottawa-river-cost-function), in m³. The factor 2 gives the squared, scaled final error twice the weight of the storage term at a single step.']
+
+ottawa_bounds:
+  code:
+    - [Solver equations, src/reservoir_control/systems/ottawa/hard_follower.py#L245-L266]
+    - [Capacity of the 13 reservoirs, https://www.ottawariver.ca/about-us/what-we-do/the-ottawa-river-basin-and-its-reservoirs/]
+    - [Carillon discharge record, https://www.ottawariver.ca/information/historical-data-summaries-water-levels-and-flows/ottawa-river-at-carillon/]
+    - [Carillon powerhouse and spillway, https://www.hydroquebec.com/facility-tours/tours-general-public/carillon-laurentides.html]
+    - [Replay parameters, physical-replay.json]
+    - [Original lower bounds, https://github.com/vdandenault/IFT6162_Project/blob/c20e7a36a9b2f3f249e75a4e2cb68fe9ee449d15/configs/studies/ottawa/hard_follower_v1.json#L13-L16]
+  title: Constraints
+  latex: |-
+    \begin{aligned}
+      S_{\min} &\le S_{k+1}\le S_{\max},\\
+      Q_{\min}^{\mathrm{OR}} &\le Q_k^{\mathrm{OR}}\le Q_{\max}^{\mathrm{OR}}.
+    \end{aligned}
+  symbols:
+    - ['S_{\min},\ S_{\max}', 'The modeled minimum is 1 billion m³, a study assumption. The maximum is 12.515 billion m³, the sum of the capacities of the 13 principal reservoirs in the [Ottawa River Regulation Planning Board’s table](https://www.ottawariver.ca/about-us/what-we-do/the-ottawa-river-basin-and-its-reservoirs/). We assign this pooled capacity to our single modeled reservoir.']
+    - ['Q_{\min}^{\mathrm{OR}},\ Q_{\max}^{\mathrm{OR}}', 'The modeled outlet ranges from 100 m³/s (a study assumption) to 9,217 m³/s. We chose the upper bound from the [Board’s Carillon record](https://www.ottawariver.ca/information/historical-data-summaries-water-levels-and-flows/ottawa-river-at-carillon/), which reports that value as the highest daily mean total discharge in 2019. The entry gives no turbine/spillway split or engineering maximum.']
+  example: 'Carillon has a [powerhouse and a spillway](https://www.hydroquebec.com/facility-tours/tours-general-public/carillon-laurentides.html). If the planned release would leave the modeled reservoir above capacity, it passes just the excess water. If the reservoir would fall below minimum storage, it holds some water back. The 9,217 m³/s ceiling applies to the total release including spill. Only the executed release enters the routing calculation.'
+
+lake_controls:
+  code:
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L57-L66]
+    - [First release, src/reservoir_control/experiments/fixed_schedule_replay.py#L158-L176]
+  title: Control variables
+  latex: '\vec{Q}^{\mathrm{LO}}=(Q_0^{\mathrm{LO}},\ldots,Q_{N-1}^{\mathrm{LO}})'
+  symbols:
+    - ['\vec{Q}^{\mathrm{LO}}', 'An arrow marks a vector. This vector lists N planned Lake Ontario dam releases in order, one per quarter-month (m³/s).']
+    - ['Q_k^{\mathrm{LO}}', 'Lake Ontario release at planning step k. The operator announces step 0. The simulator applies the physical limits with realized supply before delivery. The remaining plan can change at the next decision.']
+  example: 'The revised forecast-based and Stackelberg MPCs test 81 adjustments to the first release, from 4,000 m³/s below to 4,000 m³/s above the current Plan 2014 request, in steps of 100 m³/s. The remaining releases in the ordinary search start at the current rule-curve request.'
+
+lake_constraints:
+  code:
+    - [View code, https://github.com/ksemmendinger/loslr_regulation_optimization/blob/8b8de9e89487552f8590f4d42d87484e5edc6872/functions/limits/onlyPhysicalLimits.py#L57-L175]
+    - [Execution, src/reservoir_control/experiments/fixed_schedule_replay.py#L26-L46]
+    - [Parameters, configs/coupled.json#L40-L43]
+  title: Constraints
+  intro: "Lake Ontario checks ice stability and the water-level difference across Moses–Saunders Dam. At execution the simulator checks the announced release again with the realized supply."
+  latex: |-
+    Q_t^{\mathrm{LO}}=\min\!\left(Q_t^{\mathrm{announced}},\, Q_t^{\mathrm{ice}},\, Q_t^{\mathrm{head}}\right).
+  symbols:
+    - ['Q_t^{\mathrm{announced}},\ Q_t^{\mathrm{LO}}', 'The release chosen from the forecast and the release actually delivered (m³/s). The water balance and the score use the delivered flow.']
+    - ['Q_t^{\mathrm{ice}}', 'Maximum release allowed by the native ice rule for this ice state and time of year (m³/s). When the rule is inactive, it imposes no upper bound.']
+    - ['Q_t^{\mathrm{head}}', 'Release allowed after the ice check by the minimum-head calculation (m³/s). It aims to keep the quarter-month mean difference between headwater and tailwater at least 22.50 m, with a 0.02 m tolerance and native rounding.']
+  example: 'The [two shoreline targets](#forecast-stage-limits) enter Lake Ontario’s score. Neither stage is a hard limit in the physical-only experiment.'
+
+lake_horizon:
+  code:
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L57-L66]
+    - [Four-step limit, src/reservoir_control/experiments/coupled_forecast.py#L10]
+  title: Prediction horizon
+  latex: 'N=\min(4,T-t+1)'
+  symbols:
+    - ['t', 'The quarter-month when the controller makes its plan. The replay calendar starts at 1.']
+    - ['k', 'How many quarter-months ahead a release is planned. Step *k* = 0 is the current quarter-month. A release at step *k* is for calendar quarter-month *t* + *k*.']
+    - ['T', 'The last quarter-month on the replay calendar. A full year ends at *T* = 48, so *T* − *t* + 1 counts the quarter-months left, including the current one.']
+    - ['N', 'Number of quarter-months in a candidate Lake Ontario plan, up to four in these runs. It covers steps 0 through *N* − 1. Lake Ontario executes the first release and replans next quarter-month.']
+  example: 'When the controller plans in quarter-month 17, quarter-month 18 is *k* = 1. When it replans in quarter-month 18, that same quarter-month becomes *k* = 0. [Receding-horizon indexing in the course book](https://github.com/pierrelux/rlbook/blob/fe139e6794c668cf0882345228990d3a518d94ed/receding-horizon-control.md#L88-L99).'
+
+flood_exposure:
+  code:
+    - [View code, final_plots/reproduction/physical_data.py#L62-L67]
+    - [Stage cost, src/reservoir_control/systems/loslr/coupled.py#L83-L96]
+  title: How we measure spring exposure
+  id: forecast-stage-limits
+  latex: |-
+    \begin{aligned}
+      E^{\mathrm{LO}} &= \sum_{t=13}^{24}[h_{t+1}^{\mathrm{LO}}-75.50]_+,\\
+      E^{\mathrm{PC}} &= \sum_{t=13}^{24}[h_t^{\mathrm{PC}}-F(h_t^{\mathrm{LO}})]_+ .
+    \end{aligned}
+  symbols:
+    - ['E^{\mathrm{LO}},\ E^{\mathrm{PC}}', 'Cumulative height above each shoreline’s target over the twelve quarter-months of April–June, in m·quarter-months. The operating cost squares each excess before adding it.']
+    - ['[z]_+', 'Only the height above target contributes. For example, 0.10 m above target for three quarter-months adds 0.30 m·quarter-months of exposure.']
+    - ['F(h_t^{\mathrm{LO}})', 'The [Pointe-Claire target](#pointe-claire-target) selected by this path’s starting Lake Ontario level. Real operations and simulated policies can have different Lake Ontario levels and downstream targets on the same date.']
+
+lake_baseline:
+  code:
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L198-L207]
+    - [Feasibility checks, src/reservoir_control/experiments/coupled_planning.py#L218-L246]
+  title: How the Plan 2014 baseline chooses a release
+  id: plan-2014-baseline-selection
+  example: "After each release, the simulator charges the baseline the same [stage cost](#lake-ontario-cost-function) it charges the two MPCs. A completed year also includes the [terminal cost](#lake-ontario-terminal-cost). The [annual operating cost](#policy-scorecard) adds them up."
+  latex: |-
+    \vec{Q}_{\mathrm{baseline}}^{\mathrm{LO},\star}\in
+    \operatorname*{arg\,min}_{\vec{Q}^{\mathrm{LO}}\in\mathcal A_t}
+    \left|Q_0^{\mathrm{LO}}-Q_t^{\mathrm{Plan\,2014}}\right|.
+  symbols:
+    - ['Q_t^{\mathrm{Plan\,2014}}', 'Lake Ontario release requested by the [Plan 2014 rule](#plan-2014) for the current quarter-month t (m³/s).']
+    - ['Q_0^{\mathrm{LO}}', 'First release in the candidate Lake Ontario schedule (m³/s). An exact match to the requested release gives a difference of zero.']
+    - ['\mathcal A_t', 'Tested schedules that meet the dam’s operating limits and let Ottawa respect its storage and outlet limits.']
+    - ['\vec{Q}_{\mathrm{baseline}}^{\mathrm{LO},\star}', 'A feasible schedule with the smallest absolute difference at the first step. Lake Ontario requests the first release. The simulator checks it with the realized supply, and Lake Ontario replans next quarter-month.']
+
+ottawa_controls:
+  code:
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L44-L65]
+  title: Control variables
+  latex: '\vec{Q}^{\mathrm{OR}}=(Q_0^{\mathrm{OR}},\ldots,Q_{M-1}^{\mathrm{OR}})'
+  symbols:
+    - ['\vec{Q}^{\mathrm{OR}}', 'Schedule of M Ottawa outlet releases, one per quarter-month (m³/s). The solver receives Lake Ontario’s plan. The reservoir’s storage balance and outlet limits determine which Ottawa releases are feasible.']
+    - ['Q_k^{\mathrm{OR}}', 'Outlet release at step k. Ottawa executes the first release now and can revise the remaining plan through step M − 1.']
+
+ottawa_horizon:
+  code:
+    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L127-L138]
+    - [Five-step limit, src/reservoir_control/experiments/fixed_schedule_replay.py#L22]
+  title: Prediction horizon
+  latex: 'M=\min(5,T-t+1)'
+  symbols:
+    - ['M', 'How many quarter-months Ottawa plans ahead. If M = 5, the stage cost applies at steps k = 0 through 4, and the terminal cost uses the storage reached after the fifth step.']
+    - ['T-t+1', 'Quarter-months left on the replay calendar, including the current one. Both operators count *k* from zero each time they plan. [See how quarter-month 18 changes steps](#lake-ontario-prediction-horizon).']
+
+ottawa_optimization:
+  code:
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L225-L266]
+    - [Solve, src/reservoir_control/systems/ottawa/hard_follower.py#L274-L301]
+  title: Ottawa optimization
+  id: ottawa-river-optimization
+  latex: |-
+    \begin{aligned}
+    J_{\mathrm{OR}}(\vec{Q}^{\mathrm{OR},\star};\vec{Q}^{\mathrm{LO}})
+      &= \min_{\vec{S},\,\vec{Q}^{\mathrm{OR}}}\Bigl( c_M^{\mathrm{OR}}(S_M) + \sum_{k=0}^{M-1}c_k^{\mathrm{OR}}(S_{k+1},Q_k^{\mathrm{OR}},Q_{k-1}^{\mathrm{OR}}) \Bigr)\\
+    \text{subject to}\quad
+      &S_0=S_t^{\text{observed}},\quad \vec{Q}^{\mathrm{OR}}\in\mathcal R_t(\vec{Q}^{\mathrm{LO}}),\\
+      &S_{k+1}=S_k+\Delta t(\widehat i_{k|t}-Q_k^{\mathrm{OR}}).
+    \end{aligned}
+  symbols:
+    - ['J_{\mathrm{OR}}(\vec{Q}^{\mathrm{OR},\star};\vec{Q}^{\mathrm{LO}})', 'Lowest Ottawa score for the release schedule announced by Lake Ontario. The star marks Ottawa’s best response to that announcement.']
+    - ['c_M^{\mathrm{OR}}(S_M)', 'One [end-of-plan storage penalty](#ottawa-river-terminal-cost) for the reservoir storage reached after M steps.']
+    - ['c_k^{\mathrm{OR}}', 'One [stage cost](#ottawa-river-cost-function) per planned Ottawa release.']
+    - ['\vec{S},\ S_k', 'The storage trajectory starts with the reservoir volume observed at decision t (m³). It then gives the predicted volume at each step through M.']
+    - ['\vec{Q}^{\mathrm{OR}}', 'Candidate Ottawa outlet releases (m³/s). At step k the cost uses the current release and the preceding one.']
+    - ['\widehat i_{k|t}', 'Forecast reservoir inflow for step k (m³/s). It is the prior-years mean measured discharge for that calendar month at Carillon.']
+    - ['\Delta t', 'Duration of a quarter-month (657,000 s).']
+    - ['\vec{Q}^{\mathrm{LO}}', 'Lake Ontario’s N planned releases. When Ottawa looks one step farther ahead, it also receives a fixed fifth Lake Ontario release.']
+    - ['\mathcal R_t(\vec{Q}^{\mathrm{LO}})', 'Ottawa releases that meet the storage and outlet limits. At a given reservoir state and inflow forecast, the same schedules are feasible under every Lake Ontario plan in this benchmark.']
+
+ottawa_forecast:
+  code:
+    - [Carillon discharge, https://www.ottawariver.ca/information/historical-data-summaries-water-levels-and-flows/ottawa-river-at-carillon/]
+    - [Travel time, src/reservoir_control/systems/ottawa/routing.py#L18-L31]
+  title: Ottawa flow forecast
+  latex: '\widehat{\vec{a}}_t=0.45\,\operatorname{route}_t(\bar{\vec Q}^{\mathrm{Carillon}})'
+  symbols:
+    - ['\bar{\vec Q}^{\mathrm{Carillon}}', 'For each lead, the forecast-based MPC assumes Ottawa releases the historical mean measured discharge for that calendar month at Carillon, using earlier years only.']
+    - ['\operatorname{route}_t', 'Delays the full outlet release by one quarter-month. Water already in transit supplies the first arrival.']
+    - ['\widehat{\vec{a}}_t', 'The forecast of Ottawa water reaching Lake St. Louis (m³/s) is the 45% share of that delayed flow. Every candidate Lake Ontario schedule uses the same forecast.']
+
+forecast_mpc:
+  code:
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L198-L209]
+    - [Feasible choice, src/reservoir_control/experiments/coupled_planning.py#L218-L246]
+    - [Cost calculation, src/reservoir_control/experiments/coupled_planning.py#L173-L196]
+    - [Schedule selection, src/reservoir_control/experiments/coupled_planning.py#L217-L271]
+  title: Lake Ontario objective with a fixed Ottawa forecast
+  id: ordinary-mpc-forecast-based-mpc-optimization
+  latex: |-
+    \begin{aligned}
+    J_{\mathrm{LO}}^\star
+      &= \min_{\vec{X},\,\vec{Q}^{\mathrm{LO}}}\Bigl( c_N^{\mathrm{LO}}(\vec{x}_N) + \sum_{k=0}^{N-1}c_k^{\mathrm{LO}}(\vec{x}_k,Q_k^{\mathrm{LO}};a_k) \Bigr)\\
+    \text{subject to}\quad
+      &\vec{x}_0=\vec{x}_t^{\text{observed}},\quad \vec{Q}^{\mathrm{LO}}\in\mathcal A_t,\\
+      &\vec{x}_{k+1}=f_k(\vec{x}_k,Q_k^{\mathrm{LO}};a_k),\\
+    \text{where}\quad &\vec{a}=\widehat{\vec{a}}_t.
+    \end{aligned}
+  symbols: &lake_mpc_symbols
+    - ['J_{\mathrm{LO}}^\star', 'Lowest predicted Lake Ontario cost among the eligible schedules. The controller announces the first release of a schedule that earns this score. The simulator applies the dam’s physical limits before delivery.']
+    - ['c_N^{\mathrm{LO}}', 'One [terminal cost](#lake-ontario-terminal-cost) for the final level if the plan reaches year end.']
+    - ['c_k^{\mathrm{LO}}', 'One [stage cost](#lake-ontario-cost-function) per planned release. Adding these costs to the terminal cost gives the course book’s Bolza objective.']
+    - ['\vec{X},\ \vec{x}_k', 'The state trajectory starts with the lake level and previous release observed at decision t. It then gives the predicted state at each step through N.']
+    - ['\vec{Q}^{\mathrm{LO}}', 'Candidate schedule of N Lake Ontario dam releases (m³/s), one for each planning step.']
+    - ['\vec{a},\ a_k', 'Forecast Ottawa contribution to Lake St. Louis over the horizon and at step k (m³/s). It already includes the 45% share. Both MPCs add it to the planned Lake Ontario release and the background inflow forecast for that step.']
+    - ['\widehat b_{k|t}', 'Background inflow at step k as forecast at decision t (m³/s). Both MPCs use 4.5% of the simulator’s non-Ontario forecast issued for that step. The [executed flow](#confluence) uses 4.5% of the recorded inflow for that quarter-month.']
+    - ['f_k', 'Simulator update for step k. It returns the next state vector using the supply forecast available at decision date t.']
+    - ['\mathcal A_t', 'Candidate schedules that pass the operating and response checks at this decision.']
+
+ottawa_response:
+  code:
+    - [Ottawa response, src/reservoir_control/experiments/coupled_planning.py#L218-L237]
+    - [Travel time, src/reservoir_control/systems/ottawa/routing.py#L18-L31]
+  title: From Ottawa releases to arrivals
+  latex: '\vec{a}_t^\star(\vec{Q}^{\mathrm{LO}})=0.45\,\operatorname{route}_t(\vec{Q}^{\mathrm{OR},\star}(\vec{Q}^{\mathrm{LO}}))'
+  symbols:
+    - ['\vec{Q}^{\mathrm{LO}}', 'Candidate release schedule announced by Lake Ontario.']
+    - ['\vec{Q}^{\mathrm{OR},\star}(\vec{Q}^{\mathrm{LO}})', 'Ottawa releases that minimize its own cost for this announcement (m³/s).']
+    - ['\operatorname{route}_t', 'Delays the full outlet releases by one quarter-month and includes water already in transit.']
+    - ['\vec{a}_t^\star(\vec{Q}^{\mathrm{LO}})', 'The 45% share of the delayed Ottawa best response that reaches Lake St. Louis under this Lake Ontario plan (m³/s).']
+
+ppo_objective:
+  title: Training objective
+  id: ppo-training-objective
+  code:
+    - [View code, src/reservoir_control/controllers/ppo/agent.py#L108-L150]
+    - [Parameters, src/reservoir_control/controllers/ppo/agent.py#L12-L26]
+    - [Reward, src/reservoir_control/experiments/final_coupled_env.py#L187-L211]
+    - [Failure penalty, configs/coupled.json#L40-L43]
+  latex: >-
+    \max_{\theta}\,\mathbb{E}_{\pi_\theta}\!\left[r_0 + 0.995\,r_1 + 0.995^2\,r_2 + \cdots\right]
+  symbols:
+    - ['\theta', 'Weights of the neural network that chooses the release adjustment.']
+    - ['\mathbb{E}_{\pi_\theta}', 'Average over simulated training runs. In each run the policy samples adjustments using the probabilities given by its network.']
+    - ['r_0,r_1,r_2,\ldots', 'Rewards in successive quarter-months, up to the end of the run.']
+    - ['0.995', 'Discount per quarter-month. Each reward counts 0.995 times as much as it would one quarter-month earlier.']
+
+stackelberg_mpc:
+  code:
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L234-L247]
+    - [Minimum score, src/reservoir_control/experiments/coupled_planning.py#L268-L271]
+    - [Cost calculation, src/reservoir_control/experiments/coupled_planning.py#L173-L196]
+  title: Lake Ontario objective with Ottawa’s best response
+  id: anticipating-mpc-stackelberg-mpc-optimization
+  latex: |-
+    \begin{aligned}
+    J_{\mathrm{LO}}^\star
+      &= \min_{\vec{X},\,\vec{Q}^{\mathrm{LO}}}\Bigl( c_N^{\mathrm{LO}}(\vec{x}_N) + \sum_{k=0}^{N-1}c_k^{\mathrm{LO}}(\vec{x}_k,Q_k^{\mathrm{LO}};a_k) \Bigr)\\
+    \text{subject to}\quad
+      &\vec{x}_0=\vec{x}_t^{\text{observed}},\quad \vec{Q}^{\mathrm{LO}}\in\mathcal A_t,\\
+      &\vec{x}_{k+1}=f_k(\vec{x}_k,Q_k^{\mathrm{LO}};a_k),\\
+    \text{where}\quad &\vec{a}=\vec{a}_t^\star(\vec{Q}^{\mathrm{LO}}).
+    \end{aligned}
+  symbols: *lake_mpc_symbols

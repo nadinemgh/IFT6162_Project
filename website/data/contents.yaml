@@ -1,0 +1,73 @@
+- id: main
+  label: Project overview
+- id: overview
+  label: The flood problem
+  topics:
+    - [plan-2014, What is Plan 2014?]
+    - [confluence, Where the rivers meet]
+    - [pointe-claire-water-level, Pointe-Claire water level]
+    - [release-policies, Comparing the four policies]
+- id: lake-ontario
+  label: Lake Ontario model
+  topics:
+    - [lake-ontario-system-dynamics, System dynamics]
+    - [lake-ontario-outflow, Lake Ontario outflow]
+    - [lake-ontario-prediction-horizon, Prediction horizon]
+    - [lake-ontario-control-variables, Control variables]
+    - [lake-ontario-cost-function, Stage cost]
+    - [lake-ontario-terminal-cost, Terminal cost]
+    - [lake-ontario-constraints, Constraints]
+- id: ottawa-river
+  label: Ottawa River model
+  topics:
+    - [ottawa-river-system-dynamics, Reservoir dynamics]
+    - [ottawa-monthly-discharge, Monthly discharge]
+    - [ottawa-river-prediction-horizon, Prediction horizon]
+    - [ottawa-river-control-variables, Control variables]
+    - [ottawa-river-cost-function, Stage cost]
+    - [ottawa-river-terminal-cost, Terminal cost]
+    - [ottawa-river-constraints, Constraints]
+- id: lake-ontario-mpcs
+  label: Implemented MPCs
+  topics:
+    - [ottawa-decision, Shared Ottawa objective]
+  chapters:
+    - id: plan-2014-baseline
+      label: Plan 2014 baseline MPC
+      topics:
+        - [plan-2014-baseline-selection, Release selection]
+        - [lake-ontario-replay, Lake Ontario replay]
+        - [ottawa-river-replay, Ottawa River replay]
+    - id: ordinary-mpc
+      label: Forecast-based MPC
+      topics:
+        - [mpc-formulation, Forecast and objective]
+        - [coupled-replay, Downstream replay]
+    - id: anticipating-mpc
+      label: Stackelberg MPC
+      topics:
+        - [stackelberg-formulation, Best response and objective]
+        - [stackelberg-ottawa-replay, Downstream replay]
+- id: ppo
+  label: PPO release policy
+  topics:
+    - [ppo-training-objective, Training objective]
+    - [ppo-release, Choosing a release]
+    - [ppo-river-replay, Downstream replay]
+- id: flood-limits
+  label: Physical limits and flood targets
+  topics:
+    - [hard-flood-replay, Replay both shorelines]
+    - [forecast-stage-limits, Flood exposure]
+    - [spring-policy-figures, Spring figures and completion]
+- id: replay
+  label: Model outcomes
+  topics:
+    - [policy-scorecard, Performance versus Plan 2014]
+    - [historical-comparison, Releases and impacts]
+    - [stage-weights, Change the stage-cost weights]
+    - [verification, How we checked the numbers]
+- id: caveats
+  label: Caveats and improvements
+- id: technology
+  label: How the project is built

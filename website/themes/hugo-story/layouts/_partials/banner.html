@@ -1,0 +1,23 @@
+{{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+<section class="banner" aria-labelledby="project-question">
+  <div class="banner-inner container">
+    <div class="content">
+      <p class="eyebrow">{{ .subtitle }}</p>
+      <h1 id="project-question">{{ .title }}</h1>
+      {{ $first := (index $run.years "2017").different_releases }}{{ $second := (index $run.years "2019").different_releases }}
+      <p class="hero-answer">{{ if and (eq $first 0) (eq $second 0) }}Forecast-based and Stackelberg MPC chose <strong>the same Lake Ontario release at every step</strong> in 2017 and 2019.{{ else }}Anticipating Ottawa changed the Lake Ontario release on <strong>{{ $first }} of 48 dates in 2017</strong> and <strong>{{ $second }} of 48 in 2019</strong>.{{ end }} Across the 20-year benchmark, their releases differed on {{ $run.checks.mpc_different_release_steps }} dates. <a href="#release-agreement">Compare the two flood years</a>.</p>
+      <p class="intro">The replays use historical Lake Ontario conditions and measured discharge at Carillon to model the Ottawa River as one reservoir.</p>
+      <div class="banner-actions">
+        <a class="primary-button" href="{{ .button.link }}">{{ .button.label }}</a>
+        {{ partial "next-section.html" .next }}
+      </div>
+      <label class="motion-choice" hidden><input type="checkbox" id="animate-sections"> Animate section transitions</label>
+    </div>
+    <figure class="map-panel">
+      {{ partial "river-map.html" . }}
+      <figcaption>The St. Lawrence and Ottawa rivers meet at Lake St. Louis near Montréal.
+        Geography from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Dam location from the <a href="https://water.usgs.gov/nwc/NWC/sw/man/S04264331.html">USGS</a>.
+      </figcaption>
+    </figure>
+  </div>
+</section>

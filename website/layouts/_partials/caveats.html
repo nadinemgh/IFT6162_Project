@@ -1,0 +1,18 @@
+<section class="spotlight container caveats" id="caveats" tabindex="-1" aria-labelledby="caveats-title">
+  <h2 id="caveats-title">Caveats and possible improvements</h2>
+  <div class="content">
+    <h3>What does holding water back cost upstream?</h3>
+    <p>Storing spring runoff can reduce the flow reaching Lake St. Louis. Ottawa’s storage penalty measures how far the reservoir is from its target. If higher water floods homes or businesses along the Ottawa River, that damage is missing from both the operator’s score and our impact charts.</p>
+    <p>We could predict water levels in Ottawa River towns and cities, estimate the flood damage at each level, and include that cost when Ottawa chooses its releases. <a href="#ottawa-river-cost-function">Current Ottawa stage cost</a></p>
+  </div>
+  <div class="content">
+    <h3>Which reservoir can catch the snowmelt?</h3>
+    <p>We represent the Ottawa system with one inflow, one reservoir and one dam. In the real basin, empty space at Baskatong Reservoir on the Gatineau River cannot catch snowmelt flowing down the Lièvre River.</p>
+    <p>We could place each dam at its real location, track its inflow and storage, and route its releases downstream. We could then test whether the individual dams can carry out a schedule that works when their storage is pooled. <a href="https://www.ottawariver.ca/about-us/what-we-do/the-ottawa-river-basin-and-its-reservoirs/">Ottawa River Regulation Planning Board basin map</a></p>
+  </div>
+  <div class="content">
+    <h3>How accurately can we predict flooding at Pointe-Claire?</h3>
+    <p>The simulator converts combined flow into the level at Pointe-Claire. The replay uses 4.5% of the archived non-Ontario inflow for smaller tributaries and 45% of the modeled Ottawa outlet for the Ottawa contribution. Carillon discharge already reflects upstream regulation and intervening runoff. Treating it as inflow to one controllable reservoir gives the model access to water that real upstream dams cannot all intercept. Monthly averages also smooth shorter peaks. We score real operations using Pointe-Claire gauge readings and Lake Ontario levels reconstructed from six gauges. <a href="#confluence">Flow shares and sources</a> · <a href="#pointe-claire-water-level">Pointe-Claire rating equation</a></p>
+  </div>
+  {{ partial "next-section.html" (dict "id" "technology" "label" "Project technology") }}
+</section>

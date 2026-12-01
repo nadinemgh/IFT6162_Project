@@ -1,0 +1,10 @@
+{{ $data := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+{{ with $fig := index $data.figures .file }}
+{{ $url := printf "%s?v=%s" (printf "physical-figures/%s.png" $.file | relURL) (first 12 $fig.sha256) }}
+<figure class="study-figure"{{ with $.year }} data-flood-year="{{ . }}"{{ end }}>
+  <a href="{{ $url }}" target="_blank" rel="noopener" aria-label="Enlarge {{ $.label }} in a new tab">
+    <img src="{{ $url }}" width="{{ $fig.width }}" height="{{ $fig.height }}" loading="lazy" alt="{{ $.alt }}">
+  </a>
+  <figcaption>{{ $.caption }}</figcaption>
+</figure>
+{{ end }}

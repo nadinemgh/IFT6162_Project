@@ -1,0 +1,26 @@
+{{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+<section class="spotlight" id="{{ .id }}" tabindex="-1" aria-labelledby="title-{{ .id }}">
+  <div class="content flood-intro">
+    <hgroup><h2 id="title-{{ .id }}">{{ .title }}</h2><p>{{ .subtitle }}</p></hgroup>
+    <p>{{ .content }}</p>
+    <p>At Pointe-Claire, the flood target depends on Lake Ontario’s level at the start of the quarter-month. The replay shows the target for each policy and for real operations. <a href="#lake-ontario-constraints">Physical checks at the dam</a></p>
+  </div>
+  {{ partial "river-replay.html" (dict "id" "hard-flood" "title" "Replay water levels at both shorelines" "description" "Compare real water levels with the physical-only Plan 2014 simulation, forecast-based MPC, Stackelberg MPC and PPO. Select a year, then press Play or move the quarter-month slider." "fields" (slice "lake_ontario_level_m" "lake_st_louis_level_m") "policy" "ordinary anticipating ppo" "limit" "The dotted line marks 75.50 m on Lake Ontario. At Pointe-Claire the dotted lines bound the targets for the displayed paths. Each reading gives the target for that path at the selected date.") }}
+  <div class="controller-math">
+    {{ partial "math-topic.html" (dict "section" . "key" "flood_exposure") }}
+    {{ range $year, $case := $run.years }}
+      <div data-flood-year="{{ $year }}" class="scorecard-scroll" tabindex="0" role="region" aria-label="Spring {{ $year }} flood exposure">
+        <table class="spring-exposure">
+          <caption>April–June {{ $year }}. Peak levels in metres (IGLD 1985), exposure in m·quarter-months.</caption>
+          <thead><tr><th scope="col">Policy or reference</th><th scope="col">Lake Ontario peak</th><th scope="col">Lake Ontario exposure</th><th scope="col">Pointe-Claire peak</th><th scope="col">Pointe-Claire exposure</th></tr></thead>
+          <tbody>{{ range slice (slice "plan2014" "Simulated Plan 2014") (slice "ordinary" "Forecast-based MPC") (slice "anticipating" "Stackelberg MPC") (slice "ppo" "PPO mean") (slice "observed" "Real operations") }}
+            {{ $row := index $case.spring (index . 0) }}
+            <tr><th scope="row">{{ index . 1 }}</th>{{ range slice $row.lake_peak $row.lake_exposure $row.pc_peak $row.pc_exposure }}<td>{{ printf "%.3f" . }}</td>{{ end }}</tr>
+          {{ end }}</tbody>
+        </table>
+      </div>
+    {{ end }}
+  </div>
+  <div class="river-replay">{{ partial "hard-limit-figures.html" . }}</div>
+  {{ partial "next-section.html" .next }}
+</section>

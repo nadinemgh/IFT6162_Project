@@ -1,0 +1,29 @@
+<section class="study-figures" aria-labelledby="spring-policy-figures">
+  <h3 id="spring-policy-figures" tabindex="-1">The two flood springs</h3>
+  <p>Follow Lake Ontario dam releases, the modeled Ottawa outlet and both shoreline levels from March through June. Real operations show the Lake Ontario release and water levels recorded at both shorelines. Ottawa outlet releases come from the modeled reservoir.</p>
+  <div data-replay-panel hidden>{{ partial "replay-controls.html" (dict "label" "Spring policy figures") }}</div>
+  {{ range slice "2017" "2019" }}
+    {{ $data := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+    {{ $finding := printf "The two MPCs chose different Lake Ontario releases on %d of the twelve April–June %s dates." (int (index $data.years .).different_spring_releases) . }}
+    {{ partial "study-figure.html" (dict "year" . "file" (printf "spring_flood_replay_%s" .) "label" (printf "the %s spring figure" .)
+      "alt" (printf "March to June %s, real and simulated Lake Ontario releases and water levels at both shorelines, alongside the simulated Ottawa outlet. %s" . $finding) "caption" $finding) }}
+  {{ end }}
+  <details class="study-sources">
+    <summary>Which annual runs finished?</summary>
+    {{ partial "study-figure.html" (dict "file" "hard_limit_completion" "label" "the annual completion figure" "alt" "The baseline and both MPCs completed 48 decisions every year, including both flood years." "caption" "The Plan 2014 baseline and both MPCs completed every year. A flood penalty raises the cost and allows the run to continue.") }}
+    {{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+    {{ with $run.hard_flood_replays }}
+      <table>
+        <caption>Separate experiment with hard shoreline constraints</caption>
+        <thead><tr><th scope="col">Year</th><th scope="col">Policy</th><th scope="col">Steps completed out of 48</th><th scope="col">Outcome</th></tr></thead>
+        <tbody>{{ range . }}<tr><td>{{ .year }}</td><th scope="row">{{ cond (eq .arm "external_mpc") "Forecast-based MPC" "Stackelberg MPC" }}</th><td>{{ .executed_periods }}</td><td>{{ if eq .status "no_admissible_candidate" }}No candidate passed the forecast checks{{ else if eq .status "commitment_rejected" }}The physical dam check changed the announced release{{ else }}{{ .status | humanize }}{{ end }}</td></tr>{{ end }}</tbody>
+      </table>
+    {{ end }}
+  </details>
+  <details class="study-sources">
+    <summary>How far above target did the water rise?</summary>
+    {{ partial "study-figure.html" (dict "file" "flood_case_headroom" "label" "the realized target exceedances" "alt" "Maximum realized water-level exceedance at the Lake Ontario shoreline and Pointe-Claire for the baseline, both MPCs and real operations in both flood years." "caption" "Each bar uses the largest difference between that path’s level and its target over the full year. A negative value means water stayed below target all year.") }}
+  </details>
+  <h4 id="hard-constraint-test" tabindex="-1">When both shoreline limits could be met</h4>
+  <p>In a separate test, both MPCs completed 2017 and 2019 within the revised Lake Ontario limits and the original Pointe-Claire limits. We lowered Ottawa’s April 1 and May 1 storage targets to 1.5 and 3.5 billion m³. We replaced Lake Ontario’s fixed 75.50 m quarter-month ceiling with seasonal ceilings on its monthly mean level, including 75.73 m in May. <a href="https://ijc.org/sites/default/files/Docket_68_Order_Sup-RegulationOfLakeOntarioOutlfows-2016-12-08.pdf#page=7">IJC criterion H4</a> · <a href="https://github.com/vdandenault/IFT6162_Project/blob/b38e22356616a082a9678ebe30a4a1de4dfe0cc4/final_plots/README.md">Experiment and figures</a></p>
+</section>

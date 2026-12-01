@@ -1,0 +1,52 @@
+{{ $run := . }}
+{{ $measures := slice (slice "cost" "Operating cost") (slice "upstream_coastal" "Upstream coastal impacts") (slice "downstream_coastal" "Downstream coastal impacts") (slice "hydropower_value" "Hydropower value") (slice "recreational_boating" "Boating costs") }}
+<figure class="scorecard" id="policy-scorecard" aria-labelledby="scorecard-title">
+  <figcaption>
+    <h3 id="scorecard-title">Performance versus the Plan 2014 baseline</h3>
+    <p>Each percentage compares mean annual results with the simulated Plan 2014 baseline. PPO averages five training seeds. The Real operations column applies the same cost function to real Lake Ontario releases and water levels at both shorelines. The simulator estimates coastal impacts, hydropower value and boating costs for the four policies.</p>
+  </figcaption>
+  {{ range $group := .cohorts }}
+    <details class="scorecard-group" name="performance-cohort"{{ if eq $group.years 20 }} open{{ end }}>
+      <summary>{{ .label }}</summary>
+      <div class="scorecard-scroll" tabindex="0" role="region" aria-label="{{ .label }} comparison">
+        <table>
+          <caption class="visually-hidden">Percent change from the physical-only Plan 2014 simulation, {{ .label }}</caption>
+          <thead><tr><th scope="col">Measure</th><th scope="col">Forecast-based MPC</th><th scope="col">Stackelberg MPC</th><th scope="col">PPO mean</th><th scope="col">Real operations</th></tr></thead>
+          <tbody>{{ range $measures }}
+            {{ $key := index . 0 }}{{ $row := index $group.metrics $key }}
+            <tr><th scope="row">{{ index . 1 }}</th>
+              {{ range slice "ordinary" "anticipating" "ppo" "observed" }}{{ $value := index $row . }}
+                {{ if ne $value nil }}
+                  {{ $better := cond (eq $key "hydropower_value") (gt $value 0) (lt $value 0) }}
+                  <td class="{{ cond $better "score-improved" "score-worsened" }}" style="--shade: {{ printf "%.2f" (math.Min 70 (mul 7 (math.Abs $value))) }}%">{{ replace (printf "%+.1f%%" $value) "-" "−" }}</td>
+                {{ else }}<td aria-label="Percentage unavailable">·</td>{{ end }}
+              {{ end }}
+            </tr>
+          {{ end }}</tbody>
+        </table>
+      </div>
+    </details>
+  {{ end }}
+  <p class="scorecard-key"><span class="score-improved">Teal</span> marks an improvement and <span class="score-worsened">orange</span> a deterioration. Higher hydropower value is favorable. The other four measures favor lower values.</p>
+  <p><a href="{{ "physical-figures/benchmark_aggregate.png" | relURL }}">Benchmark figure for the MPCs and real operations</a> · <a href="{{ "physical-figures/ontario_stackelberg_aggregate_performance.png" | relURL }}">Stackelberg performance figure</a> · <a href="{{ "physical-figures/lake_ontario_release_comparison.png" | relURL }}">Real, prescribed and simulated releases</a></p>
+  <h4>Annual operating cost in the flood years</h4>
+  <table>
+    <caption class="visually-hidden">Annual operating cost in objective points</caption>
+    <thead><tr><th scope="col">Policy or reference</th><th scope="col">2017</th><th scope="col">2019</th></tr></thead>
+    <tbody>{{ range slice (slice "plan2014" "Simulated Plan 2014, physical limits") (slice "ordinary" "Forecast-based MPC") (slice "anticipating" "Stackelberg MPC") (slice "ppo" "PPO, five-seed mean") (slice "observed" "Real operations") (slice "capped" "Earlier Plan 2014 baseline") }}
+      {{ $key := index . 0 }}<tr><th scope="row">{{ index . 1 }}</th>{{ range slice "2017" "2019" }}
+        {{ $case := index $run.years . }}<td>{{ if eq $key "capped" }}{{ printf "%.3f" $case.capped_baseline_cost }}{{ else }}{{ printf "%.3f" (index $case.policies $key).annual_cost }}{{ end }}</td>
+      {{ end }}</tr>{{ end }}
+    </tbody>
+  </table>
+  <p>Each annual score adds 48 stage costs and the final lake-level penalty. Lower scores are better.</p>
+  {{ with .observed_release_check }}{{ with index . "2019" }}
+    <p>Holding the real Lake Ontario releases fixed, the new inflows produce an April–June 2019 peak of {{ printf "%.2f" .scaled_peak_m }} m at Pointe-Claire. Using the full archived non-Ontario inflow gives {{ printf "%.2f" .archive_peak_m }} m. The gauge recorded {{ printf "%.2f" .measured_peak_m }} m. All three peaks use quarter-month means. <a href="#confluence">How the replay estimates inflow</a></p>
+  {{ end }}{{ end }}
+  <details class="study-sources" id="annual-cost-figure">
+    <summary>See the annual costs and the flood-year cost breakdown</summary>
+    {{ partial "study-figure.html" (dict "file" "cost" "label" "the annual cost comparison"
+      "alt" "Annual scores from 2001 through 2020 and the five contributions to the cost of simulated and real operations in both flood years."
+      "caption" "The dashed reference shows Vincent’s earlier Plan 2014 baseline. The stacked bars compare costs for the baseline, both MPCs and real operations.") }}
+  </details>
+</figure>

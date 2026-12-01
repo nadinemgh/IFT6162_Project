@@ -1,0 +1,28 @@
+{{ $fields := dict
+  "lake_ontario_release_m3_s" (dict "title" "Lake Ontario release" "unit" "m³/s")
+  "lake_ontario_level_m"      (dict "title" "Lake Ontario level" "unit" "m")
+  "ottawa_release_m3_s"       (dict "title" "Ottawa reservoir release" "unit" "m³/s")
+  "ottawa_storage_m3"         (dict "title" "Ottawa reservoir storage" "unit" "billion m³" "note" "Volume held in the modeled reservoir at the end of the quarter-month. Estimating a river elevation would require a local storage–elevation curve.")
+  "lake_st_louis_level_m"     (dict "title" "Lake St. Louis at Pointe-Claire" "unit" "m") }}
+<section class="river-replay" id="{{ .id }}-replay" tabindex="-1" aria-labelledby="{{ .id }}-replay-title">
+  <h4 id="{{ .id }}-replay-title">{{ .title }}</h4>
+  <p>{{ .description | markdownify }}</p>
+  <p class="replay-status" role="status">Loading trajectories…</p>
+  <noscript><p><a href="{{ "physical-replay.json" | relURL }}">Open the trajectory data</a> or enable JavaScript for playback.</p></noscript>
+  <div data-replay-panel hidden>
+    {{ partial "replay-controls.html" (dict "id" .id "label" .title "annual" true "timeline" true) }}
+    <div class="charts">
+      {{ range .fields }}
+        {{ $chart := index $fields . }}
+        <figure class="chart" data-field="{{ . }}" data-unit="{{ $chart.unit }}"{{ with $.policy }} data-policy="{{ . }}"{{ end }}>
+          <figcaption><h5>{{ $chart.title }}</h5><span>{{ $chart.unit }}</span></figcaption>
+          <svg class="plot" role="img" aria-label="{{ $chart.title }} in {{ $chart.unit }}" aria-describedby="{{ $.id }}-{{ . }}-values"></svg>
+          <p class="chart-values" id="{{ $.id }}-{{ . }}-values"></p>
+          {{ with $chart.note }}<p class="figure-note">{{ . }}</p>{{ end }}
+        </figure>
+      {{ end }}
+    </div>
+    {{ with .limit }}<p class="threshold-note"><span class="limit-key" aria-hidden="true"></span> {{ . | markdownify }}</p>{{ end }}
+    {{ with .finding }}<p class="scenario-note">{{ . | markdownify }}</p>{{ end }}
+  </div>
+</section>
