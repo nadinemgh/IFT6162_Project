@@ -1,0 +1,53 @@
+{
+  "team_revision": "d61fb105c25e6dffe446fc9c880104d847d5b0e1",
+  "simulator_revision": "8b8de9e89487552f8590f4d42d87484e5edc6872",
+  "files_sha256": {
+    "annual.csv": "4c0146e25144dce488c3ac13181ce85715076eeffe52cf9c4697795e88464fea",
+    "quarter_months.csv": "240f6bb1be61f83ab4b5e741dca4bb68cbddb9f44b5e9c70ebd32da2061e3d8d"
+  },
+  "included_diagnostic_figures_sha256": {
+    "coupled_ottawa_vs_real_water_levels.png": "79845bc204572547069c6254d7f0e33744b5f240c40001a201cd75956c48218f",
+    "real_release_adjustments.png": "79ae00256bdf49488afbbe97a6f7ffc45d9fa072085648ab9d1bf7e8af16f94a"
+  },
+  "sensitivity_figures_sha256": {
+    "benchmark_aggregate.png": "5d94e6b35589b7387ed68e6470c170bc72d46a660f964977aa91493a03606a49",
+    "cost.png": "9021b55965517f0554de04b6704e4c0a768b7c65aca07dcef0ab82c04af0d01f",
+    "downstream_coastal.png": "13ccf87f70330930f833feeec5499c1584579f83e9e4dcf10d6d086da3cab11d",
+    "flood_case_headroom.png": "b8ac2329df6a059974a9427e39001085808120718f02340b07b7eb79feea6d7c",
+    "hard_limit_completion.png": "c720925c094f10158560ed6c33902927275d7cb0e556e4b7a1bb08994f25c08b",
+    "hydropower_value.png": "d51579d72ff8bbe48fa946d8067c675321c7a11320623dd316fb2ce1c4c2112b",
+    "lake_ontario_release_comparison.png": "029f82117d124d3eba51c203955585052e2f3d8e756101016c6f3bc8fab3f686",
+    "macro_downstream_coastal.png": "fc6ac56e60f5059433a2b8e884a87a0be150597dd744848c0a6f22ca2bee633e",
+    "macro_hydropower_value.png": "7e746f18b806cf1c3c96975f1e6076fc60013af1c28f146066f9035b56aa9633",
+    "macro_operating_reward.png": "08b6b37783202c722a5744748b6d1400e9d681332d91b26d0d3fbeb07d8a3efd",
+    "macro_recreational_boating.png": "ca3c260023ee485efee8763607444845e249c2e8da475f1f40a1c9f2ed264c27",
+    "macro_upstream_coastal.png": "41bdf399623917cbe3ab2b094e568133f2d21789c2e25c0bdad40a70b8a5d954",
+    "ontario_stackelberg_aggregate_performance.png": "521380deb0d80d614a5dcb1ce8d1f433ca392b3663369e9d58f825c5bb801c13",
+    "real_release_adjustments.png": "79ae00256bdf49488afbbe97a6f7ffc45d9fa072085648ab9d1bf7e8af16f94a",
+    "real_release_levels.png": "8d186968ab05d69c04c1155bdcade8901dfab99c33653c846b9bfbd94d390167",
+    "recreational_boating.png": "7f78fee81512eb5b6c14508a51a6285dd0a90b9149143dcbeb3dfbd8a5333e5e",
+    "spring_flood_replay_2017.png": "3caf04338948e660c9ea125fb11325826723f299032bbe0e48b24f9beb3ea46f",
+    "spring_flood_replay_2019.png": "ec919b0476c009984296b0e8b54ecc250a2b69e553be520f0a7ea38bb8c76969",
+    "upstream_coastal.png": "a5c3b4601379bb3a1c4903aa0a1c7c1ab6328b5f32d0d346cb56a10ff2403048"
+  },
+  "exact_flow_figures_sha256": {
+    "benchmark_aggregate.png": "8c6b6f8053f5ec5e9e0437c883d22cbd83edd451eca87395cb7570225afd19dd",
+    "cost.png": "91511576baa6dcd0c466f23b4d356c451af3c6c4d470eadd52b47fe39b2a9944",
+    "downstream_coastal.png": "93fe3fca71dadadc3b313763e2dee7873bcdeece60b11c7f2b11f37db3963c8f",
+    "flood_case_headroom.png": "cec151fc6edbeda2cb6ec48a01e584606a4e20261536ca542c60e5bd4a196998",
+    "hard_limit_completion.png": "957f15d347f14e21f387fb83d6784a93289b9c10878738ab5c0a3ac2982b31b9",
+    "hydropower_value.png": "b8baf576c1e3b2a64400f0ba3162ee9be2f7ef3ea34c91fd4899322b11b10589",
+    "lake_ontario_release_comparison.png": "c99b3fbc12d165abeef83905949f1063fb4c36f7ac48ec848ae0e957c87c4911",
+    "macro_downstream_coastal.png": "a81a8f54fc722d05b1cf7d5299ea9cc706ff98e4bd28fb0a794e71578a8a41be",
+    "macro_hydropower_value.png": "13d280a794d3febda4cf9e07932621721a123be677acbd461f27e7c0d69d0ad9",
+    "macro_operating_reward.png": "abaf207e9f42856a2cc188bdde31b2c730fb991b7c795d58e98c63857161fb42",
+    "macro_recreational_boating.png": "6615b784e360cdb718eee1fceb74d4bff8f47432ef3ba9c680cbf87b3e55fac3",
+    "macro_upstream_coastal.png": "26cbe58a3d83368afa1f2e24b5ce95cae8967b5d9c4ad29e96debd060c58b3e6",
+    "ontario_stackelberg_aggregate_performance.png": "521380deb0d80d614a5dcb1ce8d1f433ca392b3663369e9d58f825c5bb801c13",
+    "real_release_levels.png": "e9a5cce069df8461e5ec68d047977205255f7d236e2e144bc5dfe9aae0e4996e",
+    "recreational_boating.png": "51471a4cce22a1bbc571ae455f856cf7ee8eaa2008ba63ab41c3ecc1e76b74c0",
+    "spring_flood_replay_2017.png": "0ea5fe5c0ff6ccdf1715096d3593fc2e12e269bea8908ea465d8e90ff13d965e",
+    "spring_flood_replay_2019.png": "b21a260bb26af130159bbc3ec68c1456dd027546211e49a131d07f3ee5d10d9f",
+    "upstream_coastal.png": "48ed1e03f67147a666c3ef8e5274818cb2c07763c38287950bef9b0262b7ecfa"
+  }
+}

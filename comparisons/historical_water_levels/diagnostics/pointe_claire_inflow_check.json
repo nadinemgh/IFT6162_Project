@@ -1,0 +1,40 @@
+{
+  "team_revision": "d61fb105c25e6dffe446fc9c880104d847d5b0e1",
+  "simulator_revision": "8b8de9e89487552f8590f4d42d87484e5edc6872",
+  "only_input_changed": "stlouisontOut (m3/s). The archived value replaces the entire modeled Ottawa plus background contribution.",
+  "periods_per_year": {
+    "2017": 48,
+    "2019": 48
+  },
+  "mean_absolute_difference_cm": {
+    "annual": {
+      "2017": {
+        "coupled_model": 20.452678571428574,
+        "historical_inflow": 3.216666666666617
+      },
+      "2019": {
+        "coupled_model": 21.93571428571431,
+        "historical_inflow": 2.206026785714251
+      }
+    },
+    "april_june": {
+      "2017": {
+        "coupled_model": 44.76681547619048,
+        "historical_inflow": 1.2531249999999143
+      },
+      "2019": {
+        "coupled_model": 49.057291666666664,
+        "historical_inflow": 1.1453869047619136
+      }
+    }
+  },
+  "inputs_sha256": {
+    "observed_quarter_months.csv": "ecd3ac28ed1d5e921003e3a43b0f89f59b1dc5fe5794b7e3897e60ecf2100baf",
+    "trajectories.csv": "7a926096a239c1f0d76d43cde90f38b44a9d4499de0b7a18f23ec79ce47b1e25",
+    "12month_sqAR.txt": "8e6b961025c60e4348ca3b7e19dc6551469069ac9d11a56c9295c0c406f821ae",
+    "coupled.json": "998984790c2032a87994ff6c877c1c81a63026063d911dcce37dca4384c0a821",
+    "board-monthly.html": "e095a52e8f2a242c24a962747313c8339e20a37049c2be31a8622e3a94b56498"
+  },
+  "script_sha256": "a4d8106e94467e4b6e018102973599446fe32663d891348b0af1b50bfb7484cb",
+  "paired_csv_sha256": "d5754f28f61e8d8639f68946f9d2253606bc79084b59a7ecdb036503dbb75fab"
+}

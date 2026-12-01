@@ -1,0 +1,113 @@
+{
+  "team_revision": "d61fb105c25e6dffe446fc9c880104d847d5b0e1",
+  "simulator_revision": "8b8de9e89487552f8590f4d42d87484e5edc6872",
+  "arms": [
+    "rule_curve",
+    "external_mpc",
+    "stackelberg_mpc",
+    "real_model"
+  ],
+  "lake_ontario_limit_mode": "onlyPhysicalLimits",
+  "hard_shoreline_constraints": false,
+  "combined_downstream_flow_cap_m3_s": null,
+  "simulated_quarter_months_by_arm": {
+    "external_mpc": 960,
+    "real_model": 960,
+    "rule_curve": 960,
+    "stackelberg_mpc": 960
+  },
+  "real_requests_adjusted_by_rule": {
+    "I": 28,
+    "MH": 1
+  },
+  "real_requests_adjusted_in_flood_years": {
+    "2017": 7,
+    "2019": 2
+  },
+  "inputs_sha256": {
+    "events/runs.csv": "0e4119a794d72555844ec17868e51a5f8c0a9039e181d6699dc2de00e2f82f5a",
+    "events/trajectories.csv": "1d93aa87eae9e17b303cead71270dbadc4dd49471d76ff7ecd1c99c84ddf651c",
+    "events/plan.json": "d1382cf66c8c9ab3c188bb6a81f4cccf08591457e2700a52ec0bfab8a39129df",
+    "reserved/runs.csv": "ee482abde38cdc8f841346abdd5efde1cc051f474aa4114d56223f8e17c5ace4",
+    "reserved/trajectories.csv": "8ac830c67974f0b53a24adc5df15291bdc45d4ba5aead3c0f6906c95f1f11b48",
+    "reserved/plan.json": "7fc1766208129490c827ee37a866e92342c2962ac9ec04b6ded79d772e6e98f5",
+    "real_replay": "7a926096a239c1f0d76d43cde90f38b44a9d4499de0b7a18f23ec79ce47b1e25",
+    "recorded_quarter_months": "ecd3ac28ed1d5e921003e3a43b0f89f59b1dc5fe5794b7e3897e60ecf2100baf",
+    "gauge_source_checks": "b1514765ef75ad450a038fe00bb7601f7f376388c876e4b6acd81ec6ac8c4ae8",
+    "board_weekly": "549f7ae536ed1dffd58c3b9258e51154955bf15822a75dfc86e80b667d13d940"
+  },
+  "renderer_sha256": "be80bec493994b776d1d825d3e95eba8f617ffc7f0b95b28810255b1c46e32a6",
+  "annual_scores_sha256": "3d188681de06cfae33d5304e1680838f5a0e2a205442faed6b4396043f67777b",
+  "water_level_comparison": {
+    "window": "January\u2013December in 2017 and 2019",
+    "sites": [
+      "Lake Ontario",
+      "Pointe-Claire on Lake St. Louis"
+    ],
+    "datum": "IGLD 1985",
+    "series": [
+      "real gauge record",
+      "third-party simulator with real Lake Ontario releases and its full historical inflows"
+    ],
+    "difference_cm": "100 \u00d7 (simulated level \u2212 real gauge level), with levels in metres",
+    "native_replay_manifest": "../native_gauge_replay/manifest.json",
+    "native_replay_manifest_sha256": "ac4914119aca5409eed99ea3e7bfb829ad5d7e5dc496e245ae4f768d3ed9447e",
+    "january_lake_ontario_m": {
+      "2017": 74.49,
+      "2019": 74.78
+    },
+    "mean_absolute_difference_cm": {
+      "annual": {
+        "2017": {
+          "lake_ontario_difference_cm": 1.8958333333335038,
+          "pointe_claire_difference_cm": 1.4735863095237816
+        },
+        "2019": {
+          "lake_ontario_difference_cm": 0.7916666666666572,
+          "pointe_claire_difference_cm": 0.23988095238091459
+        }
+      },
+      "april_june": {
+        "2017": {
+          "lake_ontario_difference_cm": 3.5833333333335085,
+          "pointe_claire_difference_cm": 0.25848214285710824
+        },
+        "2019": {
+          "lake_ontario_difference_cm": 1.5416666666666856,
+          "pointe_claire_difference_cm": 0.278720238095224
+        }
+      }
+    },
+    "paired_levels_file": "water_levels_2017_2019.csv",
+    "quarter_months_per_year": {
+      "2017": 48,
+      "2019": 48
+    },
+    "pointe_claire_gauge_days_per_year": {
+      "2017": 365,
+      "2019": 365
+    },
+    "paired_levels_sha256": "26a86142cd717bb9efccb0b78a6787e7afe78bff48d77a3e3aa0853af2236ccb"
+  },
+  "figures_sha256": {
+    "benchmark_aggregate.png": "4345e8efb91d9890c03c86de47b7073a21339219b264ae5b4541a7ca3a9b5771",
+    "cost.png": "8b90ca3debf84f38cb4ae8948e18df0bbcecfbb6ed0f8839f87a8eac704c1d18",
+    "downstream_coastal.png": "94f13791d315bf126be81f1087483558616fef76ceb88d5a2a90589a53720491",
+    "flood_case_headroom.png": "162b6ceefd47ad2689320e88c172c4b69d13064dd7437a4d0510436c13b676cb",
+    "hard_limit_completion.png": "b4f7521dde783622d3f9978edd8092e7de613526fb47e0be31f7c49c11c7fb2c",
+    "hydropower_value.png": "0e4bfe1fcfc39f1f0c0021789d86093e9739db84302897d94391de31c8c58a85",
+    "lake_ontario_release_comparison.png": "2663e172a14a012c19f81119d9d5e85fccd8658f5348b411add308b4daaedd9e",
+    "macro_downstream_coastal.png": "ed77362085bf6cbb96113b4fff194f336feb45ac2347e1b1c0d3e67c08ddaac9",
+    "macro_hydropower_value.png": "15a9e1fdd42a64e200a47debf5a7cf73d8398db6b97b4206f65b73e70db82083",
+    "macro_operating_reward.png": "ef3423047d641b18a7c4a6601ff78a34b8c5e8e22f3ef229be2a31596a99e11c",
+    "macro_recreational_boating.png": "c5dacf4f559d9f9fbdb575e71826a004fd91c0a4096a0e69e264985c64bbc500",
+    "macro_upstream_coastal.png": "0f1d4ecaacfda2efca3ff115658e503d2be869bd6d2147f04c85eba311c317ef",
+    "ontario_stackelberg_aggregate_performance.png": "521380deb0d80d614a5dcb1ce8d1f433ca392b3663369e9d58f825c5bb801c13",
+    "real_release_levels.png": "9926ca948fb6c4e47eb48287ef43d375cd867068494c0be94acf831f3fe97a2e",
+    "recreational_boating.png": "dae0d2917d1f24aafb3822a44091036aec97c93e82fe97c25eee9201e362c9de",
+    "simulated_vs_real_water_levels.png": "3eb0a6823528573581bcafbd32f5320dc7e4cb0952e0339e58cdf5a792f84208",
+    "spring_flood_replay_2017.png": "08088a5cece5f612824dc0d0b3ce7b7495732bf53964892a9add05cd92482cde",
+    "spring_flood_replay_2019.png": "e7b53d7a6e183b9ce3e19d8a2feaac30c6e8a1ced8905ba5e71b2e1a1ceb5ea4",
+    "upstream_coastal.png": "2ec70d77b5d102fbba447f7691ae559ee0bba487868841f25fd49a714f16516c"
+  }
+}

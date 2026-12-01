@@ -1,0 +1,26 @@
+{
+  "simulator_commit": "8b8de9e89487552f8590f4d42d87484e5edc6872",
+  "entry_point": "optimizationSimulation.simulation",
+  "controls": "Recorded quarter-month Lake Ontario outflow delivered exactly.",
+  "lake_st_louis_inflow": "Recorded Lake Ontario release plus the complete native stlouisontOut input.",
+  "pointe_claire_roughness": "Native ptclaireR from the same quarter-month.",
+  "lake_ontario_initialization": "Native lake-level changes anchored once at each measured January 1 level, before centimetre rounding.",
+  "january_lake_ontario_m": {
+    "2017": 74.49,
+    "2019": 74.78
+  },
+  "periods_per_year": {
+    "2017": 48,
+    "2019": 48
+  },
+  "pandas_version": "2.3.3",
+  "inputs_sha256": {
+    "observed_quarter_months.csv": "ecd3ac28ed1d5e921003e3a43b0f89f59b1dc5fe5794b7e3897e60ecf2100baf",
+    "12month_sqAR.txt": "8e6b961025c60e4348ca3b7e19dc6551469069ac9d11a56c9295c0c406f821ae",
+    "optimizationSimulation.py": "034c1b0d60cdd9da6fdd9a7e2c7c420e540b33e46aaa8415247e06e51779e614",
+    "stlaw.py": "7d2ac16255380711fb6a169411a945708ef736fad6e471b4e11c38170abf438f",
+    "utils.py": "80420cab1a3df9c72df553d1a4e18b3cd11f7f30041f7c09e6952cb2f06838fe"
+  },
+  "script_sha256": "f343bed81e9e824119288ebf1bbb7cf1b9b25c656455058b67dec32e368c8791",
+  "quarter_months_sha256": "a58731a570f48fce526097e63073bf3df148162aeab3713bf72bdac5237e513f"
+}
