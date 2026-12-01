@@ -136,11 +136,18 @@ class HardCoupledEnv(gym.Env):
         return self.rule.action(self.state, forecast, decision_time(row, k)).m3_s
 
     def plan(self, arm, requested, neutral, candidate_audit=None, rejections=None):
+        """Plan from issued forecasts and already completed quarter-months."""
+        # At a mid-month start the earlier periods come from warmup. Use exact simulated
+        # midpoints as those periods execute. Three prior means suffice at month end.
+        recent = self.records[-3:]
+        history = self.state.mean_level_history_m[-3:][: 3 - len(recent)]
+        history += tuple((r["ontario_start_m"] + r["ontario_end_m"]) / 2 for r in recent)
         planner = CoupledPlanner(
             self.case,
             self.costs,
             self.tolerance,
             self.recovery_mode,
+            lake_ontario_history_m=history,
             hard_flood_checks=self.hard_flood_checks and arm in MPC_ARMS,
             wider_search=self.wider_search and self.hard_flood_checks and arm in MPC_ARMS,
             early_release_buffer_m=self.early_release_buffer_m

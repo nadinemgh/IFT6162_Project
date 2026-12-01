@@ -12,6 +12,7 @@ import reservoir_control.systems.ottawa.forecasts as forecasts
 from reservoir_control.controllers.ppo.agent import PPOAgent
 from reservoir_control.evaluation.provenance import digest, json_value
 from reservoir_control.experiments.coupled_cases import annual_cases, stress_cases
+from reservoir_control.experiments.coupled_forecast import H4_MONTHLY_MAX_M
 from reservoir_control.experiments.coupled_planning import (
     MPC_ARMS,
     MPC_FIRST_RELEASE_OFFSETS,
@@ -32,6 +33,7 @@ LOG = logging.getLogger(__name__)
 
 
 def main():
+    """Run the selected coupled benchmark and record its configuration and source hashes."""
     logging.basicConfig(level=logging.INFO)
     parser = ArgumentParser(
         description="Train and evaluate four Ontario controllers under one hard Ottawa execution contract."
@@ -53,7 +55,12 @@ def main():
     parser.add_argument(
         "--hard-flood-checks",
         action="store_true",
-        help="Enforce forecasted Ontario and Pointe-Claire stage bounds (default arms: both MPC variants)",
+        help="Enforce IJC H4 monthly Lake Ontario means and quarter-monthly Pointe-Claire tiers",
+    )
+    parser.add_argument(
+        "--include-baseline",
+        action="store_true",
+        help="Also run the rule-curve reference with the same Ottawa targets as the hard-limit MPCs",
     )
     parser.add_argument(
         "--wider-search",
@@ -107,6 +114,10 @@ def main():
     controllers = (args.controller,) if args.controller else default_controllers
     if args.hard_flood_checks and (training or any(arm not in MPC_ARMS for arm in controllers)):
         parser.error("--hard-flood-checks applies only to MPC evaluation")
+    if args.include_baseline:
+        if not args.hard_flood_checks or args.controller:
+            parser.error("--include-baseline requires --hard-flood-checks and both MPCs")
+        controllers = ("rule_curve", *controllers)
     if training and args.controller:
         parser.error("--controller applies only to evaluation")
     if training and args.recovery not in ("original", "profiles"):
@@ -146,7 +157,9 @@ def main():
     cases = (
         stress_cases(Path("results/loslr"), frame, states, base, args.stress_design)
         if args.mode == "stress"
-        else annual_cases(frame, states, years, base, design, carillon)
+        else annual_cases(
+            frame, states, years, base, design, carillon, hard_flood_checks=args.hard_flood_checks
+        )
     )
     budget = 256 if args.mode == "smoke" else design["training_decisions_per_seed"]
     args.output.mkdir(parents=True, exist_ok=False)
@@ -189,6 +202,9 @@ def main():
         "upstream": reference.provenance(),
         "sources_sha256": {str(path): digest(path) for path in sources},
     }
+    if args.hard_flood_checks:
+        plan["lake_ontario_h4_monthly_max_m"] = H4_MONTHLY_MAX_M
+        plan["hard_flood_controllers"] = [arm for arm in controllers if arm in MPC_ARMS]
     (args.output / "plan.json").write_text(json.dumps(plan, default=json_value, indent=2) + "\n")
     if training:
         train(

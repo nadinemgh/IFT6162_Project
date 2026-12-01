@@ -1,4 +1,4 @@
-"""Read physical-only policy replays and score observed operations on the same calendar."""
+"""Read benchmark replays and score real operations on the same calendar."""
 
 import json
 from pathlib import Path
@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from reservoir_control.evaluation.provenance import digest
+from reservoir_control.experiments.coupled_forecast import H4_MONTHLY_MAX_M
 from reservoir_control.systems.loslr.coupled import f_limit_target, load_protocol, operating_cost
 
 YEARS = tuple(range(2001, 2021))
@@ -117,13 +118,17 @@ def read_replays(root, config):
         folder = root / group
         plan = json.loads((folder / "plan.json").read_bytes())
         design = plan["design"]
+        hard = plan["hard_flood_checks"]
+        arms = ARMS[:3] if hard else ARMS
         if (
             design["annual_downstream_capacity_m3_s"] is not None
             or design["lake_ontario_limit_mode"] != "onlyPhysicalLimits"
-            or plan["hard_flood_checks"]
+            or (hard and plan.get("hard_flood_controllers") != list(arms[1:]))
+            or (hard and plan.get("lake_ontario_h4_monthly_max_m") != list(H4_MONTHLY_MAX_M))
             or plan["recovery"] != "peak_protected"
             or plan["costs"] != {**config, "incomplete_penalty": design["incomplete_penalty"]}
-            or set(plan["controllers"]) != set(ARMS)
+            or set(plan["controllers"]) != set(arms)
+            or set(plan["years"]) != set(FLOODS if group == "events" else COHORTS["Other 18 years"])
             or plan["seeds"] != config["seeds"]
         ):
             raise ValueError(f"Wrong experimental protocol in {folder}")
@@ -134,6 +139,8 @@ def read_replays(root, config):
         offsets = plan["candidate_offsets_m3_s"]
         cohort_settings.append(
             (
+                hard,
+                plan["upstream"]["commit"],
                 design,
                 plan.get("ottawa_reference"),
                 offsets,
@@ -167,7 +174,7 @@ def read_replays(root, config):
         raise ValueError("Both benchmark cohorts must use the same inflow model and release grids")
     runs = pd.concat(summaries, ignore_index=True).set_index(KEY).sort_index()
     expected = {
-        (y, a, s) for y in YEARS for a in ARMS for s in (config["seeds"] if a == "ppo" else [-1])
+        (y, a, s) for y in YEARS for a in arms for s in (config["seeds"] if a == "ppo" else [-1])
     }
     if (
         not runs.index.is_unique
@@ -183,11 +190,16 @@ def read_replays(root, config):
         or not (trace.period == groups.cumcount() + 1).all()
     ):
         raise ValueError("Incomplete execution log or duplicate decision")
+    constrained = trace.arm.isin(arms[1:]) & hard
+    follower_cap = trace.follower_capacity_m3_s
     if not (
-        np.isposinf(trace[["capacity_m3_s", "follower_capacity_m3_s"]]).all().all()
+        np.isposinf(trace.capacity_m3_s).all()
+        and np.isposinf(follower_cap[~constrained]).all()
+        and np.isfinite(follower_cap[constrained]).all()
+        and (follower_cap[constrained] > 0).all()
         and trace.ontario_limit_regime.isin(["RF", "I", "MH"]).all()
     ):
-        raise ValueError("A policy or downstream flow limit was applied")
+        raise ValueError("Unexpected native limit regime or follower stage constraint")
     for column in ("ontario_committed_m3_s", "ontario_allowed_m3_s"):
         np.testing.assert_allclose(trace.ontario_applied_m3_s, trace[column], rtol=0, atol=1e-5)
     np.testing.assert_allclose(
@@ -216,15 +228,53 @@ def read_replays(root, config):
     return runs.reset_index(), trace, hashes
 
 
-def prepare(root, historical):
+def h4_levels(frame, calendar, daily_path):
+    """Return Lake Ontario monthly means on the final quarter-month of each completed month."""
+    keys = [*KEY, "month"]
+    rows = frame[[*KEY, "period", "ontario_start_m", "ontario_end_m"]].merge(
+        calendar[["year", "period", "days"]], on=["year", "period"], validate="many_to_one"
+    )
+    rows["month"] = (rows.period - 1) // 4 + 1
+    rows["metre_days"] = (rows.ontario_start_m + rows.ontario_end_m) * rows.days / 2
+    grouped = rows.groupby(keys)
+    means = grouped.metre_days.sum(min_count=4) / grouped.days.sum()
+
+    real = pd.read_csv(daily_path, usecols=["date", "lake_ontario_daily_m"], parse_dates=["date"])
+    daily = real.set_index("date", verify_integrity=True).lake_ontario_daily_m
+    days = pd.date_range(f"{YEARS[0]}-01-01", f"{YEARS[-1]}-12-31")
+    daily = daily.reindex(days)
+    if not np.isfinite(daily).all():
+        raise ValueError("Complete daily Lake Ontario gauge coverage is required for H4")
+    monthly = daily.groupby([days.year, days.month]).mean()
+    real_months = means.index.get_level_values("arm") == HISTORY
+    means.loc[real_months] = monthly.reindex(
+        means.index[real_months].droplevel(["arm", "seed"])
+    ).to_numpy()
+
+    result = pd.Series(np.nan, index=frame.index)
+    end = frame.period.mod(4).eq(0)
+    completed = frame.loc[end, KEY].assign(month=frame.loc[end, "period"] // 4)
+    result.loc[end] = means.reindex(pd.MultiIndex.from_frame(completed)).to_numpy()
+    return result
+
+
+def prepare(root, historical, historical_daily=None):
     """Produce matched annual totals, period means and worst margins before averaging seeds."""
     config = load_protocol()
     runs, replays, hashes = read_replays(root, config)
     obs = read_historical(historical, config)
     hashes["historical_quarter_months"] = digest(historical)
     frame = pd.concat([replays, obs], ignore_index=True)
+    h4 = json.loads((root / "events/plan.json").read_bytes()).get("lake_ontario_h4_monthly_max_m")
+    if h4 is not None:
+        daily_path = historical_daily or historical.with_name("daily.csv")
+        hashes["historical_daily_levels"] = digest(daily_path)
+        frame["lake_monthly_mean_m"] = h4_levels(frame, obs, daily_path)
+        frame["lake_margin_m"] = np.asarray(h4)[(frame.period - 1) // 4] - frame.lake_monthly_mean_m
     values = [*METRICS, *PARTS]
     curves = [*values, *RELEASES, *LEVELS, "downstream_target_m", *MARGINS]
+    if h4 is not None:
+        curves.append("lake_monthly_mean_m")
     groups = frame.groupby(KEY)
     summed = groups[values].sum(min_count=1).join(groups[MARGINS].min())
     summed.loc[groups.size() != 48, :] = np.nan

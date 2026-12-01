@@ -206,6 +206,32 @@ def test_hard_shoreline_checks_every_ontario_lead(inputs):
     assert detail["forecast_end_m"] > 75.50
 
 
+@pytest.mark.parametrize("year, passes", [(2019, True), (2020, False)])
+def test_h4_uses_elapsed_levels_and_days_in_february(inputs, year, passes):
+    """One extra February day at the higher level pushes the forecast mean above H4."""
+    trajectory, _, _ = inputs
+    row = trajectory.iloc[7].to_dict()
+    row.update(Year=year, Month=2, QM=8, ontNTS_QM1=6000.0)
+    limits = SimpleNamespace(constrain=lambda forcing, start, end, flow, *args, **kw: (flow, "RF"))
+    frame, reason, detail = forecast_trajectory(
+        [row],
+        [6000.0],
+        np.zeros(1),
+        [2000.0],
+        [15000.0],
+        (75.398, 600.0, 1.0),
+        limits,
+        FollowerTolerances(),
+        lake_ontario_history_m=(75.36, 75.36, 75.36),
+    )
+    if passes:
+        assert frame is not None and reason == "admissible"
+    else:
+        assert frame is None and reason == "ontario_H4_month_02"
+        assert detail["monthly_mean_m"] == pytest.approx((21 * 75.36 + 8 * 75.398) / 29)
+        assert detail["H4_m"] == 75.37
+
+
 def test_strict_pointe_claire_stage_limits_routed_flow_and_follower(inputs):
     trajectory, config, _ = inputs
     rows = trajectory.iloc[:1].to_dict("records")
@@ -259,26 +285,29 @@ def test_first_release_grid_depends_on_policy(inputs, arm, expected):
 
 @pytest.mark.parametrize("arm", MPC_ARMS)
 def test_wider_search_changes_later_release_to_stay_below_shoreline(inputs, arm):
+    """A larger second release can preserve January's H4 mean at the same first release."""
     trajectory, config, _ = inputs
-    rows = trajectory.iloc[:2].to_dict("records")
-    rows[0].update(ontNTS_QM1=6000.0, ontNTS_QM2=7000.0)
+    rows = trajectory.iloc[2:4].to_dict("records")
+    rows[0].update(ontNTS_QM1=6000.0, ontNTS_QM2=7000.0, ptclaireR=1.0)
     scenario = {"downstream_capacity_m3_s": [12000.0, 12000.0]}
     problem = make_problem(config, scenario, 0, 3e9, 900.0, TransitState(()), [900.0, 900.0])
 
     def constrain(forcing, start, end, flow, *args, **kwargs):
+        """Cap the first release and allow the second to vary."""
         return (min(flow, 600.0) if forcing["QM"] == rows[0]["QM"] else flow), "RF"
 
-    context = (0, problem, 75.49, 600.0, 1.0, SimpleNamespace(constrain=constrain))
+    context = (0, problem, 75.26, 600.0, 1.0, SimpleNamespace(constrain=constrain))
     case = {"rows": rows, "config": config, "scenario": scenario | {"realized_net_inflow_m3_s": []}}
     settings = (case, load_protocol(), FollowerTolerances(), "original")
-    compact = CoupledPlanner(*settings, hard_flood_checks=True)
-    wider = CoupledPlanner(*settings, hard_flood_checks=True, wider_search=True)
+    options = {"hard_flood_checks": True, "lake_ontario_history_m": (75.26, 75.26)}
+    compact = CoupledPlanner(*settings, **options)
+    wider = CoupledPlanner(*settings, wider_search=True, **options)
     assert compact.plan(context, arm, 6000.0, 6000.0, guard_next=False)[0] is None
     choice, retried, stage, probes = wider.plan(context, arm, 6000.0, 6000.0, guard_next=False)
     assert retried and probes == {"wider_independent_leads": True}
     assert stage == "wider_independent_leads"
     assert choice.ontario_executable_release_m3_s[0] == 6000.0
-    assert choice.ontario_executable_release_m3_s[1] >= 6703.0
+    assert choice.ontario_executable_release_m3_s[1] >= 7000.0
 
 
 @pytest.mark.parametrize("arm", MPC_ARMS)

@@ -1,4 +1,4 @@
-"""Regenerate the physical-only benchmark figures and the comparison with Board releases."""
+"""Regenerate the Lake Ontario benchmark gallery and the comparison with Board releases."""
 
 import argparse
 import json
@@ -39,6 +39,7 @@ SIMULATED = tuple(arm for arm in POLICIES if arm != HISTORY)
 SHORT = ["Baseline", "Forecast MPC", "Stackelberg", "Real operations"]
 PART_COLORS = ["#4781a3", "#cf734d", "#77a59a", "#8c75a5", "#d9b852"]
 SCOPE = "Ice and minimum dam head constrain simulated Lake Ontario releases."
+HARD_SCOPE = "Both MPCs enforce the Lake Ontario H4 ceiling and the Pointe-Claire limit."
 
 
 def canvas(title, subtitle, size=(12, 6.2)):
@@ -115,15 +116,17 @@ def save(fig, output, name, note):
     return path
 
 
-def annual_plot(annual, metric, output, original_baseline):
+def annual_plot(annual, metric, output, original_baseline, *, hard=False):
     """Plot complete-year totals and reveal individual cost terms in the two flood years."""
     title, units, scale = METRICS[metric]
     cost = metric == "cost"
     subtitle = (
         "The baseline and two MPCs alongside real operations and Vincent’s earlier baseline."
         if cost
-        else "Annual totals from 2001 through 2020.  " + SCOPE
+        else "Annual totals from 2001 through 2020.  " + (HARD_SCOPE if hard else SCOPE)
     )
+    if cost and hard:
+        subtitle = "The two shoreline-constrained MPCs alongside the baselines and real operations."
     fig = canvas(title, subtitle, (12, 8.3) if cost else (12, 7))
     grid = fig.add_gridspec(
         2,
@@ -203,16 +206,20 @@ def annual_plot(annual, metric, output, original_baseline):
         note = "Annual totals cover 48 quarter-months. Shading marks 2017 and 2019. Coastal totals count a building again in each period it is affected."
         if "coastal" not in metric:
             note = "Annual totals cover 48 quarter-months. Shading marks 2017 and 2019. Dollar values come from the simulator’s impact model."
+    if hard and annual.xs("external_mpc", level="arm")[metric].isna().any():
+        note += "\nGaps in a policy’s annual series indicate an incomplete replay."
     return save(fig, output, metric, note)
 
 
-def macro_plot(periods, metric, output):
+def macro_plot(periods, metric, output, *, hard=False):
     """Show the within-year indicator, Lake Ontario outflow and synthetic Ottawa release."""
     label, units, scale = METRICS[metric]
     reward = metric == "cost"
     name = "Operating reward" if reward else label
     fig = canvas(
-        f"{name} and reservoir releases", "Each line restarts in January.  " + SCOPE, (13, 7.7)
+        f"{name} and reservoir releases",
+        "Each line restarts in January.  " + (HARD_SCOPE if hard else SCOPE),
+        (13, 7.7),
     )
     axes = fig.subplots(3, 1, sharex=True)
     fig.subplots_adjust(left=0.105, right=0.98, top=0.735, bottom=0.115, hspace=0.48)
@@ -250,35 +257,49 @@ def macro_plot(periods, metric, output):
     return save(fig, output, "macro_" + ("operating_reward" if reward else metric), note)
 
 
-def spring_plot(periods, year, output, shoreline_target, *, carillon=False):
-    """Compare spring releases, observed levels and each path's soft flood targets."""
-    fig = canvas(f"{year} spring flood replay", "March through June.  " + SCOPE, (12, 7.6))
+def spring_plot(periods, year, output, shoreline_target, *, carillon=False, h4=None):
+    """Plot spring releases and compare water levels with the applicable shoreline criteria."""
+    fig = canvas(
+        f"{year} spring flood replay",
+        "March through June.  " + (HARD_SCOPE if h4 else SCOPE),
+        (12, 7.6),
+    )
     axes = fig.subplots(2, 2, sharex=True)
     fig.subplots_adjust(left=0.095, right=0.97, top=0.745, bottom=0.125, wspace=0.24, hspace=0.42)
     policy_legend(fig)
     data = periods.xs(year, level="year")
     targets = data.downstream_target_m.unstack("arm").reindex(
-        index=range(9, 25), columns=list(POLICIES)
+        index=range(9, 25), columns=SIMULATED[1:] if h4 else list(POLICIES)
     )
+    step = "mid"
+    if h4:
+        targets.loc[25] = targets.iloc[-1]
+        targets.index = targets.index - 0.5
+        step = "post"
     ax = axes[1, 1]
     ax.fill_between(
         targets.index,
         targets.min(axis=1),
         targets.max(axis=1),
-        step="mid",
+        step=step,
         color="#ebd8bc",
         alpha=0.8,
     )
     for target in (targets.min(axis=1), targets.max(axis=1)):
-        ax.step(target.index, target, where="mid", color="#9b7446", lw=1)
-    axes[1, 0].axhline(shoreline_target, color="#9b7446", ls="--", lw=1.3)
+        ax.step(target.index, target, where=step, color="#9b7446", lw=1)
+    if h4:
+        axes[1, 0].stairs(
+            h4[2:6], [8.5, 12.5, 16.5, 20.5, 24.5], baseline=None, color="#9b7446", ls="--", lw=1.3
+        )
+    else:
+        axes[1, 0].axhline(shoreline_target, color="#9b7446", ls="--", lw=1.3)
     for ax, col, name, unit in zip(
         axes.flat,
-        [*RELEASES, *LEVELS],
+        [*RELEASES, "lake_monthly_mean_m" if h4 else LEVELS[0], LEVELS[1]],
         [
             "Lake Ontario release",
             "Ottawa reservoir release",
-            "Lake Ontario end level",
+            "Lake Ontario monthly mean" if h4 else "Lake Ontario end level",
             "Lake St. Louis at Pointe-Claire",
         ],
         ["m³/s", "m³/s", "m IGLD 1985", "m IGLD 1985"],
@@ -287,7 +308,20 @@ def spring_plot(periods, year, output, shoreline_target, *, carillon=False):
         for arm in POLICIES:
             trace = data.xs(arm)[col].reindex(range(9, 25))
             if trace.notna().any():
-                draw(ax, trace.index, trace, arm, markers=True)
+                if col == "lake_monthly_mean_m":
+                    trace = trace.dropna()
+                    draw(ax, trace.index - 1.5, trace, arm, markers=True)
+                elif h4 and col == LEVELS[1]:
+                    ax.stairs(
+                        trace,
+                        np.arange(8.5, 25.5),
+                        baseline=None,
+                        color=POLICIES[arm][1],
+                        ls=POLICIES[arm][2],
+                        lw=2.4 if arm == "external_mpc" else 1.65,
+                    )
+                else:
+                    draw(ax, trace.index, trace, arm, markers=True)
         axes_style(ax, unit)
         ax.set_title(name, loc="left", fontsize=11, weight="bold")
         ax.set_xticks([10.5, 14.5, 18.5, 22.5], ["Mar", "Apr", "May", "Jun"])
@@ -296,7 +330,11 @@ def spring_plot(periods, year, output, shoreline_target, *, carillon=False):
         fig,
         output,
         f"spring_flood_replay_{year}",
-        "Tan marks the Lake Ontario flood threshold and the range of Pointe-Claire targets. "
+        (
+            "Tan shows the H4 monthly ceiling and the MPCs’ quarter-month Pointe-Claire limit. "
+            if h4
+            else "Tan marks the Lake Ontario flood threshold and the range of Pointe-Claire targets. "
+        )
         + (
             "Ottawa releases are simulated with measured Carillon monthly flow as input."
             if carillon
@@ -427,11 +465,13 @@ def percentage(table, years, arms):
     return (means.divide(means.loc["rule_curve"].replace(0, np.nan)) - 1) * 100, len(matched)
 
 
-def aggregate(annual, output):
+def aggregate(annual, output, *, hard=False):
     """Show signed cohort changes for all policies and a detailed Stackelberg scorecard."""
     fig = canvas(
         "Performance versus the Plan 2014 baseline",
-        "Percentage change in mean annual score or impact under physical-only operation.",
+        "Both MPCs enforce the shoreline limits. Each panel compares the same completed years."
+        if hard
+        else "Percentage change in mean annual score or impact under physical-only operation.",
         (14, 5.8),
     )
     axes = fig.subplots(1, 3, sharey=True)
@@ -465,7 +505,9 @@ def aggregate(annual, output):
     )
     fig = canvas(
         "Stackelberg MPC versus the Plan 2014 baseline",
-        "Change in mean annual score or impact. Both policies use the same physical simulator.",
+        "Change in mean annual score or impact with the shoreline limits applied to Stackelberg MPC."
+        if hard
+        else "Change in mean annual score or impact. Both policies use the same physical simulator.",
         (12, 6.5),
     )
     ax, values = fig.subplots(1, 2, sharey=True, gridspec_kw={"width_ratios": [1.05, 1]})
@@ -500,11 +542,13 @@ def aggregate(annual, output):
     return benchmark, stackelberg
 
 
-def flood_diagnostics(runs, annual, output):
+def flood_diagnostics(runs, annual, output, *, hard=False):
     """Report actual completion and the worst realized threshold margin in each flood year."""
     fig = canvas(
         "How many policy runs finished the year?",
-        "Each full replay executes 48 quarter-months. Flood targets enter the cost.",
+        "Each full replay executes 48 quarter-months. The two MPCs screen both shorelines."
+        if hard
+        else "Each full replay executes 48 quarter-months. Flood targets enter the cost.",
         (11.5, 5.5),
     )
     axes = fig.subplots(1, 2, sharey=True)
@@ -534,7 +578,9 @@ def flood_diagnostics(runs, annual, output):
     )
     fig = canvas(
         "How close did each lake come to its flood target?",
-        "Greatest annual exceedance of the quarter-month target. Positive values mean water rose above target.",
+        "Highest water level relative to its limit. Positive values indicate an exceedance."
+        if hard
+        else "Greatest annual exceedance of the quarter-month target. Positive values mean water rose above target.",
         (12, 6),
     )
     axes = fig.subplots(1, 2, sharey=True)
@@ -545,11 +591,15 @@ def flood_diagnostics(runs, annual, output):
         for offset, column, label, color in zip(
             [-0.18, 0.18],
             MARGINS,
-            ["Lake Ontario", "Pointe-Claire"],
+            ["Lake Ontario monthly mean", "Pointe-Claire quarter-month"]
+            if hard
+            else ["Lake Ontario", "Pointe-Claire"],
             ["#377590", "#bf7246"],
             strict=True,
         ):
             ax.barh(y + offset, worst[column], height=0.32, color=color, label=label)
+            if hard:
+                ax.scatter(worst[column], y + offset, s=22, color=color, zorder=3)
         ax.axvline(0, color=MUTED, lw=0.8)
         ax.set_yticks(y, [*SHORT[:-1], "Real water level"])
         ax.set_title(str(year), loc="left", weight="bold")
@@ -569,7 +619,9 @@ def flood_diagnostics(runs, annual, output):
         fig,
         output,
         "flood_case_headroom",
-        "Lake Ontario uses its end-of-period level. The Pointe-Claire target follows the starting Lake Ontario level for each series.",
+        "Lake Ontario uses the H4 monthly ceiling. Pointe-Claire uses each series’ quarter-month tier. A dot at zero touches the limit."
+        if hard
+        else "Lake Ontario uses its end-of-period level. The Pointe-Claire target follows the starting Lake Ontario level for each series.",
     )
     return completion, headroom
 
@@ -586,15 +638,23 @@ def main():
     parser.add_argument(
         "--historical", type=Path, required=True, help="Verified historical quarter-month records"
     )
+    parser.add_argument(
+        "--historical-daily",
+        type=Path,
+        help="Daily Lake Ontario gauges for H4 (default: daily.csv beside --historical)",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    runs, annual, periods, hashes = prepare(args.results, args.historical)
+    runs, annual, periods, hashes = prepare(args.results, args.historical, args.historical_daily)
     original_baseline = published_baseline(hashes)
     plan = json.loads((args.results / "events/plan.json").read_bytes())
+    hard = plan["hard_flood_checks"]
     args.output.mkdir(parents=True, exist_ok=True)
     style()
-    figures = [annual_plot(annual, metric, args.output, original_baseline) for metric in METRICS]
-    figures.extend(macro_plot(periods, metric, args.output) for metric in METRICS)
+    figures = [
+        annual_plot(annual, metric, args.output, original_baseline, hard=hard) for metric in METRICS
+    ]
+    figures.extend(macro_plot(periods, metric, args.output, hard=hard) for metric in METRICS)
     shoreline_target = plan["costs"]["ontario_flood_cap_m"]
     figures.extend(
         spring_plot(
@@ -603,11 +663,12 @@ def main():
             args.output,
             shoreline_target,
             carillon=bool(plan["design"].get("carillon")),
+            h4=plan.get("lake_ontario_h4_monthly_max_m"),
         )
         for year in FLOODS
     )
-    figures.extend(aggregate(annual, args.output))
-    figures.extend(flood_diagnostics(runs, annual, args.output))
+    figures.extend(aggregate(annual, args.output, hard=hard))
+    figures.extend(flood_diagnostics(runs, annual, args.output, hard=hard))
     board_csv = Path(__file__).resolve().parents[1] / "plot_inputs/board_weekly_outflows.csv"
     hashes["published/board_weekly_outflows.csv"] = digest(board_csv)
     figures.append(release_comparison(periods, args.historical, board_csv, args.output))
@@ -619,7 +680,7 @@ def main():
         "mpc_first_release_offsets_m3_s": plan.get(
             "mpc_first_release_offsets_m3_s", plan["candidate_offsets_m3_s"]
         ),
-        "ppo_seeds": plan["seeds"],
+        "ppo_seeds": plan["seeds"] if "ppo" in plan["controllers"] else [],
         "plotted_simulated_policies": list(SIMULATED),
         "inputs_sha256": hashes,
         "complete_runs": int(runs.status.eq("completed").sum()),
@@ -637,6 +698,15 @@ def main():
         ),
         "figures_sha256": {path.name: digest(path) for path in figures},
     }
+    if hard:
+        manifest["hard_flood_controllers"] = plan["hard_flood_controllers"]
+        manifest["lake_ontario_h4_monthly_max_m"] = plan["lake_ontario_h4_monthly_max_m"]
+        manifest["matched_years"] = {
+            name: [
+                y for y in years if annual.cost.unstack("arm").loc[y, list(POLICIES)].notna().all()
+            ]
+            for name, years in COHORTS.items()
+        }
     (args.output / "physical_limits_manifest.json").write_text(
         json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n"
     )

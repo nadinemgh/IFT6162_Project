@@ -1,3 +1,4 @@
+from calendar import monthrange
 from dataclasses import replace
 from math import ceil
 
@@ -9,6 +10,22 @@ from reservoir_control.systems.loslr.simulator import LoslrEnv, round_d
 
 ONTARIO_HORIZON = 4
 STAGE_FLOW_MARGIN_M3_S = 1e-4
+
+# IJC 2016 Supplementary Order, criterion H4, monthly mean elevations (m IGLD 1985).
+H4_MONTHLY_MAX_M = (
+    75.26,
+    75.37,
+    75.33,
+    75.60,
+    75.73,
+    75.69,
+    75.63,
+    75.49,
+    75.24,
+    75.25,
+    75.18,
+    75.23,
+)
 
 # Beginning-of-period level tiers from the pinned native Bv7 F limit.
 F_LIMIT_TIERS = (
@@ -97,8 +114,9 @@ def forecast_trajectory(
     future_roughness=None,
     shoreline_cap_m=None,
     hard_stage=False,
+    lake_ontario_history_m=None,
 ):
-    """Evaluate only the four leads available to Ontario for native limits and cost."""
+    """Check issued leads and, when given prior lake levels, each complete H4 calendar month."""
     level, previous_flow, previous_ice = state
     predicted = []
     combined = np.asarray(schedule) + np.asarray(background) + arrivals
@@ -145,5 +163,14 @@ def forecast_trajectory(
                 {"forecast_stage_m": routed["ptclaireLevel"], "stage_cap_m": f_limit_target(level)},
             )
         predicted.append({**forcing, **routed, "ontLevel": (level + end) / 2, "ontFlow": flow})
+        if lake_ontario_history_m is not None and int(forcing["QM"]) % 4 == 0:
+            month = int(forcing["Month"])
+            days = monthrange(int(forcing["Year"]), month)[1]
+            weights = (7, 7, 7, days - 21) if days <= 29 else (8, 7, 8, days - 23)
+            levels = [*lake_ontario_history_m, *(row["ontLevel"] for row in predicted)][-4:]
+            mean = sum(w * h for w, h in zip(weights, levels, strict=True)) / days
+            cap = H4_MONTHLY_MAX_M[month - 1]
+            if mean > cap + 1e-9:
+                return None, f"ontario_H4_month_{month:02}", {"monthly_mean_m": mean, "H4_m": cap}
         level, previous_flow, previous_ice = end, flow, forcing["iceInd"]
     return predicted, "admissible", {}

@@ -61,7 +61,7 @@ def prepared_case(
     }
 
 
-def annual_cases(frame, states, years, base, design, carillon=None):
+def annual_cases(frame, states, years, base, design, carillon=None, *, hard_flood_checks=False):
     """Build annual cases with historical supplies and the configured optional combined-flow cap."""
     base = {**base, "lake_ontario_limit_mode": design.get("lake_ontario_limit_mode", "Bv7")}
     capacity = design["annual_downstream_capacity_m3_s"]
@@ -108,8 +108,16 @@ def annual_cases(frame, states, years, base, design, carillon=None):
         if "ottawa_storage" in design:
             storage = design["ottawa_storage"]
             monthly = storage["monthly_target_m3"]
+            overrides = (
+                storage.get("hard_flood_target_overrides_m3", {}) if hard_flood_checks else {}
+            )
+            operating_targets = [
+                overrides.get(str(month), target) for month, target in enumerate(monthly, start=1)
+            ]
             # Targets are at the beginning of each month. Boundary 48 is next January.
-            targets = np.interp(np.arange(49), np.arange(13) * 4, [*monthly, monthly[0]])
+            targets = np.interp(
+                np.arange(49), np.arange(13) * 4, [*operating_targets, operating_targets[0]]
+            )
             case["config"].update(
                 storage_maximum_m3=storage["capacity_m3"],
                 initial_storage_m3=storage["january_storage_m3"].get(str(year), monthly[0]),

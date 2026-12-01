@@ -67,7 +67,11 @@
         8500000000,
         8500000000,
         9000000000
-      ]
+      ],
+      "hard_flood_target_overrides_m3": {
+        "4": 1500000000,
+        "5": 3500000000
+      }
     },
     "carillon": {
       "minimum_prior_years": 5,
@@ -77,7 +81,7 @@
     "incomplete_penalty": 5.0,
     "training_decisions_per_seed": 16384
   },
-  "hard_flood_checks": false,
+  "hard_flood_checks": true,
   "candidate_offsets_m3_s": [
     0,
     -400,
@@ -172,81 +176,137 @@
     3900,
     4000
   ],
-  "ppo_seeds": [
-    123,
-    124,
-    125,
-    126,
-    127
-  ],
+  "ppo_seeds": [],
   "plotted_simulated_policies": [
     "rule_curve",
     "external_mpc",
     "stackelberg_mpc"
   ],
   "inputs_sha256": {
-    "events/runs.csv": "a14613799a39523a5adc76f90ee1394af945923f6b8e74e66d561a1ae6424b22",
-    "events/trajectories.csv": "1d93aa87eae9e17b303cead71270dbadc4dd49471d76ff7ecd1c99c84ddf651c",
-    "events/plan.json": "eaaf8fe443ff9d42289d002862ab8223b13716971b98b387e5074d490efd7b96",
-    "reserved/runs.csv": "83ca8eb32ffa8cb59fb89dd2997344a21a567dd1461a07a66c3b9362c5af0c1f",
-    "reserved/trajectories.csv": "8ac830c67974f0b53a24adc5df15291bdc45d4ba5aead3c0f6906c95f1f11b48",
-    "reserved/plan.json": "505e19f8129e9fe969f341e0afab355f5f2554177d11d9ea1e5d558eebb95e90",
+    "events/runs.csv": "82ac7e189f0d87cf8a8606e571f908238215cc5afaf79b17d7b7bcca87afcaa4",
+    "events/trajectories.csv": "7f7de6124697d7c2eedfff9b9ebb967f1947d4bd4f7c8bf7487dae48d73f70f6",
+    "events/plan.json": "7b21c2cca2821995bb7c09fe514d5e9e7491ef69b41a4ff3f5c4f09e267c7899",
+    "reserved/runs.csv": "b0afdcdf21f928c55d3edcdbf643a4614298570a528c525af2f64eabba74b600",
+    "reserved/trajectories.csv": "97abdcca503bddc5ead334ccefd2431789cfb9ba86c7a39ea35361046a007bc3",
+    "reserved/plan.json": "d3a9b60e66000fccc84dc48a35720e8cb410a8211e5a1ff6d8c0fd6d4a901150",
     "historical_quarter_months": "ecd3ac28ed1d5e921003e3a43b0f89f59b1dc5fe5794b7e3897e60ecf2100baf",
+    "historical_daily_levels": "bc97e1b043a9f5808bd5e7e88ff8abc1ce779a81dd98fe7fc90bda4f5e14ae43",
     "published/final_four_controller_flood_cases_v1/runs.csv": "4b6a99fb144baa16941183c872c1140aca33196af2f81a995ccbef7457bb638d",
     "published/final_four_controller_verification_v1/runs.csv": "3ce501656ba6bbd80590d2afa413c7b51e20b19d8c4e9d29fc578083cfa9b511",
     "published/board_weekly_outflows.csv": "7175858e18b7ce550e53823a74c8757fcc010b99e1f02e47d960a8de2d63f8fd"
   },
-  "complete_runs": 160,
-  "runs": 160,
+  "complete_runs": 58,
+  "runs": 60,
   "mean_annual_costs": {
-    "external_mpc": 0.04126389458850723,
+    "external_mpc": 0.028224566850969347,
     "observed": 0.16758721218949074,
-    "ppo": 0.5016092217755946,
-    "rule_curve": 0.15503028239506392,
-    "stackelberg_mpc": 0.040160521020387085
+    "rule_curve": 0.1388552823950638,
+    "stackelberg_mpc": 0.028224566850969347
   },
   "original_baseline_flood_year_costs": {
     "2017": 7.8465286829363095,
     "2019": 0.854690276328179
   },
   "renderer_sha256": {
-    "physical_plots.py": "c9fc1305a0fb3d8e840cf6f387a6f1da65746ebe4a67394194c5a4acdfe35178",
-    "physical_data.py": "f10747242bd4820fd1f537d9e874c716a1e2c8aa68166aaee847efd5d9f29065",
+    "physical_plots.py": "e2f981a83508ba118e52d78e3ff037ae6fbcb5a73bf518d7cd37971010d0562f",
+    "physical_data.py": "c3e01eac4eb0aa2a6c7eac9e74e30ce78be8258edc5de74ea1f275d042b2a908",
     "plot_style.py": "40557f82aca649502729b04d6d31f88207286968cfb0cfefceb70589ca061c50"
   },
   "flood_year_costs": {
     "2017": {
-      "external_mpc": 0.167145232593301,
+      "external_mpc": 0.120646010192063,
       "observed": 1.089290474789874,
-      "ppo": 2.489160497098897,
-      "rule_curve": 0.14793585332731,
-      "stackelberg_mpc": 0.167145232593301
+      "rule_curve": 0.14303585332731,
+      "stackelberg_mpc": 0.120646010192063
     },
     "2019": {
-      "external_mpc": 0.135848963280893,
+      "external_mpc": 0.116942778496095,
       "observed": 1.440967028828058,
-      "ppo": 0.40065618925623,
-      "rule_curve": 1.682744320960881,
-      "stackelberg_mpc": 0.121971682002494
+      "rule_curve": 1.234144320960877,
+      "stackelberg_mpc": 0.116942778496095
     }
   },
   "figures_sha256": {
-    "cost.png": "7801c7e0d1cecaceba47cb693ee60bbc1b88cc2c27be8bb5dde452b040f1c7f3",
-    "upstream_coastal.png": "e4a90eab0c5eb04ed467b37cc7c4b8f92bc084a7aa84e92a9eba6734f6967132",
-    "downstream_coastal.png": "ec42835728d19f59bd17060560d883f286ae8c3bd00b05868f8ce749627afa6d",
-    "hydropower_value.png": "74cbadc67b91106c8f9d99d9cee880e7ec7f186806449e63dcad0d753b48b1e4",
-    "recreational_boating.png": "73fd43e8867c799d5137793824684d3fb82f987620dbd571df7b829fc4d74f88",
-    "macro_operating_reward.png": "7934518644c53e61337cdcf55e63099c8e0a8b43dbc38b01e026287bf2a83102",
-    "macro_upstream_coastal.png": "a2e10100dcf10a0982b18ed8c745590032f3b0d9fe6bdd67a87cfbeb7cea562f",
-    "macro_downstream_coastal.png": "d2ba677f3c1f019d104ef85c29dfcb0a308fe3504cc54204ecbe2cd9932d9aed",
-    "macro_hydropower_value.png": "65373fb82ab2e4d7ef7e8e436365962583c08805bd589f2a9868ff1deab001e6",
-    "macro_recreational_boating.png": "947900185b2e3de5b5a370fac550d7d29dae2180f46807c49a3c41ef2ac08b70",
-    "spring_flood_replay_2017.png": "05a2a4de4900ef01294d20c1549efa29a2bb0a3fef6a0374227564483011ef80",
-    "spring_flood_replay_2019.png": "be2ef73edbc547805f176cc94e463b063d025a0f02e616a3942141def82aaac1",
-    "benchmark_aggregate.png": "4a35fdf26f599c9236c2a130799ca25c6a440f2890dea1f1514c7aa0359b39d2",
-    "ontario_stackelberg_aggregate_performance.png": "521380deb0d80d614a5dcb1ce8d1f433ca392b3663369e9d58f825c5bb801c13",
-    "hard_limit_completion.png": "1de648fb6152e754db09caa6f7f6f06b4c42df989780a0078e3ab1ac68ba4e18",
-    "flood_case_headroom.png": "3a7f230da2e836555ae10a3cc9321fcee2dcfb8c0e8224519fefadafa08e04a7",
-    "lake_ontario_release_comparison.png": "c99b3fbc12d165abeef83905949f1063fb4c36f7ac48ec848ae0e957c87c4911"
+    "cost.png": "c8e0a2b3e39fe10ede3a90b21b64c1fa17ee81245d0dc55ebd49418c64d1044c",
+    "upstream_coastal.png": "1250a83ae6489780ef0f197cb59706dfb769e1df68b9af95c2445be1ed353cb4",
+    "downstream_coastal.png": "0e24bd0a4ae1a88285289e2946d248b5ffd02545642011138ba4a6184836a94e",
+    "hydropower_value.png": "1bbdf3e693599bc75454848cbdf7c15c85fc6f890a240cf165d6ad8b5c2b0763",
+    "recreational_boating.png": "2afb4821fad13fd2e83c8981e60a59464cb684d0a0bbc8caf9c3bd30fe983dd5",
+    "macro_operating_reward.png": "b2f3666a078870badba6a35bbcac91886c1f24e3bcf9aab134ab6027ffb4c752",
+    "macro_upstream_coastal.png": "81df1651ba9a84f826122df04cd06ccb98a37f281fd9cb671533a82abfa057b5",
+    "macro_downstream_coastal.png": "503d3dfeff0426a6d3e9b08bcd17c97b0b9218570dfaab66bd60407e91b65174",
+    "macro_hydropower_value.png": "19c25f4cebe3e99839b695e510a6ce53d8fe59acbe552eb9528999ebdd84ca77",
+    "macro_recreational_boating.png": "a1a7bcd25c9e9ef1c754830e253915a1013874f92fe5a54a54bf783f6f39bd62",
+    "spring_flood_replay_2017.png": "137aaffbac82e55217abc8fad54da0964c73f8ef71c1b8e0b7978e8bb0591ddd",
+    "spring_flood_replay_2019.png": "4928517ebfe8761a6cb52340ab926179a666d08a93201030e474600aaaa1f64d",
+    "benchmark_aggregate.png": "b5320b11038ae608450f86b952ebbdd18f96c3b73722d13e634d3085069cc619",
+    "ontario_stackelberg_aggregate_performance.png": "d809469704b848ba3c5df6942230f02fdd5c9829ae20aaaa01eb0867325db3f7",
+    "hard_limit_completion.png": "ba6192aea1c9fda23369f68172a8f9ca8a279352885ba478349b468eed1142da",
+    "flood_case_headroom.png": "156c555714fabf987b01dc031da78df719c61a2993909283604ad98f580bfe0e",
+    "lake_ontario_release_comparison.png": "8a8bda308948f69520995754603c68e72dff00dbcce292eded6555e735a45359"
+  },
+  "hard_flood_controllers": [
+    "external_mpc",
+    "stackelberg_mpc"
+  ],
+  "lake_ontario_h4_monthly_max_m": [
+    75.26,
+    75.37,
+    75.33,
+    75.6,
+    75.73,
+    75.69,
+    75.63,
+    75.49,
+    75.24,
+    75.25,
+    75.18,
+    75.23
+  ],
+  "matched_years": {
+    "2017 and 2019": [
+      2017,
+      2019
+    ],
+    "Other 18 years": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2018
+    ],
+    "All 20 years": [
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019
+    ]
   }
 }

@@ -33,7 +33,9 @@ class CoupledPlanner:
         hard_flood_checks=False,
         wider_search=False,
         early_release_buffer_m=None,
+        lake_ontario_history_m=(),
     ):
+        """Keep the decision inputs and up to three previously observed Lake Ontario means."""
         self.case = case
         self.rows = case["rows"]
         self.config = case["config"]
@@ -43,6 +45,7 @@ class CoupledPlanner:
         self.hard_flood_checks = hard_flood_checks
         self.wider_search = wider_search
         self.early_release_buffer_m = early_release_buffer_m
+        self.lake_ontario_history_m = lake_ontario_history_m
 
     def _early_release_active(self, context, neutral):
         if self.early_release_buffer_m is None:
@@ -150,6 +153,7 @@ class CoupledPlanner:
         candidate_audit=None,
         rejections=None,
     ):
+        """Rank candidate releases and check the chosen Ottawa response against the limits."""
         k, _, level, previous, ice, mechanism = context
         rows, nominal, schedules = self._schedules(
             context,
@@ -162,9 +166,8 @@ class CoupledPlanner:
         state = level, previous, ice
         rejection_prefix = "wide_" if wider else ""
 
-        shoreline_cap = self.costs["ontario_flood_cap_m"] if self.hard_flood_checks else None
-
         def forecast(schedule, arrivals, hard_stage=False):
+            """Check an issued schedule against operating and optional shoreline limits."""
             frame, reason, _ = forecast_trajectory(
                 rows,
                 schedule,
@@ -174,7 +177,9 @@ class CoupledPlanner:
                 state,
                 mechanism,
                 self.tolerance,
-                shoreline_cap_m=shoreline_cap,
+                lake_ontario_history_m=self.lake_ontario_history_m
+                if self.hard_flood_checks
+                else None,
                 hard_stage=hard_stage,
             )
             if rejections is not None and frame is None:

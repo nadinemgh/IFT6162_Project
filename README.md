@@ -70,7 +70,7 @@ Operating limits can reduce requested releases or make several requests identica
 
 ## Results
 
-The [17 final plots](final_plots/README.md) compare the physical-only Plan 2014 baseline and the two MPCs with real releases and water levels where records are available. The experiment uses a 4.5% background inflow and routes 45% of the modeled Ottawa outlet to Lake St. Louis after one quarter-month. PPO appears in the website’s interactive replays and scorecard.
+The [17 final plots](final_plots/README.md) compare the Plan 2014 baseline with both MPCs enforcing Lake Ontario’s monthly H4 ceilings and Pointe-Claire’s quarter-month stage limit. All three policies share Ottawa's seasonal storage targets. Both MPCs chose identical releases over the 916 executed quarter-months, including the full 2017 and 2019 flood years. Both stopped on February 1 in 2020. The figures retain real releases and water levels where records are available. The website's published scorecard is the earlier benchmark with shoreline exposure in the cost.
 
 ### Vincent’s original benchmark
 
@@ -163,11 +163,22 @@ for controller in rule_curve external_mpc stackelberg_mpc; do
 done
 ```
 
-**Hard flood check experiment.** Evaluate both MPC variants with the 75.50 m
-Ontario end-of-period bound and the Pointe-Claire stage tier from Plan 2014.
-The checks use forecasts. Review realized exposure and `candidate_rejections`
-separately in the output. The 2017 and 2019 pilot stopped at decisions 13
-and 16 respectively for both variants.
+**Hard flood check experiment.** Both MPCs cap Lake Ontario's forecast calendar-month
+mean at the IJC H4 elevation for that month. At each decision, the four-step horizon
+reaches the end of the current month. The mean weights each quarter-month by its
+number of days and includes levels already observed. H4 specifies levels for the
+IJC's adjusted 1900–2008 supplies. Applying them to these flood years is a study choice.
+The Pointe-Claire gauge is checked each quarter-month against its Plan 2014 F-limit
+tier. The operating cost still penalizes Lake Ontario levels above 75.50 m.
+[IJC Order, H4](https://ijc.org/sites/default/files/Docket_68_Order_Sup-RegulationOfLakeOntarioOutlfows-2016-12-08.pdf#page=7) · [Pointe-Claire tiers, Table B4](https://www.ijc.org/sites/default/files/Plan2014_CompendiumReport.pdf#page=30)
+
+The seasonal Ottawa target completed 2017 and stopped on May 9, 2019. For the
+hard-limit runs, the April 1 and May 1 storage targets are 1.5 and 3.5 billion m³
+(previously 2.5 and 7.5). The other ten monthly targets follow the existing curve.
+Both MPCs completed both years with these settings and met both realized stage
+criteria. The Ottawa targets were selected using these two years. Check forecasts
+and realized levels separately in the output.
+
 Add `--wider-search` and use a fresh output directory to retry rejected
 decisions with independent release options at each Ontario forecast lead.
 This fallback uses the original issued forecast and the same hard checks.
