@@ -1,7 +1,7 @@
 {{ $map := hugo.Data.river_map }}
 <svg class="basin-map" viewBox="0 0 640 444" role="group" aria-labelledby="basin-map-title" aria-describedby="basin-map-description" xmlns="http://www.w3.org/2000/svg">
   <title id="basin-map-title">Lake Ontario, the Ottawa River and Lake St. Louis</title>
-  <desc id="basin-map-description">The St. Lawrence flows northeast from Lake Ontario past Moses–Saunders Dam at Cornwall and Massena. The Ottawa River joins it at Lake St. Louis near Montréal.</desc>
+  <desc id="basin-map-description">The St. Lawrence flows northeast from Lake Ontario past Moses–Saunders Dam at Cornwall and Massena. The Ottawa River passes Carillon station before joining the St. Lawrence at Lake St. Louis near Montréal. Pointe-Claire is the water-level gauge on the lake.</desc>
 
   <g aria-hidden="true">
     <path class="basin-map-grid" d="M98 0V444 M261 0V444 M424 0V444 M587 0V444 M0 65.7H640 M0 181H640 M0 296.3H640 M0 411.6H640"/>
@@ -11,14 +11,16 @@
     <path class="basin-map-rivers" d="{{ $map.main_rivers }}"/>
     <path class="basin-map-water" fill-rule="evenodd" d="{{ $map.lake_ontario }}"/>
 
-    <text class="basin-map-lake-name" x="168" y="347" text-anchor="middle">Lake Ontario</text>
+    <text class="basin-map-lake-name" x="185" y="348" text-anchor="middle">Lake Ontario</text>
     <g class="basin-map-river-names">
       <text x="252" y="63" transform="rotate(19 252 63)" text-anchor="middle">Ottawa River</text>
       <text x="394" y="250" transform="rotate(-34 394 250)" text-anchor="middle">St. Lawrence River</text>
     </g>
-    <path class="basin-map-leader" d="M516 130L495 73H392"/>
+    <path class="basin-map-leader" d="M516 130L495 73H340"/>
     <circle class="basin-map-focus" cx="519" cy="135" r="5"/>
-    <text class="basin-map-place" x="392" y="62">Lake St. Louis</text>
+    <text class="basin-map-place" x="340" y="34">Lake St. Louis
+      <tspan x="340" y="62">Pointe-Claire gauge</tspan>
+    </text>
 
     <g class="basin-map-key" text-anchor="middle">
       <text x="600" y="29">N</text>
@@ -29,8 +31,14 @@
   </g>
   <a class="dam-marker" href="#plan-2014" aria-label="Moses–Saunders Dam at Cornwall and Massena. Read how Plan 2014 sets releases.">
     <title>Moses–Saunders Dam at Cornwall, Ontario and Massena, New York. Go to Plan 2014.</title>
-    <path class="basin-map-leader" d="M446 180H506L563 267H607"/>
+    <path class="basin-map-leader" d="M446 180H506L563 319H607"/>
     <rect class="dam-symbol" x="436" y="175" width="10" height="10"/>
-    <text class="basin-map-place" text-anchor="end" x="608" y="295">Moses–Saunders Dam</text>
+    <text class="basin-map-place" text-anchor="end" x="608" y="347">Moses–Saunders Dam</text>
+  </a>
+  <a class="dam-marker" href="#ottawa-river" aria-label="Carillon station at the dam on the Ottawa River. Read how we model the Ottawa River.">
+    <title>Carillon station (02LB024) at the dam on the Ottawa River. Go to the Ottawa River model.</title>
+    <path class="basin-map-leader" d="M468.5 120.3L446 151H427"/>
+    <rect class="dam-symbol" x="468.5" y="110.3" width="10" height="10"/>
+    <text class="basin-map-place" x="419" y="158" text-anchor="end">Carillon station</text>
   </a>
 </svg>
