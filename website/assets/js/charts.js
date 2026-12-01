@@ -1,6 +1,11 @@
 import { policyNames } from "./policy-names.js";
 
-const seriesNames = { ...policyNames, ppo: "PPO mean", observed: "Observed" };
+const seriesNames = { ...policyNames, ppo: "PPO mean" };
+const realSeriesNames = {
+  lake_ontario_release_m3_s: "Real release",
+  lake_ontario_level_m: "Real water level",
+  lake_st_louis_level_m: "Real water level"
+};
 
 const svgNamespace = "http://www.w3.org/2000/svg";
 const levelFields = new Set(["lake_ontario_level_m", "lake_st_louis_level_m"]);
@@ -14,7 +19,7 @@ function draw(parent, tag, attributes, text = "") {
   return node;
 }
 
-/** Keep a site's vertical scale fixed across both years, all four policies and the historical series. */
+/** Keep a site's vertical scale fixed across both years, all four policies and real operations. */
 export function scaleFor(data, field) {
   const values = [];
   for (const year of Object.values(data.years)) {
@@ -63,7 +68,8 @@ export function renderChart(figure, scale, data, policies, quartersShown) {
   const svg = figure.querySelector("svg");
   const keys = ["plan2014", ...(figure.dataset.policy || "").split(" ").filter(Boolean), "observed"];
   const rows = keys.filter(key => policies[key][field]).map(key => ({
-    values: policies[key][field], label: seriesNames[key], style: key, target: policies[key].lake_st_louis_limit_m
+    values: policies[key][field], label: key === "observed" ? realSeriesNames[field] : seriesNames[key],
+    style: key, target: policies[key].lake_st_louis_limit_m
   }));
   const isLevel = levelFields.has(field);
   const isStorage = field === "ottawa_storage_m3";

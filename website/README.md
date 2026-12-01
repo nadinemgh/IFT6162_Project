@@ -89,13 +89,13 @@ The workflow checks website changes on pushes to `website`. A manual run publish
 
 ## Reproduce the physical-only figures and replays
 
-Use Python in the simulator environment. From this website directory, pass the investigation checkout, its matched and verified run directory, and the scored historical quarter-months to the exporter.
+Use Python in the simulator environment. From this website directory, pass the investigation checkout, the verified run directory for the displayed gallery, and the scored quarter-months for real operations to the exporter.
 
 ```sh
-python tools/export_physical.py ../../IFT6162_Project-cost-contributions ../../../work/runs/carillon-benchmark-2026-11-30 ../../../work/runs/observed-operating-cost-2026-11-30/observed_quarter_months.csv static
+python tools/export_physical.py ../../IFT6162_Project-cost-contributions ../../../work/runs/real-operations-figures-2026-11-30 ../../../work/runs/observed-operating-cost-2026-11-30/observed_quarter_months.csv static
 ```
 
-This rebuilds [physical-replay.json](static/physical-replay.json) and copies all 17 verified study figures to `static/physical-figures/`. The exporter checks the input and figure hashes, both evaluation cohorts, all 160 completed replays and each annual cost component. Peaks and exposure are computed separately for each PPO seed before averaging. The historical score uses recorded Lake Ontario releases and measured levels. The replay JSON includes the April–June water levels obtained by holding those releases fixed and changing only the non-Ontario inflow. The historical series is scored with the same objective as the four modeled policies.
+This rebuilds [physical-replay.json](static/physical-replay.json) and copies all 17 verified study figures to `static/physical-figures/`. The exporter checks the input and figure hashes, both evaluation cohorts, all 160 completed replays and each annual cost component. The final PNGs compare the baseline and the two MPCs. The interactive replays and HTML scorecard also include PPO, with peaks and exposure computed per seed before averaging. The Real operations series uses real Lake Ontario releases and gauge-derived water levels. We score it with the same objective as the four simulated policies. The JSON also includes the April–June water levels obtained by holding the real releases fixed and changing the non-Ontario inflow.
 
 ## Reproduce the stage-cost explorer
 

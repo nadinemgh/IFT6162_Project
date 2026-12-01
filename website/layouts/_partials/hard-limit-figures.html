@@ -1,16 +1,16 @@
 <section class="study-figures" aria-labelledby="spring-policy-figures">
   <h3 id="spring-policy-figures" tabindex="-1">The two flood springs</h3>
-  <p>Follow Lake Ontario dam releases, the modeled Ottawa outlet and both shoreline levels from March through June. The historical series shows recorded Lake Ontario releases and measured levels at both shorelines. Ottawa outlet releases come from the modeled reservoir.</p>
+  <p>Follow Lake Ontario dam releases, the modeled Ottawa outlet and both shoreline levels from March through June. Real operations show the Lake Ontario release and water levels recorded at both shorelines. Ottawa outlet releases come from the modeled reservoir.</p>
   <div data-replay-panel hidden>{{ partial "replay-controls.html" (dict "label" "Spring policy figures") }}</div>
   {{ range slice "2017" "2019" }}
     {{ $data := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
     {{ $finding := printf "The two MPCs chose different Lake Ontario releases on %d of the twelve April–June %s dates." (int (index $data.years .).different_spring_releases) . }}
     {{ partial "study-figure.html" (dict "year" . "file" (printf "spring_flood_replay_%s" .) "label" (printf "the %s spring figure" .)
-      "alt" (printf "March to June %s, measured and simulated Lake Ontario releases, lake and Pointe-Claire levels, and the simulated Ottawa outlet. %s" . $finding) "caption" $finding) }}
+      "alt" (printf "March to June %s, real and simulated Lake Ontario releases and water levels at both shorelines, alongside the simulated Ottawa outlet. %s" . $finding) "caption" $finding) }}
   {{ end }}
   <details class="study-sources">
     <summary>Which annual runs finished?</summary>
-    {{ partial "study-figure.html" (dict "file" "hard_limit_completion" "label" "the annual completion figure" "alt" "All annual simulations completed 48 decisions, including both flood years." "caption" "Plan 2014, forecast-based MPC, Stackelberg MPC and all five PPO seeds completed every year. A flood penalty raises the cost and allows the run to continue.") }}
+    {{ partial "study-figure.html" (dict "file" "hard_limit_completion" "label" "the annual completion figure" "alt" "The baseline and both MPCs completed 48 decisions every year, including both flood years." "caption" "The Plan 2014 baseline and both MPCs completed every year. A flood penalty raises the cost and allows the run to continue.") }}
     {{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
     {{ with $run.hard_flood_replays }}
       <table>
@@ -22,6 +22,6 @@
   </details>
   <details class="study-sources">
     <summary>How far above target did the water rise?</summary>
-    {{ partial "study-figure.html" (dict "file" "flood_case_headroom" "label" "the realized target exceedances" "alt" "Maximum realized water-level exceedance at the Lake Ontario shoreline and Pointe-Claire for each simulated policy and the historical record in both flood years." "caption" "Each bar uses the largest difference between that path’s level and its target over the full year. A negative value means water stayed below target all year. PPO averages the five seed-specific maxima.") }}
+    {{ partial "study-figure.html" (dict "file" "flood_case_headroom" "label" "the realized target exceedances" "alt" "Maximum realized water-level exceedance at the Lake Ontario shoreline and Pointe-Claire for the baseline, both MPCs and real operations in both flood years." "caption" "Each bar uses the largest difference between that path’s level and its target over the full year. A negative value means water stayed below target all year.") }}
   </details>
 </section>

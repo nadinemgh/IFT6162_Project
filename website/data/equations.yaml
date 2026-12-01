@@ -111,7 +111,7 @@ lake_cost:
     - ['c_k^{\mathrm{LO}}', 'Penalty for one predicted quarter-month, in objective points. Lake Ontario adds this stage cost for every release in the plan, starting at k = 0.']
     - ['[z]_+', 'Positive part, max(0, z). Only the amount beyond a threshold incurs a penalty.']
     - ['h_k^{\mathrm{LO}},\ h_{k+1}^{\mathrm{LO}}', 'Starting and ending Lake Ontario levels (m). An end level above 75.50 m incurs the high-water penalty. Below 74.00 m, the squared shortfall has weight 0.25.']
-    - ['h_k^{\mathrm{PC}}', 'Pointe-Claire level on Lake St. Louis (m). Planning uses the forecast level. A simulated policy is scored on the level after execution. The historical reference uses the measured level.']
+    - ['h_k^{\mathrm{PC}}', 'Pointe-Claire level on Lake St. Louis (m). Planning uses the forecast level. A simulated policy is scored on the level after execution. For real operations, we use the gauge reading.']
     - ['F(h_k^{\mathrm{LO}})', 'Pointe-Claire target for the starting Lake Ontario level (m), given by the [five Plan 2014 target ranges](#pointe-claire-target).']
     - ['Q_k^{\mathrm{LO}}-Q_{k-1}^{\mathrm{LO}}', 'Change from the previous dam release (m³/s). Divide by 1,000 m³/s and square the result, then apply the weight 0.01. The clearest way to read 0.01 is as a trade-off. For one quarter-month, the objective gives the same 0.01 points to a 1,000 m³/s release change, a 10 cm high-water overshoot, or a 20 cm low-water shortfall.']
 
@@ -242,7 +242,7 @@ flood_exposure:
   symbols:
     - ['E^{\mathrm{LO}},\ E^{\mathrm{PC}}', 'Cumulative height above each shoreline’s target over the twelve quarter-months of April–June, in m·quarter-months. The operating cost squares each excess before adding it.']
     - ['[z]_+', 'Only the height above target contributes. For example, 0.10 m above target for three quarter-months adds 0.30 m·quarter-months of exposure.']
-    - ['F(h_t^{\mathrm{LO}})', 'The [Pointe-Claire target](#pointe-claire-target) selected by this path’s starting Lake Ontario level. The simulated and historical paths can have different Lake Ontario levels and downstream targets on the same date.']
+    - ['F(h_t^{\mathrm{LO}})', 'The [Pointe-Claire target](#pointe-claire-target) selected by this path’s starting Lake Ontario level. Real operations and simulated policies can have different Lake Ontario levels and downstream targets on the same date.']
 
 lake_baseline:
   code:

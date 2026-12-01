@@ -3,7 +3,7 @@
 <figure class="scorecard" id="policy-scorecard" aria-labelledby="scorecard-title">
   <figcaption>
     <h3 id="scorecard-title">Performance versus the Plan 2014 baseline</h3>
-    <p>Each percentage compares mean annual results with the simulated Plan 2014 baseline. PPO averages five training seeds. The historical column applies the same cost to recorded releases and water levels. The simulator estimates coastal impacts, hydropower value and boating costs for the four policies.</p>
+    <p>Each percentage compares mean annual results with the simulated Plan 2014 baseline. PPO averages five training seeds. The Real operations column applies the same cost function to real Lake Ontario releases and water levels at both shorelines. The simulator estimates coastal impacts, hydropower value and boating costs for the four policies.</p>
   </figcaption>
   {{ range $group := .cohorts }}
     <details class="scorecard-group" name="performance-cohort"{{ if eq $group.years 20 }} open{{ end }}>
@@ -11,7 +11,7 @@
       <div class="scorecard-scroll" tabindex="0" role="region" aria-label="{{ .label }} comparison">
         <table>
           <caption class="visually-hidden">Percent change from the physical-only Plan 2014 simulation, {{ .label }}</caption>
-          <thead><tr><th scope="col">Measure</th><th scope="col">Forecast-based MPC</th><th scope="col">Stackelberg MPC</th><th scope="col">PPO mean</th><th scope="col">Historical</th></tr></thead>
+          <thead><tr><th scope="col">Measure</th><th scope="col">Forecast-based MPC</th><th scope="col">Stackelberg MPC</th><th scope="col">PPO mean</th><th scope="col">Real operations</th></tr></thead>
           <tbody>{{ range $measures }}
             {{ $key := index . 0 }}{{ $row := index $group.metrics $key }}
             <tr><th scope="row">{{ index . 1 }}</th>
@@ -28,12 +28,12 @@
     </details>
   {{ end }}
   <p class="scorecard-key"><span class="score-improved">Teal</span> marks an improvement and <span class="score-worsened">orange</span> a deterioration. Higher hydropower value is favorable. The other four measures favor lower values.</p>
-  <p><a href="{{ "physical-figures/benchmark_aggregate.png" | relURL }}">Full benchmark figure</a> · <a href="{{ "physical-figures/ontario_stackelberg_aggregate_performance.png" | relURL }}">Stackelberg performance figure</a> · <a href="{{ "physical-figures/lake_ontario_release_comparison.png" | relURL }}">Recorded, prescribed and modeled releases</a></p>
+  <p><a href="{{ "physical-figures/benchmark_aggregate.png" | relURL }}">Benchmark figure for the MPCs and real operations</a> · <a href="{{ "physical-figures/ontario_stackelberg_aggregate_performance.png" | relURL }}">Stackelberg performance figure</a> · <a href="{{ "physical-figures/lake_ontario_release_comparison.png" | relURL }}">Real, prescribed and simulated releases</a></p>
   <h4>Annual operating cost in the flood years</h4>
   <table>
     <caption class="visually-hidden">Annual operating cost in objective points</caption>
     <thead><tr><th scope="col">Policy or reference</th><th scope="col">2017</th><th scope="col">2019</th></tr></thead>
-    <tbody>{{ range slice (slice "plan2014" "Simulated Plan 2014, physical limits") (slice "ordinary" "Forecast-based MPC") (slice "anticipating" "Stackelberg MPC") (slice "ppo" "PPO, five-seed mean") (slice "observed" "Observed historical operations") (slice "capped" "Earlier Plan 2014 baseline") }}
+    <tbody>{{ range slice (slice "plan2014" "Simulated Plan 2014, physical limits") (slice "ordinary" "Forecast-based MPC") (slice "anticipating" "Stackelberg MPC") (slice "ppo" "PPO, five-seed mean") (slice "observed" "Real operations") (slice "capped" "Earlier Plan 2014 baseline") }}
       {{ $key := index . 0 }}<tr><th scope="row">{{ index . 1 }}</th>{{ range slice "2017" "2019" }}
         {{ $case := index $run.years . }}<td>{{ if eq $key "capped" }}{{ printf "%.3f" $case.capped_baseline_cost }}{{ else }}{{ printf "%.3f" (index $case.policies $key).annual_cost }}{{ end }}</td>
       {{ end }}</tr>{{ end }}
@@ -46,7 +46,7 @@
   <details class="study-sources" id="annual-cost-figure">
     <summary>See the annual costs and the flood-year cost breakdown</summary>
     {{ partial "study-figure.html" (dict "file" "cost" "label" "the annual cost comparison"
-      "alt" "Annual scores from 2001 through 2020 and the five contributions to simulated and observed operating costs in both flood years."
-      "caption" "The dashed reference shows Vincent’s earlier Plan 2014 baseline. The stacked bars compare the four policies with the observed operating record.") }}
+      "alt" "Annual scores from 2001 through 2020 and the five contributions to the cost of simulated and real operations in both flood years."
+      "caption" "The dashed reference shows Vincent’s earlier Plan 2014 baseline. The stacked bars compare costs for the baseline, both MPCs and real operations.") }}
   </details>
 </figure>

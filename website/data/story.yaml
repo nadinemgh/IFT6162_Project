@@ -46,7 +46,7 @@ spotlights:
         replays:
           - id: lake-ontario
             title: "Follow the Lake Ontario release"
-            description: "Compare the simulated Plan 2014 rule curve under physical dam limits with the recorded dam releases and measured Lake Ontario levels. The shaded months are April through June."
+            description: "Compare the simulated Plan 2014 rule curve under physical dam limits with the real dam releases and real Lake Ontario water levels. The shaded months are April through June."
             fields: [lake_ontario_release_m3_s, lake_ontario_level_m]
             limit: "The dotted line marks the study’s 75.50 m Lake Ontario shoreline threshold (IGLD 1985)."
           - id: ottawa-river
@@ -89,7 +89,7 @@ spotlights:
     replay:
       id: ppo-river
       title: "Follow the water downstream with PPO"
-      description: "Each of five trained policies adjusted the Plan 2014 request and ran for a full year. PPO mean is their average at each quarter-month. Compare those trajectories with the simulated Plan 2014 baseline. Recorded Lake Ontario releases and water levels at both shorelines provide the historical reference."
+      description: "Each of five trained policies adjusted the Plan 2014 request and ran for a full year. PPO mean is their average at each quarter-month. Compare those trajectories with the simulated Plan 2014 baseline. Real operations show the Lake Ontario releases and water levels recorded at both shorelines."
       policy: ppo
       fields: *policy_replay_fields
       limit: *policy_replay_limits
