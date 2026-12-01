@@ -61,6 +61,25 @@ def test_unbounded_downstream_preserves_ottawa_response_and_records_combined_flo
     assert high.downstream_flow_m3_s[0] == pytest.approx(13002.25)
 
 
+def test_net_background_and_partial_lake_delivery_preserve_full_reservoir_volume():
+    """Enforce a lake cap on its 45% branch and account for the entire Ottawa release."""
+    p = problem(
+        ottawa_lake_share=0.45,
+        other_downstream_m3_s=[-0.5],
+        in_transit_contribution_m3_s=[0.4],
+        downstream_capacity_m3_s=[3.04],
+    )
+    result = solve_hard_follower(p)
+    assert result.success
+    assert result.first_release_m3_s == pytest.approx(0.8)
+    assert result.downstream_flow_m3_s[0] == pytest.approx(3.04)
+    assert result.storage_m3[-1] == pytest.approx(11.2)
+    assert result.pending_planned_release_volume_m3 == pytest.approx(0.0)
+    delayed = solve_hard_follower(replace(p, routing_matrix=[[0.0]]))
+    assert delayed.success
+    assert delayed.pending_planned_release_volume_m3 == pytest.approx(delayed.first_release_m3_s)
+
+
 @pytest.mark.parametrize("capacity", [np.nan, -np.inf])
 def test_invalid_missing_ceiling(capacity):
     """Only positive infinity denotes an absent ceiling."""

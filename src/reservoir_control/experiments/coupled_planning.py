@@ -16,6 +16,7 @@ from reservoir_control.systems.loslr.physics import CONVERSION, FLOW_SCALE
 from reservoir_control.systems.ottawa.hard_follower import solve_hard_follower
 
 OFFSETS = (0, -400, 400, -800, 800, -1200, 1200, -2000, 2000)
+MPC_FIRST_RELEASE_OFFSETS = tuple(range(-4_000, 4_001, 100))
 WIDER_OFFSETS = (-1200, -600, 0, 600, 1200, 2000)
 MPC_ARMS = ("external_mpc", "stackelberg_mpc")
 
@@ -54,16 +55,21 @@ class CoupledPlanner:
         peak = level + np.cumsum(changes).max(initial=0.0)
         return peak >= self.costs["ontario_flood_cap_m"] - self.early_release_buffer_m
 
-    def _schedules(self, context, problem, neutral, profiles=False, wider=False):
+    def _schedules(
+        self, context, problem, neutral, profiles=False, wider=False, *, first_offsets=OFFSETS
+    ):
+        """Project the first-release candidates and any requested recovery profiles onto operating limits."""
         k, _, level, previous, ice, mechanism = context
         horizon = len(problem.duration_seconds)
         rows = self.rows[k : k + horizon]
-        arrival = (
-            problem.routing_matrix @ np.full(horizon, self.config["reference_release_m3_s"])
-            + problem.in_transit_contribution_m3_s
+        reference = (
+            problem.release_target_m3_s
+            if self.case.get("design") == "carillon_monthly"
+            else np.full(horizon, self.config["reference_release_m3_s"])
         )
+        arrival = problem.lake_arrivals(reference)
         n = min(horizon, ONTARIO_HORIZON)
-        requests = [(neutral + offset, *([neutral] * (n - 1))) for offset in OFFSETS]
+        requests = [(neutral + offset, *([neutral] * (n - 1))) for offset in first_offsets]
         if wider:
             room_by_lead = (
                 np.asarray(problem.downstream_capacity_m3_s, dtype=float)
@@ -146,7 +152,12 @@ class CoupledPlanner:
     ):
         k, _, level, previous, ice, mechanism = context
         rows, nominal, schedules = self._schedules(
-            context, problem, neutral, profiles=profiles, wider=wider
+            context,
+            problem,
+            neutral,
+            profiles=profiles,
+            wider=wider,
+            first_offsets=MPC_FIRST_RELEASE_OFFSETS if arm in MPC_ARMS else OFFSETS,
         )
         state = level, previous, ice
         rejection_prefix = "wide_" if wider else ""
@@ -231,9 +242,7 @@ class CoupledPlanner:
                 continue
             if not response.success:
                 raise ArithmeticError(response.message)
-            arrivals = (
-                capped.routing_matrix @ response.release_m3_s + capped.in_transit_contribution_m3_s
-            )
+            arrivals = capped.lake_arrivals(response.release_m3_s)
             frame = forecast(schedule, arrivals, hard_stage=self.hard_flood_checks)
             if frame is None:
                 continue
@@ -278,7 +287,7 @@ class CoupledPlanner:
         early_release = self._early_release_active(context, neutral)
 
         def guard(problem):
-            upper = np.array(problem.storage_maximum_m3)
+            upper = np.array(problem.storage_maximum_m3, dtype=float)
             upper[1:] -= 700.0 * problem.duration_seconds[0]
             return replace(problem, storage_maximum_m3=upper)
 
@@ -290,7 +299,7 @@ class CoupledPlanner:
                     # Protect the executable action against one period at
                     # the last observed peak. Only the first boundary executes.
                     extra = max(0.0, known[-1] - problem.net_inflow_m3_s[0])
-                    upper = np.array(problem.storage_maximum_m3)
+                    upper = np.array(problem.storage_maximum_m3, dtype=float)
                     upper[1] = min(
                         upper[1], base.storage_maximum_m3[1] - extra * problem.duration_seconds[0]
                     )

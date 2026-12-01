@@ -39,6 +39,14 @@
         "seasonal_dry": [900, 850, 800, 700, 650, 600, 650, 725, 800, 850, 900, 900]
       },
       "annual_downstream_capacity_m3_s": null,
+      "background_inflow_share": 0.045,
+      "ottawa_lake_share": 0.45,
+      "ottawa_storage": {
+        "capacity_m3": 12515000000,
+        "january_storage_m3": {"2017": 7700000000, "2019": 8800000000},
+        "monthly_target_m3": [8000000000, 6500000000, 3500000000, 2500000000, 7500000000, 10500000000, 10500000000, 10000000000, 9500000000, 8500000000, 8500000000, 9000000000]
+      },
+      "carillon": {"minimum_prior_years": 5, "release_maximum_m3_s": 9217},
       "lake_ontario_limit_mode": "onlyPhysicalLimits",
       "incomplete_penalty": 5.0,
       "training_decisions_per_seed": 16384

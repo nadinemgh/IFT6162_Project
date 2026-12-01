@@ -39,6 +39,18 @@ class HardFollowerProblem:
     storage_scale_m3: float
     flow_scale_m3_s: float
     weights: FollowerWeights = FollowerWeights()
+    ottawa_lake_share: float | None = None
+
+    @property
+    def lake_share(self):
+        """Return the fraction routed into Lake St. Louis after the full Ottawa routing delay."""
+        return 1.0 if self.ottawa_lake_share is None else self.ottawa_lake_share
+
+    def lake_arrivals(self, releases):
+        """Route a full reservoir release schedule to the modeled Lake St. Louis branch."""
+        return self.lake_share * (
+            self.routing_matrix @ releases + self.in_transit_contribution_m3_s
+        )
 
 
 def make_problem(config, scenario, step, storage, previous, transit, forecast):
@@ -52,7 +64,12 @@ def make_problem(config, scenario, step, storage, previous, transit, forecast):
         previous_release_m3_s=previous,
         net_inflow_m3_s=forecast,
         ontario_executable_release_m3_s=config["known_ontario_executable_schedule_m3_s"][window],
-        other_downstream_m3_s=config["known_other_downstream_forecast_m3_s"][window],
+        other_downstream_m3_s=(
+            config["issued_background_m3_s"][step][:horizon]
+            if "issued_background_m3_s" in config
+            else config["known_other_downstream_forecast_m3_s"][window]
+        ),
+        ottawa_lake_share=config.get("ottawa_lake_share"),
         routing_matrix=routing_matrix,
         in_transit_contribution_m3_s=arrivals,
         downstream_capacity_m3_s=scenario["downstream_capacity_m3_s"][window],
@@ -60,8 +77,12 @@ def make_problem(config, scenario, step, storage, previous, transit, forecast):
         storage_maximum_m3=np.full(horizon + 1, config["storage_maximum_m3"]),
         release_minimum_m3_s=np.full(horizon, config["release_minimum_m3_s"]),
         release_maximum_m3_s=np.full(horizon, config["release_maximum_m3_s"]),
-        storage_target_m3=np.full(horizon + 1, config["storage_target_m3"]),
-        release_target_m3_s=np.full(horizon, config["release_target_m3_s"]),
+        storage_target_m3=np.broadcast_to(
+            config["storage_target_m3"], (len(scenario["downstream_capacity_m3_s"]) + 1,)
+        )[step : step + horizon + 1],
+        release_target_m3_s=np.broadcast_to(
+            config["release_target_m3_s"], (len(scenario["downstream_capacity_m3_s"]),)
+        )[window],
         duration_seconds=durations,
         storage_scale_m3=config["storage_scale_m3"],
         flow_scale_m3_s=config["flow_scale_m3_s"],
@@ -97,6 +118,8 @@ class HardFollowerResult:
 
 def validate_problem(p):
     """Validate follower inputs, allowing positive infinity only for absent downstream bounds."""
+    if not 0 <= p.lake_share <= 1:
+        raise InvalidFollowerInput("Lake St. Louis share must be a fraction in [0, 1]")
     scalar = [
         p.initial_storage_m3,
         p.previous_release_m3_s,
@@ -154,13 +177,14 @@ def validate_problem(p):
         )
     for name in (
         "ontario_executable_release_m3_s",
-        "other_downstream_m3_s",
         "in_transit_contribution_m3_s",
         "downstream_capacity_m3_s",
         "release_minimum_m3_s",
     ):
         if (arrays[name] < 0).any():
             raise InvalidFollowerInput(f"{name} must be nonnegative")
+    if p.ottawa_lake_share is None and (arrays["other_downstream_m3_s"] < 0).any():
+        raise InvalidFollowerInput("A prescribed background inflow must be nonnegative")
     if (
         (arrays["storage_minimum_m3"] < 0).any()
         or np.any(arrays["storage_minimum_m3"] > arrays["storage_maximum_m3"])
@@ -243,7 +267,7 @@ def solve_hard_follower(p: HardFollowerProblem, tolerances=FollowerTolerances())
     )
     routing = d["routing_matrix"]
     bounded = np.isfinite(d["downstream_capacity_m3_s"])
-    constraints = np.vstack([b, -b, identity, -identity, routing[bounded]])
+    constraints = np.vstack([b, -b, identity, -identity, p.lake_share * routing[bounded]])
     limits = np.r_[
         d["storage_maximum_m3"][1:] / p.storage_scale_m3 - f,
         f - d["storage_minimum_m3"][1:] / p.storage_scale_m3,
@@ -253,7 +277,7 @@ def solve_hard_follower(p: HardFollowerProblem, tolerances=FollowerTolerances())
             d["downstream_capacity_m3_s"]
             - d["ontario_executable_release_m3_s"]
             - d["other_downstream_m3_s"]
-            - d["in_transit_contribution_m3_s"]
+            - p.lake_share * d["in_transit_contribution_m3_s"]
         )[bounded]
         / p.flow_scale_m3_s,
     ]
@@ -295,8 +319,7 @@ def solve_hard_follower(p: HardFollowerProblem, tolerances=FollowerTolerances())
     downstream = (
         d["ontario_executable_release_m3_s"]
         + d["other_downstream_m3_s"]
-        + routing @ release
-        + d["in_transit_contribution_m3_s"]
+        + p.lake_share * (routing @ release + d["in_transit_contribution_m3_s"])
     )
     residuals = dict(
         initial_storage_error_m3=abs(storage[0] - p.initial_storage_m3),

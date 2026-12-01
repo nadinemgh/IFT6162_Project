@@ -171,7 +171,12 @@ def evaluate(
                     if complete
                     else None,
                     "ottawa_service_shortfall_million_m3": sum(
-                        max(0.0, 900.0 - row["ottawa_executed_release_m3_s"]) * 657000.0 / 1e6
+                        max(
+                            0.0,
+                            row["ottawa_release_target_m3_s"] - row["ottawa_executed_release_m3_s"],
+                        )
+                        * case["config"]["clock"]["duration_seconds"]
+                        / 1e6
                         for row in executed
                     ),
                     "energy_value": -sum(row["negative_energy_value"] for row in executed),

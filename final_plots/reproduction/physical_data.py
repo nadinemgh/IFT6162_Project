@@ -59,7 +59,8 @@ def score(frame, config):
     frame["lake_margin_m"] = config["ontario_flood_cap_m"] - frame.ontario_end_m
     frame["pc_margin_m"] = targets - frame.pointe_claire_m
     frame["lake_flood_cost"] = config["flood_weight"] * frame.lake_margin_m.clip(upper=0) ** 2
-    frame["pc_flood_cost"] = config["flood_weight"] * frame.pc_margin_m.clip(upper=0) ** 2
+    pc_weight = config.get("pointe_claire_flood_weight", config["flood_weight"])
+    frame["pc_flood_cost"] = pc_weight * frame.pc_margin_m.clip(upper=0) ** 2
     return frame
 
 
@@ -111,6 +112,7 @@ def published_baseline(hashes):
 def read_replays(root, config):
     """Verify inputs, expected seeds, executed releases, balances and realized annual scores."""
     summaries, traces, hashes = [], [], {}
+    cohort_settings = []
     for group in ("events", "reserved"):
         folder = root / group
         plan = json.loads((folder / "plan.json").read_bytes())
@@ -128,7 +130,41 @@ def read_replays(root, config):
         for name in ("runs.csv", "trajectories.csv", "plan.json"):
             hashes[f"{group}/{name}"] = digest(folder / name)
         summaries.append(pd.read_csv(folder / "runs.csv"))
-        traces.append(pd.read_csv(folder / "trajectories.csv"))
+        frame = pd.read_csv(folder / "trajectories.csv")
+        offsets = plan["candidate_offsets_m3_s"]
+        cohort_settings.append(
+            (
+                design,
+                plan.get("ottawa_reference"),
+                offsets,
+                plan.get("mpc_first_release_offsets_m3_s", offsets),
+            )
+        )
+        if "background_inflow_share" in design:
+            applied = frame.dropna(subset=RELEASES[:1])
+            share = design["background_inflow_share"]
+            np.testing.assert_allclose(
+                applied.background_m3_s, share * applied.historical_non_ontario_m3_s
+            )
+            np.testing.assert_allclose(
+                applied.forecast_background_m3_s, share * applied.issued_non_ontario_m3_s
+            )
+            np.testing.assert_allclose(
+                applied.ottawa_lake_arrival_m3_s,
+                design["ottawa_lake_share"] * applied.ottawa_arrival_m3_s,
+            )
+        elif prior := plan.get("ottawa_reference"):
+            applied = frame.dropna(subset=RELEASES[:1])
+            np.testing.assert_allclose(
+                applied.background_m3_s
+                + prior["lake_share"] * applied.reference_ottawa_arrival_m3_s,
+                applied.historical_non_ontario_m3_s,
+                atol=1e-7,
+                rtol=0,
+            )
+        traces.append(frame)
+    if cohort_settings[0] != cohort_settings[1]:
+        raise ValueError("Both benchmark cohorts must use the same inflow model and release grids")
     runs = pd.concat(summaries, ignore_index=True).set_index(KEY).sort_index()
     expected = {
         (y, a, s) for y in YEARS for a in ARMS for s in (config["seeds"] if a == "ppo" else [-1])
@@ -156,7 +192,9 @@ def read_replays(root, config):
         np.testing.assert_allclose(trace.ontario_applied_m3_s, trace[column], rtol=0, atol=1e-5)
     np.testing.assert_allclose(
         trace.st_louis_flow_m3_s,
-        trace.ontario_applied_m3_s + trace.ottawa_arrival_m3_s + trace.background_m3_s,
+        trace.ontario_applied_m3_s
+        + trace.get("ottawa_lake_arrival_m3_s", trace.ottawa_arrival_m3_s)
+        + trace.background_m3_s,
         rtol=0,
         atol=1e-5,
     )

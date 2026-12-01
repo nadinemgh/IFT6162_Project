@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from argparse import ArgumentParser
 from dataclasses import asdict
 from math import isfinite
@@ -11,7 +12,12 @@ import reservoir_control.systems.ottawa.forecasts as forecasts
 from reservoir_control.controllers.ppo.agent import PPOAgent
 from reservoir_control.evaluation.provenance import digest, json_value
 from reservoir_control.experiments.coupled_cases import annual_cases, stress_cases
-from reservoir_control.experiments.coupled_planning import MPC_ARMS, OFFSETS, WIDER_OFFSETS
+from reservoir_control.experiments.coupled_planning import (
+    MPC_ARMS,
+    MPC_FIRST_RELEASE_OFFSETS,
+    OFFSETS,
+    WIDER_OFFSETS,
+)
 from reservoir_control.experiments.coupled_runs import ARMS, PPO, evaluate, train
 from reservoir_control.experiments.final_coupled_env import HardCoupledEnv
 from reservoir_control.study_config import COUPLED_CONFIG as CONFIG
@@ -20,6 +26,7 @@ from reservoir_control.systems.loslr.coupled import load_protocol, start_states
 from reservoir_control.systems.loslr.data import load_inputs
 from reservoir_control.systems.loslr.model import OntarioModel
 from reservoir_control.systems.loslr.native import NativeReference
+from reservoir_control.systems.ottawa.carillon import monthly_record
 
 LOG = logging.getLogger(__name__)
 
@@ -34,6 +41,12 @@ def main():
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--training-root", type=Path)
+    parser.add_argument(
+        "--carillon-monthly",
+        type=Path,
+        default=os.environ.get("CARILLON_MONTHLY_HTML"),
+        help="Local copy of the Board's monthly Carillon flow table",
+    )
     parser.add_argument(
         "--controller", choices=ARMS, help="Evaluate one controller (default: all four)"
     )
@@ -88,6 +101,8 @@ def main():
     costs = {**protocol, "incomplete_penalty": design["incomplete_penalty"]}
     base = load_follower_config()
     training = args.mode in ("smoke", "train")
+    uses_carillon = "carillon" in design and args.mode != "stress"
+    carillon = monthly_record(args.carillon_monthly) if uses_carillon else None
     default_controllers = MPC_ARMS if args.hard_flood_checks else ARMS
     controllers = (args.controller,) if args.controller else default_controllers
     if args.hard_flood_checks and (training or any(arm not in MPC_ARMS for arm in controllers)):
@@ -106,6 +121,10 @@ def main():
         parser.error("PPO evaluation requires --training-root")
     if training:
         first, last = protocol["training_years"]
+        if carillon is not None:
+            first = max(
+                first, int(carillon.index.min()) + design["carillon"]["minimum_prior_years"]
+            )
         years = list(range(first, last + 1))
     elif args.event_only:
         years = protocol["development_events"]
@@ -127,7 +146,7 @@ def main():
     cases = (
         stress_cases(Path("results/loslr"), frame, states, base, args.stress_design)
         if args.mode == "stress"
-        else annual_cases(frame, states, years, base, design)
+        else annual_cases(frame, states, years, base, design, carillon)
     )
     budget = 256 if args.mode == "smoke" else design["training_decisions_per_seed"]
     args.output.mkdir(parents=True, exist_ok=False)
@@ -147,6 +166,10 @@ def main():
     ]
     if args.stress_design and args.stress_design.resolve() != CONFIG:
         sources.append(args.stress_design)
+    if uses_carillon:
+        sources.extend(
+            [Path(args.carillon_monthly), Path(__file__).parents[1] / "systems/ottawa/carillon.py"]
+        )
     plan = {
         "mode": args.mode,
         "recovery": args.recovery,
@@ -161,6 +184,7 @@ def main():
         "ppo": asdict(PPO),
         "seeds": protocol["seeds"],
         "candidate_offsets_m3_s": OFFSETS,
+        "mpc_first_release_offsets_m3_s": MPC_FIRST_RELEASE_OFFSETS,
         "costs": costs,
         "upstream": reference.provenance(),
         "sources_sha256": {str(path): digest(path) for path in sources},

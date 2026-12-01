@@ -21,10 +21,12 @@ Course projects for IFT6162 from
 
 Lake Ontario releases and Ottawa River flows meet at Lake St. Louis.
 Plan 2014’s F limit uses the Pointe-Claire level to cap Ontario outflow.
-We model decisions at a quarter-month step with historical Ontario
-forcing and synthetic Ottawa inflow, storage, and routing. Every
-controller uses the same Ontario limits, Ottawa follower with hard
-constraints, and feasibility and recovery checks.
+We model decisions at a quarter-month step with historical Lake Ontario
+supplies. In the physical-only benchmark, measured monthly discharge at
+Carillon supplies the pooled Ottawa reservoir. Its inflow forecast averages
+earlier years for the same month. The four policies share the same physical
+limits, Ottawa storage and routing. Vincent’s original runs used synthetic
+Ottawa inflows. [Benchmark assumptions](final_plots/README.md#carillon-storage-and-flow)
 
 ## Project layout
 
@@ -45,6 +47,10 @@ original tab-separated inputs and policy table.
 Both MPC variants plan over the next few quarter-months, execute the first
 release, and replan from the next state. They share a finite search over
 Ontario release schedules and the same Ottawa feasibility checks.
+Their ordinary search tries first releases from 4,000 m³/s below to 4,000 m³/s
+above the current Plan 2014 rule-curve request, in 100 m³/s steps. Later
+requests in each ordinary schedule return to the current rule-curve value.
+Operating limits can reduce requested releases or make several requests identical.
 [Course book: Receding-Horizon Control](https://pierrelucbacon.com/rlbook/receding-horizon-control/)
 
 - **Filtered Plan 2014** is the operator baseline. It proposes Ontario releases using the rule curve.
@@ -64,6 +70,10 @@ Ontario release schedules and the same Ottawa feasibility checks.
 
 ## Results
 
+The [17 final plots](final_plots/README.md) compare the physical-only Plan 2014 baseline and the two MPCs with real releases and water levels where records are available. The experiment uses a 4.5% background inflow and routes 45% of the modeled Ottawa outlet to Lake St. Louis after one quarter-month. PPO appears in the website’s interactive replays and scorecard.
+
+### Vincent’s original benchmark
+
 | Controller          | Annual cost | Ontario flood exposure (m·periods) |
 | ------------------- | ----------: | ---------------------------------: |
 | Filtered Plan 2014  |      0.4625 |                             0.8144 |
@@ -77,8 +87,8 @@ Pointe-Claire levels, and all 2,307 eligible schedules in the audit stayed
 at or below the modeled flood threshold under both forecasts, so the
 downstream penalty was zero and the ranking stayed the same.
 
-[Spring 2017 replay](final_plots/spring_flood_replay_2017.png) ·
-[Spring 2019 replay](final_plots/spring_flood_replay_2019.png)
+[Original spring 2017 replay](https://github.com/vdandenault/IFT6162_Project/blob/b2deee938e73642e9c8cc812a03bd9735c74cf3b/final_plots/spring_flood_replay_2017.png) ·
+[Original spring 2019 replay](https://github.com/vdandenault/IFT6162_Project/blob/b2deee938e73642e9c8cc812a03bd9735c74cf3b/final_plots/spring_flood_replay_2019.png)
 
 The spring replays show the shared benchmark alongside the hard-limit
 MPC runs. Both MPCs took the same releases in the shared benchmark.

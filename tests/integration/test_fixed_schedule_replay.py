@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from gymnasium.spaces import Box
 
+from reservoir_control.experiments.coupled_cases import attach_scaled_background
 from reservoir_control.experiments.coupled_forecast import (
     capped_follower,
     forecast_f_ceiling,
@@ -34,6 +35,25 @@ def inputs():
     trajectory["ontLevelBOQ"] = 74.55
     trajectory["ontFlow"] = [623, 693, 710, 687, 672, 666, 653, 667, 737, 769, 795, 821]
     return trajectory, config, {case["id"]: case for case in config["scenarios"]}
+
+
+def test_annual_background_uses_only_the_forecasts_available_at_issue(inputs):
+    """A later forecast or observation cannot change the five values known at the first decision."""
+    trajectory, _, _ = inputs
+    trajectory["stlouisontOut"] = 1000.0
+    for lead in range(1, 5):
+        trajectory[f"slonFlow_QM{lead}"] = np.arange(len(trajectory)) * 1000.0 + 100.0 * lead
+    case = {"trajectory": trajectory, "config": {}}
+    attach_scaled_background(case, 0.045, 0.45)
+    np.testing.assert_allclose(case["config"]["issued_background_m3_s"][0], [4.5, 9, 13.5, 18, 18])
+    np.testing.assert_allclose(case["config"]["realized_background_m3_s"], 45.0)
+    assert case["config"]["ottawa_lake_share"] == 0.45
+
+    trajectory.loc[trajectory.index[1:], "slonFlow_QM1"] = 4200.0
+    trajectory["stlouisontOut"] = 2000.0
+    attach_scaled_background(case, 0.045, 0.45)
+    np.testing.assert_allclose(case["config"]["issued_background_m3_s"][0], [4.5, 9, 13.5, 18, 18])
+    np.testing.assert_allclose(case["config"]["realized_background_m3_s"], 90.0)
 
 
 def test_rejects_f_limit_change_without_executing_ottawa(inputs):
@@ -212,6 +232,29 @@ def test_strict_pointe_claire_stage_limits_routed_flow_and_follower(inputs):
             hard_stage=True,
         )
         assert reason == expected
+
+
+@pytest.mark.parametrize(
+    ("arm", "expected"),
+    [("external_mpc", 5100), ("stackelberg_mpc", 5100), ("rule_curve", 6000), ("ppo", 6000)],
+)
+def test_first_release_grid_depends_on_policy(inputs, arm, expected):
+    """Both MPCs can select a cost-free 2,900 m³/s cut while tracking policies use their original grid."""
+    trajectory, config, _ = inputs
+    row = trajectory.iloc[0].to_dict()
+    row["ontNTS_QM1"] = 5100.0
+    config = {**config, "lake_ontario_limit_mode": "onlyPhysicalLimits"}
+    scenario = {"downstream_capacity_m3_s": [np.inf]}
+    problem = make_problem(config, scenario, 0, 3e9, 900.0, TransitState(()), [900.0])
+    case = {"rows": [row], "config": config, "scenario": scenario}
+    limits = SimpleNamespace(
+        constrain=lambda forcing, start, end, flow, *args, **kwargs: (flow, "RF")
+    )
+    context = (0, problem, 74.8, 510.0, 0.0, limits)
+    planner = CoupledPlanner(case, load_protocol(), FollowerTolerances(), "original")
+    chosen, _, stage, _ = planner.plan(context, arm, 5100.0, 8000.0, guard_next=False)
+    assert stage == "ordinary"
+    assert chosen.ontario_executable_release_m3_s[0] == expected
 
 
 @pytest.mark.parametrize("arm", MPC_ARMS)

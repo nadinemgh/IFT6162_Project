@@ -8,6 +8,7 @@ import pandas as pd
 import reservoir_control.systems.ottawa.forecasts as forecasts
 from reservoir_control.study_config import load_settings
 from reservoir_control.systems.loslr.physics import FLOW_SCALE
+from reservoir_control.systems.ottawa.carillon import carillon_forcing, monthly_record
 
 
 def prepared_case(
@@ -60,11 +61,13 @@ def prepared_case(
     }
 
 
-def annual_cases(frame, states, years, base, design):
+def annual_cases(frame, states, years, base, design, carillon=None):
     """Build annual cases with historical supplies and the configured optional combined-flow cap."""
     base = {**base, "lake_ontario_limit_mode": design.get("lake_ontario_limit_mode", "Bv7")}
     capacity = design["annual_downstream_capacity_m3_s"]
     capacity = np.inf if capacity is None else capacity
+    if "carillon" in design and carillon is None:
+        carillon = monthly_record()
     packed = []
     for year in years:
         state, index = states[year]
@@ -80,15 +83,60 @@ def annual_cases(frame, states, years, base, design):
             for key in ("iceInd", "ptclaireR", "longsaultR", "saundershwR", "saunderstwR"):
                 window.loc[i, key] = previous[key]
             window.loc[i, "foreInd"] = 1
-        shapes = list(design["annual_design"])
-        shape = shapes[year % len(shapes)]
-        inflows = np.interp(np.arange(48), np.arange(12) * 4, design["annual_design"][shape])
-        packed.append(
-            prepared_case(
-                f"annual_{year}", year, window, state, base, inflows, [capacity] * 48, shape
+        bank, settings = None, base
+        if carillon is None:
+            shapes = list(design["annual_design"])
+            shape = shapes[year % len(shapes)]
+            inflows = np.interp(np.arange(48), np.arange(12) * 4, design["annual_design"][shape])
+        else:
+            shape = "carillon_monthly"
+            inflows, normal, bank = carillon_forcing(
+                carillon, year, design["carillon"]["minimum_prior_years"]
             )
+            december = float(carillon.loc[year - 1, "Dec"])
+            settings = {
+                **base,
+                "release_maximum_m3_s": design["carillon"]["release_maximum_m3_s"],
+                "reference_release_m3_s": december,
+                "balance_release_at_execution": True,
+                "previous_executed_release_m3_s": december,
+                "release_target_m3_s": normal,
+            }
+        case = prepared_case(
+            f"annual_{year}", year, window, state, settings, inflows, [capacity] * 48, shape, bank
         )
+        if "ottawa_storage" in design:
+            storage = design["ottawa_storage"]
+            monthly = storage["monthly_target_m3"]
+            # Targets are at the beginning of each month. Boundary 48 is next January.
+            targets = np.interp(np.arange(49), np.arange(13) * 4, [*monthly, monthly[0]])
+            case["config"].update(
+                storage_maximum_m3=storage["capacity_m3"],
+                initial_storage_m3=storage["january_storage_m3"].get(str(year), monthly[0]),
+                storage_target_m3=targets,
+            )
+        attach_scaled_background(
+            case, design["background_inflow_share"], design["ottawa_lake_share"]
+        )
+        packed.append(case)
     return packed
+
+
+def attach_scaled_background(case, background_share, ottawa_share):
+    """Scale the issued and realized non-Ontario inflows independently of the Ottawa outlet."""
+    if not (0 <= background_share <= 1 and 0 <= ottawa_share <= 1):
+        raise ValueError("The background and Ottawa flow shares must each be between zero and one")
+    rows = case["trajectory"]
+    issued = rows[[f"slonFlow_QM{lead}" for lead in range(1, 5)]].to_numpy(dtype=float)
+    realized = rows.stlouisontOut.to_numpy(dtype=float)
+    if not np.isfinite(issued).all() or not np.isfinite(realized).all():
+        raise ValueError("Missing non-Ontario inflow in the simulator archive")
+    # Ottawa can look ahead five steps. Repeat the last available forecast from this issue.
+    case["config"].update(
+        ottawa_lake_share=ottawa_share,
+        issued_background_m3_s=background_share * np.pad(issued, ((0, 0), (0, 1)), mode="edge"),
+        realized_background_m3_s=background_share * realized,
+    )
 
 
 def stress_cases(root, frame, states, base, design_path=None):

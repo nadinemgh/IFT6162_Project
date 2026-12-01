@@ -126,7 +126,9 @@ def replay_steps(
 
     for k, forcing in enumerate(trajectory.to_dict("records")):
         level = float(mdp.state["ontLevelBOQ"][k])
-        background = config["known_other_downstream_forecast_m3_s"][k]
+        background = config.get(
+            "realized_background_m3_s", config["known_other_downstream_forecast_m3_s"]
+        )[k]
         capacity = scenario["downstream_capacity_m3_s"][k]
         horizon = min(LOOKAHEAD, expected_periods - k)
         if ottawa_forecast_bank is None:
@@ -196,6 +198,8 @@ def replay_steps(
             "ottawa_start_transit_m3": queue.total_m3,
             "ottawa_start_queue_m3": list(queue.volumes_m3),
             "ottawa_net_inflow_m3_s": float(inflows[k]),
+            "ottawa_release_target_m3_s": float(problem.release_target_m3_s[0]),
+            "ottawa_storage_target_m3": float(problem.storage_target_m3[1]),
             "background_m3_s": background,
             "capacity_m3_s": capacity,
             "follower_capacity_m3_s": problem.downstream_capacity_m3_s[0],
@@ -207,21 +211,48 @@ def replay_steps(
             break
 
         release = result.first_release_m3_s
+        if config.get("balance_release_at_execution"):
+            # Only execution sees the measured inflow. Use physical storage bounds here,
+            # independently of the planner's optional reserve for forecast error.
+            minimum = max(
+                config["release_minimum_m3_s"],
+                inflows[k] + (storage - config["storage_maximum_m3"]) / dt,
+            )
+            maximum = min(
+                config["release_maximum_m3_s"],
+                inflows[k] + (storage - config["storage_minimum_m3"]) / dt,
+            )
+            if minimum > maximum + tolerance.flow_m3_s:
+                record.update(
+                    status="no_feasible_ottawa_outlet",
+                    reason="Physical storage and outlet bounds conflict",
+                )
+                break
+            release = float(np.clip(release, minimum, maximum))
         next_queue, arrival, routing_residual = queue.advance(release, dt)
-        non_ontario = background + arrival
+        lake_arrival = problem.lake_share * arrival
+        non_ontario = background + lake_arrival
+        forecast_non_ontario = problem.other_downstream_m3_s[0] + lake_arrival
         combined = committed + non_ontario
-        # The arrival at execution is known. Replace the historical aggregate so
-        # the Ottawa arrival is counted once.
-        forcing.update(stlouisontOut=non_ontario, slonFlow_QM1=non_ontario)
+        forecast_combined = committed + forecast_non_ontario
+        if problem.ottawa_lake_share is not None:
+            record.update(
+                historical_non_ontario_m3_s=forcing["stlouisontOut"],
+                issued_non_ontario_m3_s=forcing["slonFlow_QM1"],
+                ottawa_lake_arrival_m3_s=lake_arrival,
+                ottawa_bypass_m3_s=(1 - problem.lake_share) * arrival,
+                forecast_background_m3_s=problem.other_downstream_m3_s[0],
+            )
+        forcing.update(stlouisontOut=non_ontario, slonFlow_QM1=forecast_non_ontario)
         forecast_level, allowed, regime = native_step(
             forcing, forcing["ontNTS_QM1"], flow, (level, previous_flow, previous_ice), mechanism
         )
         record.update(
             ontario_allowed_m3_s=allowed * FLOW_SCALE,
             ontario_limit_regime=binding if binding != "RF" else regime,
-            ottawa_proposed_release_m3_s=release,
+            ottawa_proposed_release_m3_s=result.first_release_m3_s,
             ottawa_prospective_arrival_m3_s=arrival,
-            prospective_combined_m3_s=combined,
+            prospective_combined_m3_s=forecast_combined,
             ontario_forecast_end_m=forecast_level,
         )
         if not isclose(allowed * FLOW_SCALE, committed, rel_tol=0, abs_tol=tolerance.flow_m3_s):
@@ -233,7 +264,7 @@ def replay_steps(
 
         next_storage = storage + dt * (inflows[k] - release)
         used_forecast = problem.net_inflow_m3_s[0]
-        expected_storage = storage + dt * (used_forecast - release)
+        expected_storage = storage + dt * (used_forecast - result.first_release_m3_s)
         balance_residual = (
             next_storage
             + next_queue.total_m3
@@ -245,7 +276,8 @@ def replay_steps(
             abs(balance_residual) > tolerance.storage_m3
             or abs(routing_residual) > tolerance.storage_m3
             or abs(expected_storage - result.storage_m3[1]) > tolerance.storage_m3
-            or abs(combined - result.downstream_flow_m3_s[0]) > tolerance.flow_m3_s
+            or abs(forecast_combined - result.downstream_flow_m3_s[0]) > tolerance.flow_m3_s
+            or combined < 0.0
             or combined > capacity + tolerance.flow_m3_s
         ):
             raise ArithmeticError(f"Coupled balance or capacity mismatch at period {k + 1}")

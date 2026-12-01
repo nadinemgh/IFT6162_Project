@@ -87,7 +87,8 @@ def operating_cost(
     down = max(0.0, downstream - f_limit_target(start_level))
     low = max(0.0, c["ontario_low_water_m"] - end_level)
     components = dict(
-        flood_cost=c["flood_weight"] * (upstream**2 + down**2),
+        flood_cost=c["flood_weight"] * upstream**2
+        + c.get("pointe_claire_flood_weight", c["flood_weight"]) * down**2,
         low_water_cost=c["low_water_weight"] * low**2,
         release_change_cost=c["release_change_weight"] * ((release - previous_release) / 1000) ** 2,
         terminal_cost=c["terminal_weight"] * (end_level - c["terminal_target_m"]) ** 2

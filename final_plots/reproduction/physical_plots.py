@@ -13,7 +13,6 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.ticker import StrMethodFormatter
 from physical_data import (
-    ARMS,
     COHORTS,
     FLOODS,
     HISTORY,
@@ -34,10 +33,10 @@ POLICIES = {
     "rule_curve": ("Plan 2014 baseline", "#3a5c85", "-"),
     "external_mpc": ("Forecast-based MPC", "#b85828", "-"),
     "stackelberg_mpc": ("Stackelberg MPC", "#047f76", "--"),
-    "ppo": ("PPO (5-seed mean)", "#825695", "-."),
-    HISTORY: ("Historical operations", "#262d35", ":"),
+    HISTORY: ("Real operations", "#262d35", ":"),
 }
-SHORT = ["Baseline", "Forecast MPC", "Stackelberg", "PPO", "Historical"]
+SIMULATED = tuple(arm for arm in POLICIES if arm != HISTORY)
+SHORT = ["Baseline", "Forecast MPC", "Stackelberg", "Real operations"]
 PART_COLORS = ["#4781a3", "#cf734d", "#77a59a", "#8c75a5", "#d9b852"]
 SCOPE = "Ice and minimum dam head constrain simulated Lake Ontario releases."
 
@@ -50,10 +49,17 @@ def canvas(title, subtitle, size=(12, 6.2)):
     return fig
 
 
-def policy_legend(fig, arms=POLICIES):
+def policy_legend(fig, arms=POLICIES, *, real_label=None):
     """Draw a shared legend, keeping both MPCs identifiable when they coincide."""
     handles = [
-        Line2D([], [], color=POLICIES[a][1], ls=POLICIES[a][2], lw=2.6, label=POLICIES[a][0])
+        Line2D(
+            [],
+            [],
+            color=POLICIES[a][1],
+            ls=POLICIES[a][2],
+            lw=2.6,
+            label=real_label if a == HISTORY and real_label else POLICIES[a][0],
+        )
         for a in arms
     ]
     fig.legend(
@@ -114,7 +120,7 @@ def annual_plot(annual, metric, output, original_baseline):
     title, units, scale = METRICS[metric]
     cost = metric == "cost"
     subtitle = (
-        "Physical-only replays, the historical record and Vincent’s original baseline."
+        "The baseline and two MPCs alongside real operations and Vincent’s earlier baseline."
         if cost
         else "Annual totals from 2001 through 2020.  " + SCOPE
     )
@@ -130,7 +136,7 @@ def annual_plot(annual, metric, output, original_baseline):
         wspace=0.16,
     )
     ax = fig.add_subplot(grid[0, :])
-    arms = POLICIES if cost else ARMS
+    arms = POLICIES if cost else SIMULATED
     policy_legend(fig, arms)
     for arm in arms:
         totals = annual.xs(arm, level="arm")[metric].reindex(YEARS)
@@ -144,7 +150,7 @@ def annual_plot(annual, metric, output, original_baseline):
             color="#8c7860",
             ls=(0, (6, 2, 1, 2)),
             lw=1.45,
-            label="Original baseline with Plan 2014 rules and the 12,000 m³/s cap",
+            label="Earlier Plan 2014 baseline",
         )
         ax.legend(loc="upper left", frameon=False, fontsize=9)
         for i, year in enumerate(FLOODS):
@@ -169,7 +175,9 @@ def annual_plot(annual, metric, output, original_baseline):
                         va="center",
                         fontsize=9,
                     )
-            panel.set_xlim(0, 1.16 * annual.loc[list(FLOODS)].cost.max())
+            panel.set_xlim(
+                0, 1.16 * annual.cost.unstack("arm").loc[list(FLOODS), list(POLICIES)].max().max()
+            )
             axes_style(panel, "")
         fig.legend(
             handles=[
@@ -182,11 +190,11 @@ def annual_plot(annual, metric, output, original_baseline):
             frameon=False,
             fontsize=9,
         )
-        note = "Lower scores are better. Historical operations use recorded water levels and releases. Each simulated year starts from the common model state."
+        note = "We score real operations using the real release and water levels with the same weights as the simulations. Lower scores are better."
     else:
         change = fig.add_subplot(grid[1, :])
         base = annual.xs("rule_curve", level="arm")[metric].reindex(YEARS).replace(0, np.nan)
-        for arm in ARMS[1:]:
+        for arm in SIMULATED[1:]:
             values = annual.xs(arm, level="arm")[metric].reindex(YEARS)
             draw(change, YEARS, (values / base - 1) * 100, arm, markers=True)
         change.axhline(0, lw=0.8, color=MUTED)
@@ -208,7 +216,7 @@ def macro_plot(periods, metric, output):
     )
     axes = fig.subplots(3, 1, sharex=True)
     fig.subplots_adjust(left=0.105, right=0.98, top=0.735, bottom=0.115, hspace=0.48)
-    policy_legend(fig)
+    policy_legend(fig, real_label="Real operations" if reward else "Real release")
     for ax, column, unit, divisor in zip(
         axes,
         [metric, *RELEASES],
@@ -235,21 +243,23 @@ def macro_plot(periods, metric, output):
                         arm,
                     )
     note = (
-        "Historical observations cover Lake Ontario releases"
-        + (" and operating reward." if reward else ".")
-        + " Ottawa releases and impact estimates come from the models. Shading marks the flood years."
-    )
+        "Real operations show the real Lake Ontario release and its operating reward."
+        if reward
+        else "The real release is the Lake Ontario dam outflow."
+    ) + " Ottawa releases are simulated. Shading marks the flood years."
     return save(fig, output, "macro_" + ("operating_reward" if reward else metric), note)
 
 
-def spring_plot(periods, year, output, shoreline_target):
+def spring_plot(periods, year, output, shoreline_target, *, carillon=False):
     """Compare spring releases, observed levels and each path's soft flood targets."""
     fig = canvas(f"{year} spring flood replay", "March through June.  " + SCOPE, (12, 7.6))
     axes = fig.subplots(2, 2, sharex=True)
     fig.subplots_adjust(left=0.095, right=0.97, top=0.745, bottom=0.125, wspace=0.24, hspace=0.42)
     policy_legend(fig)
     data = periods.xs(year, level="year")
-    targets = data.downstream_target_m.unstack("arm").reindex(range(9, 25))
+    targets = data.downstream_target_m.unstack("arm").reindex(
+        index=range(9, 25), columns=list(POLICIES)
+    )
     ax = axes[1, 1]
     ax.fill_between(
         targets.index,
@@ -286,7 +296,12 @@ def spring_plot(periods, year, output, shoreline_target):
         fig,
         output,
         f"spring_flood_replay_{year}",
-        "Tan marks the Lake Ontario flood threshold and the range of Pointe-Claire targets across the displayed paths. Ottawa reservoir releases are synthetic.",
+        "Tan marks the Lake Ontario flood threshold and the range of Pointe-Claire targets. "
+        + (
+            "Ottawa releases are simulated with measured Carillon monthly flow as input."
+            if carillon
+            else "Ottawa releases come from the modeled reservoir."
+        ),
     )
 
 
@@ -298,14 +313,8 @@ def release_comparison(periods, historical, board_csv, output):
     calendar = pd.read_csv(
         historical, usecols=["year", "quarter_month", "start"], parse_dates=["start"]
     )
-    rows = (
-        "Official Plan 2014",
-        "Simulated baseline",
-        "Forecast-based MPC",
-        "Stackelberg MPC",
-        "PPO",
-    )
-    fig = Figure(figsize=(12, 10.3), facecolor=BG)
+    rows = ["Official Plan 2014", *(POLICIES[arm][0] for arm in SIMULATED)]
+    fig = Figure(figsize=(12, 8.7), facecolor=BG)
     fig.text(
         0.04,
         0.951,
@@ -317,13 +326,13 @@ def release_comparison(periods, historical, board_csv, output):
     fig.text(
         0.04,
         0.919,
-        "Each panel shows how closely a prescribed or simulated release tracked the operators’ actual release.",
+        "Each panel compares the real Lake Ontario release with a prescribed or simulated release.",
         color=MUTED,
     )
     axes = fig.subplots(len(rows), 2, sharex="col", sharey=True)
     fig.subplots_adjust(left=0.209, right=0.978, bottom=0.108, top=0.823, wspace=0.12, hspace=0.46)
     handles = [
-        Line2D([], [], color=INK, lw=2.6, label="Actual release"),
+        Line2D([], [], color=INK, lw=2.6, label="Real release"),
         Line2D([], [], color="#5b688b", ls="--", lw=1.8, label="Prescribed or simulated release"),
         Line2D(
             [],
@@ -352,7 +361,8 @@ def release_comparison(periods, historical, board_csv, output):
         period_edges = starts.append(pd.DatetimeIndex([end]))
         comparisons = [(week_edges, weekly.actual_m3_s, weekly.plan_m3_s, "#5b688b")]
         comparisons.extend(
-            (period_edges, by_period[HISTORY], by_period[arm], POLICIES[arm][1]) for arm in ARMS
+            (period_edges, by_period[HISTORY], by_period[arm], POLICIES[arm][1])
+            for arm in SIMULATED
         )
         for row, (edges, actual, policy, color) in enumerate(comparisons):
             ax = axes[row, col]
@@ -378,10 +388,9 @@ def release_comparison(periods, historical, board_csv, output):
                     size=10,
                     weight="bold",
                 )
-                detail = ["Board prescription", "Rule-curve tracking", "", "", "Five-seed mean"][
-                    row
-                ]
-                ax.text(-0.44, 0.38, detail, transform=ax.transAxes, color=MUTED, size=9)
+                if row < 2:
+                    detail = ("Board prescription", "Rule-curve tracking")[row]
+                    ax.text(-0.44, 0.38, detail, transform=ax.transAxes, color=MUTED, size=9)
         ax = axes[0, col]
         ax.set_title(str(year), loc="left", size=14, weight="bold")
         example = pd.Timestamp(f"{year}-06-23" if year == 2017 else f"{year}-08-16")
@@ -394,7 +403,7 @@ def release_comparison(periods, historical, board_csv, output):
     fig.text(
         0.04,
         0.073,
-        "All flows in m³/s. The Board reports weekly means. Simulations and their observed comparison use 48 quarter-months per year.",
+        "All flows in m³/s. The Board row uses weekly means. The other rows compare real and simulated releases over 48 quarter-months per year.",
         color=MUTED,
         size=9.4,
     )
@@ -431,7 +440,7 @@ def aggregate(annual, output):
     cmap.set_bad("#e8eceb")
     for ax, (name, years) in zip(axes, COHORTS.items(), strict=True):
         changes, count = percentage(annual, years, POLICIES)
-        matrix = changes.loc[[*ARMS[1:], HISTORY]].T
+        matrix = changes.loc[[*SIMULATED[1:], HISTORY]].T
         adverse = matrix.copy()
         adverse.loc["hydropower_value"] *= -1
         ax.imshow(
@@ -442,7 +451,9 @@ def aggregate(annual, output):
             ax.text(col, row, label, ha="center", va="center", fontsize=10, color=INK)
         ax.set_title(f"{name}  ·  {count} matched", fontsize=11, weight="bold")
         ax.set_xticks(
-            range(4), ["Forecast\nMPC", "Stackelberg\nMPC", "PPO", "Historical"], fontsize=9
+            range(len(matrix.columns)),
+            ["Forecast-based\nMPC", "Stackelberg\nMPC", "Real\noperations"],
+            fontsize=9,
         )
         ax.set_yticks(range(len(METRICS)), [x[0] for x in METRICS.values()])
         ax.tick_params(length=0, pad=5)
@@ -450,7 +461,7 @@ def aggregate(annual, output):
         fig,
         output,
         "benchmark_aggregate",
-        "Teal means improvement. Colors saturate at ±25%. Dashes mark unavailable historical impacts. The observed cost uses the same objective as the simulations.",
+        "Teal means improvement. Colors saturate at ±25%. Dashes mark unavailable impacts. Real operations use the same cost function as the simulations.",
     )
     fig = canvas(
         "Stackelberg MPC versus the Plan 2014 baseline",
@@ -500,12 +511,12 @@ def flood_diagnostics(runs, annual, output):
     fig.subplots_adjust(left=0.19, right=0.94, top=0.73, bottom=0.20, wspace=0.18)
     for ax, years in zip(axes, [FLOODS, YEARS], strict=True):
         subset = runs[runs.year.isin(years)]
-        for i, arm in enumerate(ARMS):
+        for i, arm in enumerate(SIMULATED):
             group = subset[subset.arm == arm]
             n = int(group.status.eq("completed").sum())
             ax.barh(i, n / len(group), height=0.55, color=POLICIES[arm][1], alpha=0.86)
             ax.text(n / len(group) + 0.02, i, f"{n}/{len(group)}", va="center", fontsize=10)
-        ax.set_yticks(range(4), [POLICIES[a][0].replace(" (5-seed mean)", "") for a in ARMS])
+        ax.set_yticks(range(len(SIMULATED)), [POLICIES[a][0] for a in SIMULATED])
         ax.set_xlim(0, 1.24)
         ax.set_xticks([0, 0.5, 1], ["0%", "50%", "100%"])
         ax.set_title(
@@ -519,7 +530,7 @@ def flood_diagnostics(runs, annual, output):
         fig,
         output,
         "hard_limit_completion",
-        "Counts include one run per year for the baseline and MPCs and five independently trained runs per year for PPO.",
+        "Each policy runs once per year on the same historical water supplies.",
     )
     fig = canvas(
         "How close did each lake come to its flood target?",
@@ -540,13 +551,14 @@ def flood_diagnostics(runs, annual, output):
         ):
             ax.barh(y + offset, worst[column], height=0.32, color=color, label=label)
         ax.axvline(0, color=MUTED, lw=0.8)
-        ax.set_yticks(y, SHORT)
+        ax.set_yticks(y, [*SHORT[:-1], "Real water level"])
         ax.set_title(str(year), loc="left", weight="bold")
         ax.set_xlabel("Water level above target (cm)")
         ax.grid(axis="x", color=GRID)
         ax.set_axisbelow(True)
     axes[0].invert_yaxis()
-    all_worst = -100 * annual.loc[list(FLOODS), MARGINS]
+    flood_years = annual.loc[list(FLOODS), MARGINS]
+    all_worst = -100 * flood_years.loc[flood_years.index.get_level_values("arm").isin(POLICIES)]
     axes[0].set_xlim(min(0, all_worst.min().min()) - 2, max(0, all_worst.max().max()) * 1.08)
     axes[1].set_xlim(axes[0].get_xlim())
     handles, labels = axes[0].get_legend_handles_labels()
@@ -557,7 +569,7 @@ def flood_diagnostics(runs, annual, output):
         fig,
         output,
         "flood_case_headroom",
-        "Lake Ontario uses its end-of-period level. Pointe-Claire uses the target for that period’s starting Lake Ontario level. PPO averages five seed-specific maxima.",
+        "Lake Ontario uses its end-of-period level. The Pointe-Claire target follows the starting Lake Ontario level for each series.",
     )
     return completion, headroom
 
@@ -584,7 +596,16 @@ def main():
     figures = [annual_plot(annual, metric, args.output, original_baseline) for metric in METRICS]
     figures.extend(macro_plot(periods, metric, args.output) for metric in METRICS)
     shoreline_target = plan["costs"]["ontario_flood_cap_m"]
-    figures.extend(spring_plot(periods, year, args.output, shoreline_target) for year in FLOODS)
+    figures.extend(
+        spring_plot(
+            periods,
+            year,
+            args.output,
+            shoreline_target,
+            carillon=bool(plan["design"].get("carillon")),
+        )
+        for year in FLOODS
+    )
     figures.extend(aggregate(annual, args.output))
     figures.extend(flood_diagnostics(runs, annual, args.output))
     board_csv = Path(__file__).resolve().parents[1] / "plot_inputs/board_weekly_outflows.csv"
@@ -594,7 +615,12 @@ def main():
         "native_commit": plan["upstream"]["commit"],
         "design": plan["design"],
         "hard_flood_checks": plan["hard_flood_checks"],
+        "candidate_offsets_m3_s": plan["candidate_offsets_m3_s"],
+        "mpc_first_release_offsets_m3_s": plan.get(
+            "mpc_first_release_offsets_m3_s", plan["candidate_offsets_m3_s"]
+        ),
         "ppo_seeds": plan["seeds"],
+        "plotted_simulated_policies": list(SIMULATED),
         "inputs_sha256": hashes,
         "complete_runs": int(runs.status.eq("completed").sum()),
         "runs": len(runs),

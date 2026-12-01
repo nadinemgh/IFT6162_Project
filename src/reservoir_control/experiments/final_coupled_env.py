@@ -93,7 +93,7 @@ class HardCoupledEnv(gym.Env):
             row["iceInd"] / 2,
             np.sin(2 * np.pi * (row["QM"] - 1) / 48),
             np.cos(2 * np.pi * (row["QM"] - 1) / 48),
-            problem.initial_storage_m3 / 5e9,
+            problem.initial_storage_m3 / self.config["storage_maximum_m3"],
             problem.previous_release_m3_s / 2500,
             arrival / 2500,
             row["ptclaireR"],
@@ -129,7 +129,8 @@ class HardCoupledEnv(gym.Env):
         forecast = SupplyForecast(
             tuple(row[f"ontNTS_QM{j}"] for j in range(1, 5)),
             row["forNTS"],
-            problem.other_downstream_m3_s[0] + problem.in_transit_contribution_m3_s[0],
+            problem.other_downstream_m3_s[0]
+            + problem.lake_share * problem.in_transit_contribution_m3_s[0],
             "Past-only paired study forecast",
         )
         return self.rule.action(self.state, forecast, decision_time(row, k)).m3_s
@@ -221,7 +222,7 @@ class HardCoupledEnv(gym.Env):
             observation[12] = (len(self.rows) - k - int(executed)) / 48
             if executed:
                 observation[6:9] = (
-                    row["ottawa_end_storage_m3"] / 5e9,
+                    row["ottawa_end_storage_m3"] / self.config["storage_maximum_m3"],
                     row["ottawa_executed_release_m3_s"] / 2500,
                     row["ottawa_end_transit_m3"] / (2500 * base.duration_seconds[0]),
                 )
