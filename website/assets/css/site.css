@@ -19,8 +19,11 @@
 }
 
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: 1rem;
+}
+
+html.motion-enabled.smooth-links {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -434,11 +437,5 @@ h1 {
 
   to {
     opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:not(.motion-enabled) {
-    scroll-behavior: auto;
   }
 }

@@ -4,6 +4,7 @@
   label: The flood problem
   topics:
     - [plan-2014, What is Plan 2014?]
+    - [pointe-claire-target, Pointe-Claire flood target]
     - [confluence, Where the rivers meet]
     - [pointe-claire-water-level, Pointe-Claire water level]
     - [release-policies, Comparing the four policies]
@@ -30,7 +31,8 @@
 - id: lake-ontario-mpcs
   label: Implemented MPCs
   topics:
-    - [ottawa-decision, Shared Ottawa objective]
+    - [ottawa-decision, What each operator minimizes]
+    - [ottawa-river-optimization, Shared Ottawa objective]
   chapters:
     - id: plan-2014-baseline
       label: Plan 2014 baseline MPC
@@ -60,6 +62,7 @@
     - [hard-flood-replay, Replay both shorelines]
     - [forecast-stage-limits, Flood exposure]
     - [spring-policy-figures, Spring figures and completion]
+    - [hard-constraint-test, Hard shoreline limits experiment]
 - id: replay
   label: Model outcomes
   topics:
@@ -67,6 +70,7 @@
     - [historical-comparison, Releases and impacts]
     - [stage-weights, Change the stage-cost weights]
     - [verification, How we checked the numbers]
+    - [release-agreement, When the MPC releases differed]
 - id: caveats
   label: Caveats and improvements
 - id: technology

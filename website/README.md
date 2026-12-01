@@ -30,7 +30,7 @@ If your browser requests reduced motion, select **Animate section transitions** 
 | Shared Ottawa optimization and the three Lake Ontario decision rules | [planning-section.html](layouts/_partials/planning-section.html) and [controller-math.html](layouts/_partials/controller-math.html) |
 | Physical dam limits, flood targets and measured exposure | [flood-limits.html](layouts/_partials/flood-limits.html) and [export_physical.py](tools/export_physical.py) |
 | May 2017 figure data and captions | [river-figure.html](layouts/_partials/river-figure.html) |
-| Historical four-policy figures, coastal impacts, hydropower and boating | [study-figures.html](layouts/_partials/study-figures.html) and the [physical-only figure manifest](https://github.com/vdandenault/IFT6162_Project/blob/6833f0c0c979d44107f23e1e134de8a27efea65d/final_plots/physical_limits_manifest.json) |
+| Historical four-policy figures, coastal impacts, hydropower and boating | [study-figures.html](layouts/_partials/study-figures.html) and the [physical-only figure manifest](https://github.com/vdandenault/IFT6162_Project/blob/bb0480443573b56485de2f7e77a17039f007a138/final_plots/physical_limits_manifest.json) |
 | Diagram of the two flows entering Lake St. Louis | [confluence-figure.html](layouts/_partials/confluence-figure.html) |
 | River charts and their pointer and keyboard controls | [river-figures.js](assets/js/river-figures.js) |
 | All page, map and chart colors | [assets/css/theme.css](assets/css/theme.css) |
@@ -49,7 +49,7 @@ The baseline graphs show Lake Ontario release and level, then Ottawa release and
 
 Beside the confluence equation, arrows show Lake Ontario’s current release and the arriving Ottawa release entering Lake St. Louis. The caption accounts for the remaining inflow. In the verification details, the two May 2017 figures compare Lake Ontario rise and Ottawa storage side by side. They stack on narrow screens.
 
-Each equation header groups its source links on the right. **View code** opens the calculation. **Parameters** opens the configuration lines for the displayed weights or bounds. Other links name the step they implement, such as the year-end check. Team links use `params.equationCodeBranch` in [hugo.toml](hugo.toml). The local physical-only preview pins the investigation revision. Change the pin only after checking that the linked lines implement the displayed experiment. The rule curve and Pointe-Claire gauge equation link to the original simulator. The replay records the exact commits used for its numbers.
+Each equation header groups its source links on the right. **View code** opens the calculation. **Parameters** opens the configuration lines for the displayed weights or bounds. Other links name the step they implement, such as the year-end check. Team links use `params.equationCodeBranch` in [hugo.toml](hugo.toml) to pin a reviewed commit on `main`. Change the pin only after checking that the linked lines implement the displayed experiment. The rule curve and Pointe-Claire gauge equation link to the original simulator. The replay records the exact commits used for its numbers.
 
 ## Check and build
 
@@ -67,25 +67,14 @@ Use VS Code profile 04 for a private preview. The repository owner’s plan must
 
 ### Deploy from a branch
 
-Keep the Hugo source on `website`. To prepare a release, run the following from the `website/` directory of a clean checkout with the locked dependencies installed.
+Keep the Hugo source on `main`. To prepare a release, run the following from the `website/` directory of a clean checkout with the locked dependencies installed.
 
 ```sh
 node --run lint
 node --run build -- --panicOnWarning --baseURL https://vdandenault.github.io/IFT6162_Project/
 ```
 
-Review the contents of `public/` against the publication file list. Put those files and an empty `.nojekyll` at the root of a dedicated `website_pages` branch, with `index.html` at the top level. [Publication file list](../.github/workflows/pages.yml)
-
-Once that branch is on GitHub and the team approves the public release, the owner selects **Settings → Pages → Deploy from a branch → website_pages → /(root) → Save**. Each subsequent push of a reviewed build from a collaborator’s Git account updates the public site. [GitHub branch publishing](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
-### Publish with a custom GitHub Actions workflow
-
-The workflow checks website changes on pushes to `website`. A manual run publishes the selected revision. [Workflow file](../.github/workflows/pages.yml)
-
-1. Put the workflow and reviewed site changes on `website`. Open **Actions → Publish website** and check that **build** passes. It installs the locked dependencies, runs lint, builds Hugo and checks the files against the publication list in the workflow.
-2. Put the same `.github/workflows/pages.yml` on `main` to register the **Run workflow** button. The website source stays on `website`. [Manual workflow guide](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
-3. The owner selects **GitHub Actions** under **Settings → Pages → Build and deployment → Source**. If the `github-pages` environment restricts its deployment branches, allow `website`. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-4. When the team approves a public release, someone with repository write access opens **Actions → Publish website → Run workflow**, selects **website** in the branch menu and runs it. Open the URL from the successful **deploy** job and check both flood springs.
+Compare the build in `public/` with the [reviewed Pages files](https://github.com/vdandenault/IFT6162_Project/tree/website_pages). Publish the reviewed files at the root of `website_pages` alongside an empty `.nojekyll`. The repository’s **Settings → Pages** source is **Deploy from a branch → website_pages → /(root)**. After pushing, check a section link on the [published site](https://vdandenault.github.io/IFT6162_Project/#stage-weights).
 
 ## Reproduce the physical-only figures and replays
 

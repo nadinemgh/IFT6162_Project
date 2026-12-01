@@ -9,8 +9,8 @@ lake_balance:
     - ['h_t^{\mathrm{LO}},\ h_{t+1}^{\mathrm{LO}}', 'Lake Ontario levels at the start and end of the quarter-month (m, IGLD 1985). The replay rounds the level change to six decimal places before adding it to the starting level.']
     - ['N_t', 'Net total supply to Lake Ontario (m³/s). The planner carries the last observed supply forward. The physical update uses realized supply.']
     - ['Q_t^{\mathrm{LO}}', 'Total Lake Ontario dam release during the step (m³/s).']
-    - ['\Delta t', 'One quarter-month, or 657,000 s on the replay’s 365-day clock. Multiplying net inflow by this duration gives the change in stored water (m³). [Replay clock](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/configs/coupled.json#L48-L52).']
-    - ['A_{\text{lake}}', 'Effective Lake Ontario surface area, 19,512,900,000 m² (19,512.9 km²). The simulator fixes the ratio of area to step duration at 29,700 m²/s in our flow units, or 2,970 for flows in tens of m³/s. Multiplying that ratio in SI units by 657,000 s gives the area used here. [Simulator conversion](https://github.com/vdandenault/IFT6162_Project/blob/9cc82675ef5c95661b4973c38832d4fcbec010a0/src/reservoir_control/systems/loslr/physics.py#L7-L10).']
+    - ['\Delta t', 'One quarter-month, or 657,000 s on the replay’s 365-day clock. Multiplying net inflow by this duration gives the change in stored water (m³). [Replay clock](https://github.com/vdandenault/IFT6162_Project/blob/bb0480443573b56485de2f7e77a17039f007a138/configs/coupled.json#L58-L60).']
+    - ['A_{\text{lake}}', 'Effective Lake Ontario surface area, 19,512,900,000 m² (19,512.9 km²). The simulator fixes the ratio of area to step duration at 29,700 m²/s in our flow units, or 2,970 for flows in tens of m³/s. Multiplying that ratio in SI units by 657,000 s gives the area used here. [Simulator conversion](https://github.com/vdandenault/IFT6162_Project/blob/bb0480443573b56485de2f7e77a17039f007a138/src/reservoir_control/systems/loslr/physics.py#L7-L10).']
 
 lake_rating:
   code:
@@ -27,7 +27,7 @@ lake_rating:
 
 ottawa_balance:
   code:
-    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L233-L245]
+    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L265-L274]
     - [Monthly discharge at Carillon, &carillon_record https://www.ottawariver.ca/information/historical-data-summaries-water-levels-and-flows/ottawa-river-at-carillon/]
     - [2017 storage (Figure 5A), https://www.ottawariver.ca/wp-content/uploads/2019/02/2017-Spring-Flood-Summary.pdf#page=10]
     - [2019 storage and seasonal median (slide 12), https://www.ottawariver.ca/wp-content/uploads/2025/09/2024-Water-Management-Ottawa-River-website.pdf#page=12]
@@ -61,6 +61,7 @@ ottawa_balance:
 
 downstream_flow:
   code:
+    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L232-L237]
     - [Tributary flows (Table 1), https://publications.gc.ca/collections/collection_2020/eccc/en40/En40-429-1992-fra.pdf#page=28]
     - [Tributary flows (Table 2.1), https://publications.gc.ca/collections/collection_2024/eccc/en154/En154-244-1992-1-fra.pdf#page=21]
     - [Ottawa flow split (section 3.1.1), https://publications.gc.ca/collections/collection_2016/eccc/En40-216-57-1998-eng.pdf#page=30]
@@ -95,9 +96,9 @@ pointe_claire_stage:
 
 lake_cost:
   code:
-    - [View code, src/reservoir_control/systems/loslr/coupled.py#L83-L92]
+    - [View code, src/reservoir_control/systems/loslr/coupled.py#L83-L93]
     - [Parameters, configs/coupled.json#L14-L19]
-    - [Scoring a release, src/reservoir_control/experiments/final_coupled_env.py#L185-L201]
+    - [Scoring a release, src/reservoir_control/experiments/final_coupled_env.py#L188-L197]
   title: Stage cost
   id: lake-ontario-cost-function
   intro: "We use this stage cost to score each executed release in the [four-policy benchmark](#policy-scorecard). Forecast-based and Stackelberg MPC also use it to choose releases from their predicted water levels. The [Plan 2014 baseline](#plan-2014-baseline-selection) chooses the feasible first release closest to today’s rule request. [Try different stage-cost weights](#stage-weights)."
@@ -118,9 +119,9 @@ lake_cost:
 lake_terminal_cost:
   id: lake-ontario-terminal-cost
   code:
-    - [View code, src/reservoir_control/systems/loslr/coupled.py#L93-L97]
+    - [View code, src/reservoir_control/systems/loslr/coupled.py#L94-L98]
     - [Parameters, configs/coupled.json#L20-L21]
-    - [Year-end check, src/reservoir_control/experiments/coupled_planning.py#L184-L192]
+    - [Year-end check, src/reservoir_control/experiments/coupled_planning.py#L195-L203]
   title: Terminal cost
   intro: "Each policy receives this final penalty at the end of a completed model year. The two MPCs include it in their planning objective when their horizon reaches the last quarter-month of the year."
   latex: |-
@@ -135,8 +136,8 @@ lake_terminal_cost:
 
 ottawa_cost:
   code:
-    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L174-L183]
-    - [Parameters, configs/coupled.json#L62-L70]
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L198-L205]
+    - [Parameters, configs/coupled.json#L72-L78]
   title: Stage cost
   id: ottawa-river-cost-function
   latex: |-
@@ -160,8 +161,8 @@ ottawa_cost:
 
 ottawa_terminal_cost:
   code:
-    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L174-L183]
-    - [Parameters, configs/coupled.json#L65-L70]
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L203-L207]
+    - [Parameters, configs/coupled.json#L72-L78]
   title: Ottawa’s end-of-plan storage penalty
   id: ottawa-river-terminal-cost
   latex: 'c_M^{\mathrm{OR}}(S_M) = 2\left(\frac{\tilde{S}_M}{10^9\,\mathrm{m}^3}\right)^2'
@@ -172,7 +173,7 @@ ottawa_terminal_cost:
 
 ottawa_bounds:
   code:
-    - [Solver equations, src/reservoir_control/systems/ottawa/hard_follower.py#L245-L266]
+    - [Solver equations, src/reservoir_control/systems/ottawa/hard_follower.py#L268-L283]
     - [Capacity of the 13 reservoirs, https://www.ottawariver.ca/about-us/what-we-do/the-ottawa-river-basin-and-its-reservoirs/]
     - [Carillon discharge record, https://www.ottawariver.ca/information/historical-data-summaries-water-levels-and-flows/ottawa-river-at-carillon/]
     - [Carillon powerhouse and spillway, https://www.hydroquebec.com/facility-tours/tours-general-public/carillon-laurentides.html]
@@ -191,8 +192,8 @@ ottawa_bounds:
 
 lake_controls:
   code:
-    - [View code, src/reservoir_control/experiments/coupled_planning.py#L57-L66]
-    - [First release, src/reservoir_control/experiments/fixed_schedule_replay.py#L158-L176]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L127-L138]
+    - [First release, src/reservoir_control/experiments/fixed_schedule_replay.py#L157-L174]
   title: Control variables
   latex: '\vec{Q}^{\mathrm{LO}}=(Q_0^{\mathrm{LO}},\ldots,Q_{N-1}^{\mathrm{LO}})'
   symbols:
@@ -203,8 +204,8 @@ lake_controls:
 lake_constraints:
   code:
     - [View code, https://github.com/ksemmendinger/loslr_regulation_optimization/blob/8b8de9e89487552f8590f4d42d87484e5edc6872/functions/limits/onlyPhysicalLimits.py#L57-L175]
-    - [Execution, src/reservoir_control/experiments/fixed_schedule_replay.py#L26-L46]
-    - [Parameters, configs/coupled.json#L40-L43]
+    - [Execution, src/reservoir_control/experiments/fixed_schedule_replay.py#L26-L45]
+    - [Parameters, configs/coupled.json#L50]
   title: Constraints
   intro: "Lake Ontario checks ice stability and the water-level difference across Moses–Saunders Dam. At execution the simulator checks the announced release again with the realized supply."
   latex: |-
@@ -217,7 +218,7 @@ lake_constraints:
 
 lake_horizon:
   code:
-    - [View code, src/reservoir_control/experiments/coupled_planning.py#L57-L66]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L63-L72]
     - [Four-step limit, src/reservoir_control/experiments/coupled_forecast.py#L10]
   title: Prediction horizon
   latex: 'N=\min(4,T-t+1)'
@@ -230,8 +231,8 @@ lake_horizon:
 
 flood_exposure:
   code:
-    - [View code, final_plots/reproduction/physical_data.py#L62-L67]
-    - [Stage cost, src/reservoir_control/systems/loslr/coupled.py#L83-L96]
+    - [View code, website/tools/export_physical.py#L82-L91]
+    - [Stage cost, src/reservoir_control/systems/loslr/coupled.py#L86-L93]
   title: How we measure spring exposure
   id: forecast-stage-limits
   latex: |-
@@ -246,8 +247,8 @@ flood_exposure:
 
 lake_baseline:
   code:
-    - [View code, src/reservoir_control/experiments/coupled_planning.py#L198-L207]
-    - [Feasibility checks, src/reservoir_control/experiments/coupled_planning.py#L218-L246]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L209-L214]
+    - [Feasibility checks, src/reservoir_control/experiments/coupled_planning.py#L229-L255]
   title: How the Plan 2014 baseline chooses a release
   id: plan-2014-baseline-selection
   example: "After each release, the simulator charges the baseline the same [stage cost](#lake-ontario-cost-function) it charges the two MPCs. A completed year also includes the [terminal cost](#lake-ontario-terminal-cost). The [annual operating cost](#policy-scorecard) adds them up."
@@ -263,7 +264,7 @@ lake_baseline:
 
 ottawa_controls:
   code:
-    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L44-L65]
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L370-L377]
   title: Control variables
   latex: '\vec{Q}^{\mathrm{OR}}=(Q_0^{\mathrm{OR}},\ldots,Q_{M-1}^{\mathrm{OR}})'
   symbols:
@@ -272,7 +273,7 @@ ottawa_controls:
 
 ottawa_horizon:
   code:
-    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L127-L138]
+    - [View code, src/reservoir_control/experiments/fixed_schedule_replay.py#L133-L140]
     - [Five-step limit, src/reservoir_control/experiments/fixed_schedule_replay.py#L22]
   title: Prediction horizon
   latex: 'M=\min(5,T-t+1)'
@@ -282,8 +283,8 @@ ottawa_horizon:
 
 ottawa_optimization:
   code:
-    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L225-L266]
-    - [Solve, src/reservoir_control/systems/ottawa/hard_follower.py#L274-L301]
+    - [View code, src/reservoir_control/systems/ottawa/hard_follower.py#L249-L283]
+    - [Solve, src/reservoir_control/systems/ottawa/hard_follower.py#L313-L323]
   title: Ottawa optimization
   id: ottawa-river-optimization
   latex: |-
@@ -307,7 +308,9 @@ ottawa_optimization:
 
 ottawa_forecast:
   code:
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L65-L70]
     - [Carillon discharge, https://www.ottawariver.ca/information/historical-data-summaries-water-levels-and-flows/ottawa-river-at-carillon/]
+    - [Monthly forecast, src/reservoir_control/systems/ottawa/carillon.py#L46-L57]
     - [Travel time, src/reservoir_control/systems/ottawa/routing.py#L18-L31]
   title: Ottawa flow forecast
   latex: '\widehat{\vec{a}}_t=0.45\,\operatorname{route}_t(\bar{\vec Q}^{\mathrm{Carillon}})'
@@ -318,10 +321,10 @@ ottawa_forecast:
 
 forecast_mpc:
   code:
-    - [View code, src/reservoir_control/experiments/coupled_planning.py#L198-L209]
-    - [Feasible choice, src/reservoir_control/experiments/coupled_planning.py#L218-L246]
-    - [Cost calculation, src/reservoir_control/experiments/coupled_planning.py#L173-L196]
-    - [Schedule selection, src/reservoir_control/experiments/coupled_planning.py#L217-L271]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L211-L218]
+    - [Feasible choice, src/reservoir_control/experiments/coupled_planning.py#L229-L255]
+    - [Cost calculation, src/reservoir_control/experiments/coupled_planning.py#L184-L207]
+    - [Schedule selection, src/reservoir_control/experiments/coupled_planning.py#L225-L255]
   title: Lake Ontario objective with a fixed Ottawa forecast
   id: ordinary-mpc-forecast-based-mpc-optimization
   latex: |-
@@ -346,7 +349,7 @@ forecast_mpc:
 
 ottawa_response:
   code:
-    - [Ottawa response, src/reservoir_control/experiments/coupled_planning.py#L218-L237]
+    - [Ottawa response, src/reservoir_control/experiments/coupled_planning.py#L229-L246]
     - [Travel time, src/reservoir_control/systems/ottawa/routing.py#L18-L31]
   title: From Ottawa releases to arrivals
   latex: '\vec{a}_t^\star(\vec{Q}^{\mathrm{LO}})=0.45\,\operatorname{route}_t(\vec{Q}^{\mathrm{OR},\star}(\vec{Q}^{\mathrm{LO}}))'
@@ -362,8 +365,8 @@ ppo_objective:
   code:
     - [View code, src/reservoir_control/controllers/ppo/agent.py#L108-L150]
     - [Parameters, src/reservoir_control/controllers/ppo/agent.py#L12-L26]
-    - [Reward, src/reservoir_control/experiments/final_coupled_env.py#L187-L211]
-    - [Failure penalty, configs/coupled.json#L40-L43]
+    - [Reward, src/reservoir_control/experiments/final_coupled_env.py#L188-L212]
+    - [Failure penalty, configs/coupled.json#L51]
   latex: >-
     \max_{\theta}\,\mathbb{E}_{\pi_\theta}\!\left[r_0 + 0.995\,r_1 + 0.995^2\,r_2 + \cdots\right]
   symbols:
@@ -374,9 +377,9 @@ ppo_objective:
 
 stackelberg_mpc:
   code:
-    - [View code, src/reservoir_control/experiments/coupled_planning.py#L234-L247]
-    - [Minimum score, src/reservoir_control/experiments/coupled_planning.py#L268-L271]
-    - [Cost calculation, src/reservoir_control/experiments/coupled_planning.py#L173-L196]
+    - [View code, src/reservoir_control/experiments/coupled_planning.py#L245-L256]
+    - [Minimum score, src/reservoir_control/experiments/coupled_planning.py#L277-L280]
+    - [Cost calculation, src/reservoir_control/experiments/coupled_planning.py#L184-L207]
   title: Lake Ontario objective with Ottawa’s best response
   id: anticipating-mpc-stackelberg-mpc-optimization
   latex: |-

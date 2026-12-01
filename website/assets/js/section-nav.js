@@ -34,6 +34,7 @@ export function initSectionNav() {
     const atBottom = window.scrollY + page.clientHeight >= page.scrollHeight - 2;
     let next = entries[0];
     for (const entry of entries) {
+      if (entry.section.parentElement.closest("details:not([open])")) continue;
       const bounds = entry.section.getBoundingClientRect();
       if (bounds.height && (bounds.top <= readingLine || atBottom)) next = entry;
     }
@@ -71,8 +72,6 @@ export function initSectionNav() {
   nav.addEventListener("click", event => {
     const link = event.target.closest("a");
     if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const section = document.getElementById(link.hash.slice(1));
-    if (section instanceof HTMLDetailsElement) section.open = true;
     if (compact.matches) menu.open = false;
   }, { capture: true });
   menu.addEventListener("toggle", revealCurrent);
