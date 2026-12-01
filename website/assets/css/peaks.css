@@ -184,7 +184,7 @@
   margin: .4rem 0;
 }
 
-.peak-guide::before {
+.peak-guide:is([data-kind="hard"], [data-kind="target"])::before {
   display: inline-block;
   width: 1.5rem;
   margin-right: .4rem;

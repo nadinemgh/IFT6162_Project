@@ -1,6 +1,7 @@
 {{ $path := index .link 1 }}
 {{ $team := printf "https://github.com/vdandenault/IFT6162_Project/blob/%s/" site.Params.equationCodeBranch }}
 {{ $url := cond (strings.HasPrefix $path "https://") $path (print $team $path) }}
+{{ if eq $path "physical-replay.json" }}{{ $url = $path | relURL }}{{ end }}
 {{ $label := index .link 0 }}
 <a class="equation-code" href="{{ $url }}" target="_blank" rel="noopener"
    aria-label="{{ $label }} ({{ .topic }}, opens in a new tab)">

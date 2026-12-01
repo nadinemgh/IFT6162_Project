@@ -3,8 +3,7 @@ import {
   LineController, LineElement, PointElement, Title, Tooltip, Legend
 } from "chart.js";
 import DataLabels from "chartjs-plugin-datalabels";
-import { startPeakExplorer } from "./peak-explorer.js";
-import { startHardFloodReplay } from "./hard-flood-replay.js";
+import { startWeightExplorer } from "./stage-weights.js";
 
 /** Show the same tooltip as a pointer for the previous or next plotted value. */
 function inspectWithKeyboard(event) {
@@ -102,7 +101,7 @@ function lakeOntarioRise(names, rows) {
   };
 }
 
-/** Trace end-of-period storage and label each policy at its last point. */
+/** Show the two storage traces with separate legend and tooltip entries. */
 function ottawaStorage(names, rows) {
   return {
     type: "line",
@@ -115,7 +114,6 @@ function ottawaStorage(names, rows) {
       }))
     },
     options: {
-      layout: { padding: { right: 138 } },
       interaction: { mode: "index", intersect: false },
       scales: {
         x: {
@@ -132,10 +130,8 @@ function ottawaStorage(names, rows) {
         y: { ticks: { maxTicksLimit: 4 } }
       },
       plugins: {
-        datalabels: {
-          display: ctx => ctx.dataIndex === rows.length - 1,
-          color: ctx => ctx.dataset.borderColor, formatter: (_, ctx) => ctx.dataset.label
-        },
+        datalabels: { display: false },
+        legend: { display: true, position: "bottom" },
         tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw.toFixed(4)} billion m³` } }
       }
     }
@@ -228,5 +224,4 @@ function showFigure(figure) {
 }
 
 document.fonts.ready.then(() => document.querySelectorAll(".river-graph").forEach(showFigure));
-document.fonts.ready.then(() => startPeakExplorer(Chart, theme));
-document.fonts.ready.then(() => startHardFloodReplay(Chart, theme));
+document.fonts.ready.then(() => startWeightExplorer(Chart, theme));

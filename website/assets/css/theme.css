@@ -18,6 +18,8 @@
   --chart-grid: #dbe5eb;
   --baseline: #304757;
   --controller: var(--water);
+  --observed: #924b22;
+  --stackelberg: #674b88;
   --ppo: #286a4c;
   --flow-lake: var(--water);
   --flow-ottawa: var(--baseline);

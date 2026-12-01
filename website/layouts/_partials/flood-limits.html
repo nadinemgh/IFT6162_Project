@@ -1,79 +1,25 @@
-{{ $study := hugo.Data.hard_flood }}
-{{ $replay := transform.Unmarshal (os.ReadFile "static/replay.json") }}
-{{ if or (ne $study.native_revision $replay.native_revision) (ne ($study.reference_sha256 | jsonify) ($replay.trace_sha256 | jsonify)) }}
-  {{ errorf "The hard-limit and reference experiments use different source trajectories." }}
-{{ end }}
+{{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
 <section class="spotlight" id="{{ .id }}" tabindex="-1" aria-labelledby="title-{{ .id }}">
   <div class="content flood-intro">
-    <hgroup>
-      <h2 id="title-{{ .id }}">{{ .title }}</h2>
-      <p>{{ .subtitle }}</p>
-    </hgroup>
+    <hgroup><h2 id="title-{{ .id }}">{{ .title }}</h2><p>{{ .subtitle }}</p></hgroup>
     <p>{{ .content }}</p>
+    <p>At Pointe-Claire, the flood target depends on Lake Ontario’s level at the start of the quarter-month. The replay shows the target for each policy and for the historical record. <a href="#lake-ontario-constraints">Physical checks at the dam</a></p>
   </div>
-  <div class="river-replay" id="hard-flood-replay">
-    <h3>Water levels up to the missed release</h3>
-    <p>This replay uses the standard release search and a fixed Ottawa storage target of 3 billion m³. The two MPCs reached the same levels on every executed step. Move the slider to the missed release to see one rejected Lake Ontario forecast. The <a href="#spring-policy-figures">seasonal storage experiment</a> shows what happened with a lower spring target and different release options.</p>
-    <div data-hard-controls hidden>
-      {{ partial "replay-controls.html" (dict "id" "hard-flood" "label" "Hard flood constraints" "annual" true "timeline" true "clock" "hard" "last" (index $study.years "2017").stop) }}
-    </div>
-    <p class="flood-stop" role="status" data-hard-stop></p>
-    <div class="flood-layout">
-      <div data-hard-plots hidden>
-        <ul class="flood-legend" aria-label="Chart legend">
-          <li class="flood-ordinary">Forecast-based MPC</li><li class="flood-stackelberg">Stackelberg MPC</li>
-          <li class="flood-limit">Flood limit</li><li class="flood-forecast">Rejected forecast</li>
-        </ul>
-        {{ range slice (slice "lake_ontario_m" "Lake Ontario shoreline") (slice "pointe_claire_m" "Pointe-Claire on Lake St. Louis") }}
-          {{ $key := index . 0 }}
-          <figure class="chart" data-hard-site="{{ $key }}">
-            <figcaption><h4 id="hard-{{ $key }}">{{ index . 1 }}</h4><span>m IGLD 1985</span></figcaption>
-            <div class="hard-plot"><canvas role="img" aria-labelledby="hard-{{ $key }}" aria-describedby="reading-{{ $key }}"></canvas></div>
-            <p class="chart-values" id="reading-{{ $key }}"></p>
-          </figure>
-        {{ end }}
-      </div>
-      <aside class="flood-conclusion" aria-labelledby="flood-stop-title">
-        <h4 id="flood-stop-title">Why the planners stopped</h4>
-        <p><strong>By the time the planners reached these April decisions, no allowed release schedule could keep Lake Ontario at or below {{ printf "%.2f" $study.lake_ontario_limit_m }} m over the forecast horizon.</strong></p>
-        {{ range $year, $case := $study.years }}
-          <div data-hard-year="{{ $year }}">
-            <h5>April {{ add 1 (mod (sub (int $case.stop) 1) 4) }}/4, {{ $year }}</h5>
-            <p>Both MPCs had executed {{ sub (int $case.stop) 1 }} releases. Lake Ontario stood at {{ printf "%.6f" (index (last 1 $case.policies.ordinary.lake_ontario_m) 0) }} m when the next release was withheld.</p>
-            {{ if eq $year "2017" }}
-              <p>Ice limited the release to {{ lang.FormatNumber 0 $case.bound.maximum_mean_release_m3_s }} m³/s. Even at that rate, the water balance puts the lake above the ceiling by forecast step {{ $case.bound.lead }}.</p>
-            {{ else }}
-              <p>The downstream flow ceiling left room for at most about {{ lang.FormatNumber 0 $case.bound.maximum_mean_release_m3_s }} m³/s on average. Staying below the lake limit required about {{ lang.FormatNumber 0 $case.bound.required_mean_release_m3_s }} m³/s. Even the most optimistic water balance crosses the ceiling by forecast step {{ $case.bound.lead }}.</p>
-            {{ end }}
-            <p>The dashed line shows one rejected schedule. Its forecast first crosses the ceiling at step {{ $case.forecast.first_breach_lead }}.</p>
-          </div>
-        {{ end }}
-        <p>Could earlier releases have kept the planners out of these states? That question remains open.</p>
-      </aside>
-    </div>
-    <script type="application/json" id="hard-flood-data">{{ dict "years" $study.years "ceiling" $study.lake_ontario_limit_m | jsonify | safeJS }}</script>
-    {{ range $year, $case := $study.years }}
-      <div class="visually-hidden" data-hard-year="{{ $year }}">
-        <table>
-          <caption>Executed water levels and applicable target in metres, {{ $year }} (IGLD 1985)</caption>
-          <thead><tr><th scope="col">Quarter-month</th><th scope="col">Forecast-based MPC, Lake Ontario</th><th scope="col">Stackelberg MPC, Lake Ontario</th><th scope="col">Forecast-based MPC, Pointe-Claire</th><th scope="col">Stackelberg MPC, Pointe-Claire</th><th scope="col">Pointe-Claire target</th></tr></thead>
-          <tbody>{{ range $i, $value := $case.policies.ordinary.lake_ontario_m }}
-            <tr><th scope="row">{{ add $i 1 }}</th><td>{{ $value }}</td><td>{{ index $case.policies.anticipating.lake_ontario_m $i }}</td><td>{{ index $case.policies.ordinary.pointe_claire_m $i }}</td><td>{{ index $case.policies.anticipating.pointe_claire_m $i }}</td><td>{{ index $case.policies.ordinary.target_m $i }}</td></tr>
+  {{ partial "river-replay.html" (dict "id" "hard-flood" "title" "Replay water levels at both shorelines" "description" "Compare measured levels with the physical-only Plan 2014 simulation, forecast-based MPC, Stackelberg MPC and PPO. Select a year, then press Play or move the quarter-month slider." "fields" (slice "lake_ontario_level_m" "lake_st_louis_level_m") "policy" "ordinary anticipating ppo" "limit" "The dotted line marks 75.50 m on Lake Ontario. At Pointe-Claire the dotted lines bound the targets for the displayed paths. Each reading gives the target for that path at the selected date.") }}
+  <div class="controller-math">
+    {{ partial "math-topic.html" (dict "section" . "key" "flood_exposure") }}
+    {{ range $year, $case := $run.years }}
+      <div data-flood-year="{{ $year }}" class="scorecard-scroll" tabindex="0" role="region" aria-label="Spring {{ $year }} flood exposure">
+        <table class="spring-exposure">
+          <caption>April–June {{ $year }}. Peak levels in metres (IGLD 1985), exposure in m·quarter-months.</caption>
+          <thead><tr><th scope="col">Policy or reference</th><th scope="col">Lake Ontario peak</th><th scope="col">Lake Ontario exposure</th><th scope="col">Pointe-Claire peak</th><th scope="col">Pointe-Claire exposure</th></tr></thead>
+          <tbody>{{ range slice (slice "plan2014" "Simulated Plan 2014") (slice "ordinary" "Forecast-based MPC") (slice "anticipating" "Stackelberg MPC") (slice "ppo" "PPO mean") (slice "observed" "Observed operations") }}
+            {{ $row := index $case.spring (index . 0) }}
+            <tr><th scope="row">{{ index . 1 }}</th>{{ range slice $row.lake_peak $row.lake_exposure $row.pc_peak $row.pc_exposure }}<td>{{ printf "%.3f" . }}</td>{{ end }}</tr>
           {{ end }}</tbody>
         </table>
-        <p>The rejected schedule forecast Lake Ontario levels of {{ delimit $case.forecast.lake_ontario_m ", " }} m, with successive releases of {{ delimit $case.forecast.release_m3_s ", " }} m³/s.</p>
       </div>
     {{ end }}
-  </div>
-  <div class="controller-math">
-    {{ partial "math-topic.html" (dict "section" . "key" "hard_flood_limits") }}
-    <p class="math-source">Forecast-based MPC first ranks plans with a fixed Ottawa forecast. Both MPCs check the Pointe-Claire limit using Ottawa’s response to the proposed releases. After the operators act, the simulator uses the realized inflows to calculate the levels on the solid lines.</p>
-    <details class="verification">
-      <summary>How we checked the two stops</summary>
-      <p>We checked each executed level and its Pointe-Claire target against the saved trajectories for both MPCs. We matched the last lake level, issued supply and releases to the archived decision records and recalculated the dashed forecast from its rejected release schedule.</p>
-      <p>The independent water-balance check uses the most water the dam could release under the ice or downstream limits. Even that optimistic calculation exceeds 75.50 m from each April stop state. <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $study.revision }}/src/reservoir_control/experiments/coupled_forecast.py#L110-L141">Forecast checks in the simulator</a> · <a href="https://github.com/vdandenault/IFT6162_Project/blob/website/website/README.md#reproduce-the-hard-flood-limits">Reproduction commands</a></p>
-      <p>In a separate run we gave the planners a wider choice of schedules and a preference for earlier releases as Lake Ontario approached the limit. Both MPCs still stopped on the same April dates. <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $study.revision }}/src/reservoir_control/experiments/coupled_planning.py#L46-L55">Early-release trigger</a> · <a href="https://github.com/vdandenault/IFT6162_Project/blob/{{ $study.revision }}/src/reservoir_control/experiments/coupled_planning.py#L333-L338">Wider search</a></p>
-    </details>
   </div>
   <div class="river-replay">{{ partial "hard-limit-figures.html" . }}</div>
   {{ partial "next-section.html" .next }}

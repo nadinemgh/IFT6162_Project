@@ -1,4 +1,4 @@
-{{ $replay := transform.Unmarshal (os.ReadFile "static/replay.json") }}
+{{ $replay := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
 {{ $policies := (index $replay.years "2017").policies }}
 {{ $plan := $policies.plan2014 }}
 {{ $mpc := $policies.ordinary }}
@@ -11,21 +11,16 @@
 <figure class="river-graph" data-figure="{{ .id }}">
   <figcaption>
     <h4 id="{{ .id }}-figure-title">{{ if $lake }}How much did Lake Ontario rise?{{ else }}Where did the water go?{{ end }}</h4>
-    <p class="figure-period">2017 reference replay with flood penalties · {{ if $lake }}Last quarter-month of May{{ else }}Four model periods per month{{ end }}</p>
+    <p class="figure-period">2017 physical-only replay · {{ if $lake }}Last quarter-month of May{{ else }}Four model periods per month{{ end }}</p>
   </figcaption>
   <div class="river-plot" hidden>
     <canvas role="img" aria-labelledby="{{ .id }}-figure-title" aria-describedby="{{ .id }}-figure-note"></canvas>
   </div>
   <p class="figure-note" id="{{ .id }}-figure-note">
     {{ if $lake }}
-      {{ $extraRelease := sub (index $mpc.lake_ontario_release_m3_s $mayFourth) (index $plan.lake_ontario_release_m3_s $mayFourth) }}
-      Both runs start this step at {{ printf "%.3f" (index $plan.lake_ontario_level_m $mayThird) }} m. Releasing {{ printf "%.0f" $extraRelease }} m³/s more
-      under forecast-based MPC leaves Lake Ontario {{ printf "%.2f" (sub $planRise $mpcRise) }} cm lower at the end of the step.
+      The simulated Plan 2014 baseline began this step at {{ printf "%.3f" (index $plan.lake_ontario_level_m $mayThird) }} m and released {{ lang.FormatNumber 0 (index $plan.lake_ontario_release_m3_s $mayFourth) }} m³/s. Forecast-based MPC began at {{ printf "%.3f" (index $mpc.lake_ontario_level_m $mayThird) }} m and released {{ lang.FormatNumber 0 (index $mpc.lake_ontario_release_m3_s $mayFourth) }} m³/s. The lake rose {{ printf "%.2f" $planRise }} and {{ printf "%.2f" $mpcRise }} cm, respectively.
     {{ else }}
-      {{ $extraStorage := sub (index $mpc.ottawa_storage_m3 $mayThird) (index $plan.ottawa_storage_m3 $mayThird) }}
-      In May’s third quarter-month, Ottawa releases {{ lang.FormatNumber 0 (index $mpc.ottawa_release_m3_s $mayThird) }} m³/s under forecast-based MPC and
-      {{ lang.FormatNumber 0 (index $plan.ottawa_release_m3_s $mayThird) }} m³/s under the Plan 2014 baseline. This leaves {{ printf "%.1f" (div $extraStorage 1e6) }} million m³ more in storage under MPC.
-      Its smaller Ottawa release arrives one step later, offsetting the extra Lake Ontario release. Both runs then reach {{ printf "%.2f" (index $mpc.lake_st_louis_level_m $mayFourth) }} m at Pointe-Claire.
+      In May’s third quarter-month, Ottawa released {{ lang.FormatNumber 0 (index $mpc.ottawa_release_m3_s $mayThird) }} m³/s under forecast-based MPC. The model routes 45% of it to Lake St. Louis one quarter-month later. Pointe-Claire then reached {{ printf "%.2f" (index $plan.lake_st_louis_level_m $mayFourth) }} m under the baseline and {{ printf "%.2f" (index $mpc.lake_st_louis_level_m $mayFourth) }} m under forecast-based MPC.
     {{ end }}
   </p>
   <div class="figure-data">

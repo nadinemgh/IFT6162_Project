@@ -1,5 +1,7 @@
 import { policyNames } from "./policy-names.js";
 
+const seriesNames = { ...policyNames, ppo: "PPO mean", observed: "Observed" };
+
 const svgNamespace = "http://www.w3.org/2000/svg";
 const levelFields = new Set(["lake_ontario_level_m", "lake_st_louis_level_m"]);
 
@@ -12,12 +14,12 @@ function draw(parent, tag, attributes, text = "") {
   return node;
 }
 
-/** Keep a site's vertical scale fixed across both years and all four policies. */
+/** Keep a site's vertical scale fixed across both years, all four policies and the historical series. */
 export function scaleFor(data, field) {
   const values = [];
   for (const year of Object.values(data.years)) {
     for (const policy of Object.values(year.policies)) {
-      values.push(...policy[field]);
+      if (policy[field]) values.push(...policy[field]);
       if (field === "lake_st_louis_level_m") values.push(...policy.lake_st_louis_limit_m);
     }
   }
@@ -45,20 +47,24 @@ function linePath(values, x, y, stepped = false) {
 
 /** Label the latest visible points and separate the names when curves coincide. */
 function labelLines(svg, rows, endX, top, bottom) {
-  const [upper, lower] = [...rows].sort((a, b) => a.y - b.y);
-  const upperLabel = Math.max(top + 6, Math.min(upper.y, lower.y - 16, bottom - 16));
-  const lowerLabel = Math.min(bottom, Math.max(lower.y, upperLabel + 16));
-  for (const [row, labelY] of [[upper, upperLabel], [lower, lowerLabel]]) {
+  const sorted = [...rows].sort((a, b) => a.y - b.y);
+  let last = top - 10;
+  for (const [i, row] of sorted.entries()) {
+    const labelY = Math.min(bottom - 16 * (sorted.length - i - 1), Math.max(last + 16, row.y));
+    last = labelY;
     draw(svg, "path", { d: `M${endX} ${row.y} l5 0 L${endX + 10} ${labelY}`, class: `leader ${row.style}` });
     draw(svg, "text", { x: endX + 13, y: labelY + 4, class: `trace-label ${row.style}-label` }, row.label);
   }
 }
 
 /** Draw year-round references and reveal the saved trajectories through the selected step. */
-export function renderChart(figure, scale, data, baseline, policy, label, quartersShown) {
+export function renderChart(figure, scale, data, policies, quartersShown) {
   const { field, unit } = figure.dataset;
   const svg = figure.querySelector("svg");
-  const compare = figure.hasAttribute("data-policy");
+  const keys = ["plan2014", ...(figure.dataset.policy || "").split(" ").filter(Boolean), "observed"];
+  const rows = keys.filter(key => policies[key][field]).map(key => ({
+    values: policies[key][field], label: seriesNames[key], style: key, target: policies[key].lake_st_louis_limit_m
+  }));
   const isLevel = levelFields.has(field);
   const isStorage = field === "ottawa_storage_m3";
   const divisor = isStorage ? 1e9 : 1;
@@ -67,10 +73,10 @@ export function renderChart(figure, scale, data, baseline, policy, label, quarte
   const height = Math.max(150, Math.round(svg.getBoundingClientRect().height));
   const left = isLevel || isStorage ? 39 : 48;
   const labelWidth = width < 410 ? 130 : 138;
-  const right = width - (compare ? labelWidth : 12);
+  const right = width - (rows.length > 1 ? labelWidth : 12);
   const top = 15;
   const bottom = height - 26;
-  const count = baseline[field].length;
+  const count = rows[0].values.length;
   const quarter = Math.max(0, quartersShown - 1);
   const x = index => left + index * (right - left) / (count - 1);
   const y = value => bottom - (value - scale.low) / (scale.high - scale.low) * (bottom - top);
@@ -90,36 +96,34 @@ export function renderChart(figure, scale, data, baseline, policy, label, quarte
     draw(svg, "text", { x: x(index), y: bottom + 20, "text-anchor": "middle" }, month);
   }
   let limits = "";
+  let showIndividualTargets = false;
   if (field === "lake_ontario_level_m") {
     const limit = data.lake_ontario_limit_m;
     draw(svg, "path", { d: `M${left} ${y(limit)} H${right}`, class: "threshold" });
     limits = ` · Flood threshold ${format(limit)} m`;
   }
   if (field === "lake_st_louis_level_m") {
-    const ref = baseline.lake_st_louis_limit_m;
-    const target = compare ? policy.lake_st_louis_limit_m : ref;
-    const different = ref.some((v, i) => v !== target[i]);
-    if (different) draw(svg, "path", { d: linePath(ref, x, y, true), class: "threshold baseline-limit" });
-    draw(svg, "path", { d: linePath(target, x, y, true), class: "threshold" });
-    limits = ref[quarter] === target[quarter] ? ` · Stage target ${format(target[quarter])} m` :
-      ` · Stage targets ${format(ref[quarter])} m (${policyNames.plan2014}) and ${format(target[quarter])} m (${label})`;
+    const low = rows[0].target.map((_, i) => Math.min(...rows.map(row => row.target[i])));
+    const high = rows[0].target.map((_, i) => Math.max(...rows.map(row => row.target[i])));
+    draw(svg, "path", { d: linePath(low, x, y, true), class: "threshold" });
+    if (low.some((v, i) => v !== high[i])) {
+      draw(svg, "path", { d: linePath(high, x, y, true), class: "threshold" });
+    }
+    showIndividualTargets = low[quarter] !== high[quarter];
+    if (!showIndividualTargets) limits = " · Pointe-Claire target " + format(low[quarter]) + " m";
   }
-  const reference = `${policyNames.plan2014} ${format(baseline[field][quarter])}`;
-  const readout = compare ? `${reference} · ${label} ${format(policy[field][quarter])}` : reference;
-  figure.querySelector(".chart-values").textContent = `${readout} ${unit}${limits}`;
+  figure.querySelector(".chart-values").textContent = rows.map(row => {
+    const target = showIndividualTargets ? " (target " + format(row.target[quarter]) + " m)" : "";
+    return row.label + " " + format(row.values[quarter]) + " " + unit + target;
+  }).join(" · ") + limits;
   if (quartersShown === 0) return;
-
-  const rows = [{ values: baseline[field], label: policyNames.plan2014, style: "baseline" }];
-  if (compare) {
-    rows.unshift({ values: policy[field], label: width < 410 ? label.replace(" MPC", "") : label, style: "controller" });
-  }
-  for (const row of rows) {
+  for (const row of [...rows].reverse()) {
     draw(svg, "path", { d: linePath(row.values.slice(0, quartersShown), x, y, field.endsWith("_release_m3_s")), class: `trace ${row.style}` });
     row.y = y(row.values[quarter]);
   }
-  if (compare) labelLines(svg, rows, x(quarter), top, bottom);
+  if (rows.length > 1) labelLines(svg, rows, x(quarter), top, bottom);
   draw(svg, "line", { x1: x(quarter), y1: top, x2: x(quarter), y2: bottom, class: "cursor" });
   for (const row of [...rows].reverse()) {
-    draw(svg, "circle", { cx: x(quarter), cy: row.y, r: row.style === "baseline" ? 4 : 3, class: `${row.style}-dot` });
+    draw(svg, "circle", { cx: x(quarter), cy: row.y, r: row.style === "plan2014" ? 4 : 3, class: `${row.style}-dot` });
   }
 }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore how Lake Ontario releases and the Ottawa River interact in the 2017 and 2019 modeled flood springs.">
   <title>{{ site.Title }} · Flood-year replay</title>
-  {{ $styles := slice (resources.Get "css/theme.css") (resources.Get "css/site.css") (resources.Get "css/section-nav.css") (resources.Get "css/map.css") (resources.Get "css/rivers.css") (resources.Get "css/replay.css") (resources.Get "css/peaks.css") (resources.Get "css/scorecard.css") | resources.Concat "css/site.css" | fingerprint }}
+  {{ $styles := slice (resources.Get "css/theme.css") (resources.Get "css/site.css") (resources.Get "css/section-nav.css") (resources.Get "css/map.css") (resources.Get "css/rivers.css") (resources.Get "css/replay.css") (resources.Get "css/stage-weights.css") (resources.Get "css/scorecard.css") | resources.Concat "css/site.css" | fingerprint }}
   <link rel="stylesheet" href="{{ $styles.RelPermalink }}">
   {{ $motion := resources.Get "js/story-motion.js" | js.Build (dict "minify" hugo.IsProduction) | fingerprint }}
   <script defer src="{{ $motion.RelPermalink }}"></script>

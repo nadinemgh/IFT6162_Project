@@ -1,6 +1,6 @@
 <section class="study-figures" aria-labelledby="historical-comparison">
   <h3 id="historical-comparison" tabindex="-1">Releases and impacts over 20 years</h3>
-  <p>Each figure shows one simulated outcome alongside releases from Lake Ontario and the Ottawa reservoir over 2001–2020. The two MPC traces coincide. PPO shows the mean of five trained policies. Shading marks the 2017 and 2019 flood years, and each break starts a new annual simulation.</p>
+  <p>Follow releases alongside each outcome over 2001–2020. The historical series shows recorded Lake Ontario releases and, in the reward panel, the score of the recorded operations. The Ottawa outlet and all coastal, hydropower and boating impacts come from the simulator. PPO shows the mean of five newly trained policies. Shading marks the 2017 and 2019 flood years, and each break starts a new annual simulation.</p>
   {{ range $index, $measure := slice
     (dict "key" "operating_reward" "annual" "cost" "title" "Operating reward" "outcome" "the negative operating cost")
     (dict "key" "upstream_coastal" "title" "Upstream coastal impacts" "outcome" "buildings affected upstream")
@@ -9,10 +9,10 @@
     (dict "key" "recreational_boating" "title" "Recreational boating costs" "outcome" "the dollar cost to recreational boating") }}
     <details class="study-sources" name="historical-measure"{{ if eq $index 0 }} open{{ end }}>
       <summary>{{ .title }}</summary>
-      {{ partial "study-figure.html" (dict "file" (printf "macro_%s" .key) "width" 3780 "height" 1743 "label" .title
-        "alt" (printf "Quarter-month comparison of %s and releases at both dams for the Plan 2014 baseline, forecast-based MPC, Stackelberg MPC and PPO." .outcome)
+      {{ partial "study-figure.html" (dict "file" (printf "macro_%s" .key) "label" .title
+        "alt" (printf "Quarter-month comparison of %s and releases at both dams for the physical-only baseline, forecast-based MPC, Stackelberg MPC and PPO. The historical release is also shown for Lake Ontario." .outcome)
         "caption" "Each year contains 48 quarter-months.") }}
-      <a href="{{ printf "figures/%s.png" (.annual | default .key) | relURL }}" target="_blank" rel="noopener">{{ if .annual }}Annual operating cost{{ else }}Annual totals{{ end }} by policy</a>
+      <a href="{{ printf "physical-figures/%s.png" (.annual | default .key) | relURL }}" target="_blank" rel="noopener">{{ if .annual }}Annual costs and cost components, including historical operations and the earlier Plan 2014 baseline{{ else }}Annual totals by policy{{ end }}</a>
     </details>
   {{ end }}
 </section>

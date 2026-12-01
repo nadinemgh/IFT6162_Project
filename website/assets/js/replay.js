@@ -1,6 +1,5 @@
 import { renderChart, scaleFor } from "./charts.js";
 import { playback } from "./playback.js";
-import { policyNames } from "./policy-names.js";
 
 const replay = document.querySelector("#replay");
 const controls = [...document.querySelectorAll("[data-replay-controls]")];
@@ -27,10 +26,8 @@ async function startReplay() {
   /** Draw both rivers through the same date. Before playback, show the January starting values. */
   function updateQuarter(shown) {
     const policies = data.years[year].policies;
-    const baseline = policies.plan2014;
     charts.forEach((figure, i) => {
-      const policy = figure.dataset.policy ?? "plan2014";
-      renderChart(figure, scales[i], data, baseline, policies[policy], policyNames[policy], shown);
+      renderChart(figure, scales[i], data, policies, shown);
     });
   }
   const clock = playback(timelines, updateQuarter);
@@ -48,8 +45,8 @@ async function startReplay() {
   }
 
   for (const form of controls) {
-    for (const radio of form.querySelectorAll("input[type=radio]")) {
-      radio.addEventListener("change", () => {
+    for (const control of form.querySelectorAll("[name=year]")) {
+      control.addEventListener("change", () => {
         year = form.elements.year.value;
         updateCase();
       });

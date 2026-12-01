@@ -65,15 +65,11 @@ export function startPeakExplorer(Chart, theme) {
     const count = scenario.spring_steps;
     const fields = views[outcome.value];
     plots.forEach((draw, i) => draw(data, scenario, fields[i], scales[fields[i]]));
-    const same = scenario.equal_releases;
-    let finding = "The two MPCs chose the same Lake Ontario release on " + same + " of " + count + " displayed decision dates.";
-    if (count) {
-      const peak = policy => Math.max(...data.traces[scenario.policies[policy]].lake_ontario_level_m.slice(0, count)).toFixed(3);
-      finding += " Over those dates, Lake Ontario peaked at " + peak("plan2014") + " m under Plan 2014, " +
-        peak("ordinary") + " m under forecast-based MPC, " + peak("anticipating") + " m under Stackelberg MPC and " + peak("ppo") + " m under PPO.";
-    }
+    let finding = count
+      ? `Forecast-based MPC and Stackelberg MPC chose the same Lake Ontario release on ${scenario.equal_releases} of ${count} displayed dates in this earlier run.`
+      : "The policies had no shared spring decision.";
     if (count < data.quarters.length) {
-      finding += count ? " The last common valid step was " + dateLabel(data.quarters[count - 1]) + "." : " The policies had no shared spring decision.";
+      if (count) finding += " The last common valid step was " + dateLabel(data.quarters[count - 1]) + ".";
       finding += " " + stoppedRuns(data, scenario);
     }
     section.querySelector("[data-peak-finding]").textContent = finding;

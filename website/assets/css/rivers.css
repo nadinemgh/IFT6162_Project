@@ -281,6 +281,10 @@
   gap: 1rem;
 }
 
+.confluence-diagram + .math-topic {
+  margin-top: 1.5rem;
+}
+
 .confluence-diagram strong {
   display: block;
   margin-bottom: .25rem;

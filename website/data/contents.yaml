@@ -5,6 +5,7 @@
   topics:
     - [plan-2014, What is Plan 2014?]
     - [confluence, Where the rivers meet]
+    - [pointe-claire-water-level, Pointe-Claire water level]
     - [release-policies, Comparing the four policies]
 - id: lake-ontario
   label: Lake Ontario model
@@ -20,7 +21,7 @@
   label: Ottawa River model
   topics:
     - [ottawa-river-system-dynamics, Reservoir dynamics]
-    - [pointe-claire-water-level, Pointe-Claire water level]
+    - [ottawa-monthly-discharge, Monthly discharge]
     - [ottawa-river-prediction-horizon, Prediction horizon]
     - [ottawa-river-control-variables, Control variables]
     - [ottawa-river-cost-function, Stage cost]
@@ -54,17 +55,17 @@
     - [ppo-release, Choosing a release]
     - [ppo-river-replay, Downstream replay]
 - id: flood-limits
-  label: Hard flood constraints
+  label: Physical limits and flood targets
   topics:
-    - [hard-flood-replay, Replay the April stops]
-    - [forecast-stage-limits, Forecast limits]
-    - [spring-policy-figures, Seasonal storage experiment]
+    - [hard-flood-replay, Replay both shorelines]
+    - [forecast-stage-limits, Flood exposure]
+    - [spring-policy-figures, Spring figures and completion]
 - id: replay
   label: Model outcomes
   topics:
     - [policy-scorecard, Performance versus Plan 2014]
     - [historical-comparison, Releases and impacts]
-    - [spring-inflows, Change the spring inflows]
+    - [stage-weights, Change the stage-cost weights]
     - [verification, How we checked the numbers]
 - id: caveats
   label: Caveats and improvements

@@ -22,8 +22,8 @@ spotlights:
   - id: ottawa-river
     title: "How we model the Ottawa River"
     subtitle: "Two flows meet at Lake St. Louis"
-    content: "The Ottawa operator can store incoming water or release it. Its release reaches Lake St. Louis one decision later. How much room will be left there when that water arrives?"
-    note: "In our experiments, we pair historical Lake Ontario conditions with a single reservoir representing the Ottawa River system. We choose its storage capacity, inflows and travel time to Lake St. Louis."
+    content: "The Ottawa operator can store incoming water or release it. In the revised model, 45% of its release reaches Lake St. Louis one quarter-month later. How does changing that release affect the level at Pointe-Claire?"
+    note: "In our experiments, we pair historical Lake Ontario conditions with a single reservoir representing the Ottawa River system. We pool the 13 principal reservoirs’ storage and use the monthly discharge measured at Carillon as reservoir inflow."
     style: "geography reverse"
     next: { id: "lake-ontario-mpcs", label: "Implemented MPCs" }
     image:
@@ -40,13 +40,13 @@ spotlights:
       - id: plan-2014-baseline
         title: "Plan 2014 baseline MPC"
         subtitle: "Follow today’s rule request"
-        content: "The official [Plan 2014 rule](#plan-2014) proposes a Lake Ontario release for this quarter-month. Our baseline chooses the feasible schedule whose first release comes closest to that request. It checks whether [Ottawa can respond](#ottawa-river-optimization) and whether the combined downstream flow stays within its limit."
+        content: "The official [Plan 2014 rule](#plan-2014) proposes a Lake Ontario release for this quarter-month. Our baseline chooses the feasible schedule whose first release comes closest to that request. It checks whether [Ottawa can respond](#ottawa-river-optimization) and applies the physical checks for ice and head at the dam."
         style: "baseline-method"
         strategy: "baseline"
         replays:
           - id: lake-ontario
             title: "Follow the Lake Ontario release"
-            description: "Follow the release the baseline made at Moses–Saunders Dam and the Lake Ontario level at the end of each quarter-month. The shaded months are April through June."
+            description: "Compare the simulated Plan 2014 rule curve under physical dam limits with the recorded dam releases and measured Lake Ontario levels. The shaded months are April through June."
             fields: [lake_ontario_release_m3_s, lake_ontario_level_m]
             limit: "The dotted line marks the study’s 75.50 m Lake Ontario shoreline threshold (IGLD 1985)."
           - id: ottawa-river
@@ -66,8 +66,8 @@ spotlights:
             description: "Compare forecast-based MPC with the [Plan 2014 baseline](#plan-2014-baseline) in the same year. The shaded band marks April through June. Open the [Stackelberg replay](#stackelberg-ottawa-replay) to see its releases at the same quarter-month."
             policy: ordinary
             fields: &policy_replay_fields [lake_ontario_release_m3_s, lake_ontario_level_m, ottawa_release_m3_s, ottawa_storage_m3, lake_st_louis_level_m]
-            limit: &policy_replay_limits "The dotted lines mark the 75.50 m Lake Ontario threshold and the [Pointe-Claire target](#pointe-claire-target) for each run (IGLD 1985). These reference runs assign a cost to flooding. [See the runs with hard flood limits](#flood-limits)."
-            finding: &policy_replay_finding "Both MPCs chose the same releases at both dams on all 96 decision dates in these two years. [Why did the two methods agree?](#release-agreement)"
+            limit: &policy_replay_limits "The dotted lines mark the 75.50 m Lake Ontario threshold and the [Pointe-Claire target](#pointe-claire-target) for each run (IGLD 1985). High water adds to the score. At Pointe-Claire the dotted lines bound the targets for the displayed paths. [See the physical limits and flood targets](#flood-limits)."
+            finding: &policy_replay_finding "[See when the two MPCs chose different Lake Ontario releases](#release-agreement)."
         next: { id: "anticipating-mpc", label: "Stackelberg MPC" }
       - id: anticipating-mpc
         title: "Stackelberg MPC"
@@ -89,13 +89,13 @@ spotlights:
     replay:
       id: ppo-river
       title: "Follow the water downstream with PPO"
-      description: "A single trained policy adjusts the Plan 2014 request at each decision. Compare its executed releases, reservoir storage and shoreline levels with the baseline through the same quarter-month."
+      description: "Each of five trained policies adjusted the Plan 2014 request and ran for a full year. PPO mean is their average at each quarter-month. Compare those trajectories with the simulated Plan 2014 baseline. Recorded Lake Ontario releases and water levels at both shorelines provide the historical reference."
       policy: ppo
       fields: *policy_replay_fields
       limit: *policy_replay_limits
-    next: { id: "flood-limits", label: "Hard flood constraints" }
+    next: { id: "flood-limits", label: "Physical limits and flood targets" }
   - id: flood-limits
-    title: "Hard flood constraints"
-    subtitle: "Which release plans pass the forecast?"
-    content: "We reran forecast-based MPC and Stackelberg MPC with hard limits at both shorelines. At each decision, a schedule must keep predicted water levels within both limits for the whole planning horizon. If every candidate fails, the simulation stops before either dam makes its next release."
+    title: "Physical limits and flood targets"
+    subtitle: "Where did water rise above target?"
+    content: "Lake Ontario releases face two physical checks at the dam. Ice stability limits flow while ice forms or remains in place. The second check aims to maintain 22.5 m of head, the height difference across the dam. In the four-policy benchmark, exceeding a shoreline target raises the operating cost. Every benchmark run completed the year."
     next: { id: "replay", label: "Model outcomes" }

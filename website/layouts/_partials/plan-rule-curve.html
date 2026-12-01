@@ -1,4 +1,4 @@
-{{ $run := transform.Unmarshal (os.ReadFile "static/replay.json") }}
+{{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
 {{ $rule := printf "https://github.com/ksemmendinger/loslr_regulation_optimization/blob/%s/functions/release/ruleCurve.py#L99-L159" $run.native_revision }}
 <figure class="river-graph" data-figure="rule-curve">
   <figcaption>

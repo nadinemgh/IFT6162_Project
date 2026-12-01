@@ -221,18 +221,15 @@
   stroke-width: 2.5px;
 }
 
-.plot .baseline {
-  stroke: var(--baseline);
-  stroke-dasharray: 5 4;
-}
-
-.plot .controller {
-  stroke: var(--controller);
-}
-
-.chart[data-policy="ppo"] {
-  --controller: var(--ppo);
-}
+.plot .plan2014, .plot .plan2014-label, .plot .plan2014-dot { --series-color: var(--baseline); }
+.plot .ordinary, .plot .ordinary-label, .plot .ordinary-dot { --series-color: var(--controller); }
+.plot .anticipating, .plot .anticipating-label, .plot .anticipating-dot { --series-color: var(--stackelberg); }
+.plot .ppo, .plot .ppo-label, .plot .ppo-dot { --series-color: var(--ppo); }
+.plot .observed, .plot .observed-label, .plot .observed-dot { --series-color: var(--observed); }
+.plot .trace.observed { stroke-dasharray: 8 3 2 3; }
+.plot .trace, .plot .leader { stroke: var(--series-color); }
+.plot .trace.plan2014 { stroke-dasharray: 6 4; }
+.plot .trace.anticipating { stroke-dasharray: 3 3; }
 
 .plot .leader {
   stroke-width: 1px;
@@ -241,14 +238,7 @@
 .plot .trace-label {
   font-size: .77rem;
   font-weight: 650;
-}
-
-.plot .baseline-label {
-  fill: var(--baseline);
-}
-
-.plot .controller-label {
-  fill: var(--controller);
+  fill: var(--series-color);
 }
 
 .plot .threshold {
@@ -267,14 +257,8 @@
   stroke-width: 1px;
 }
 
-.plot .baseline-dot {
-  fill: var(--paper);
-  stroke: var(--baseline);
-  stroke-width: 2px;
-}
-
-.plot .controller-dot {
-  fill: var(--controller);
+.plot circle {
+  fill: var(--series-color);
   stroke: var(--paper);
   stroke-width: 1px;
 }
@@ -460,18 +444,18 @@ th[scope="rowgroup"] {
   margin-top: .7rem;
 }
 
-.study-figures figure {
+.study-figure {
   max-width: 65rem;
   margin-block: 1rem;
 }
 
-.study-figures img {
+.study-figure img {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.study-figures figcaption {
+.study-figure figcaption {
   margin-top: .5rem;
   font-size: .88rem;
   color: var(--muted);

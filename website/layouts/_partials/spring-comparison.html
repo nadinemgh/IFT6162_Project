@@ -1,4 +1,4 @@
-{{ $policies := slice (slice "plan2014" "Filtered Plan 2014") (slice "ordinary" "Forecast-based MPC") (slice "anticipating" "Stackelberg MPC") }}
+{{ $policies := slice (slice "plan2014" "Plan 2014 baseline") (slice "ordinary" "Forecast-based MPC") (slice "anticipating" "Stackelberg MPC") }}
 {{ $sites := slice (slice "lake_ontario" "Lake Ontario") (slice "lake_st_louis" "Lake St. Louis") }}
 {{/* Keep every exposure bar on one scale, including when the year changes. */}}
 {{ $maxExposure := 1.0 }}
@@ -13,13 +13,13 @@
   {{ range $year, $case := .years }}
     <div class="spring-year" data-flood-year="{{ $year }}">
       <table class="exposure-table">
-        <caption>April–June {{ $year }} · {{ index (dict "steady" "steady" "seasonal_wet" "seasonally wet") $case.design }} synthetic Ottawa inflow</caption>
+        <caption>April–June {{ $year }} · Measured monthly flow at Carillon supplies the modeled Ottawa reservoir</caption>
         <thead><tr><th scope="col">Policy</th>{{ range $sites }}<th scope="col">{{ index . 1 }}</th>{{ end }}</tr></thead>
         <tbody>
           {{ range $policies }}
             {{ $key := index . 0 }}
             {{ $spring := (index $case.policies $key).spring }}
-            <tr><th scope="row">{{ if eq $key "plan2014" }}<a href="#plan-2014">{{ index . 1 }}</a>{{ else }}{{ index . 1 }}{{ end }}</th>
+            <tr><th scope="row">{{ if eq $key "plan2014" }}<a href="#release-policies">{{ index . 1 }}</a>{{ else }}{{ index . 1 }}{{ end }}</th>
               {{ range $sites }}
                 {{ $site := index . 0 }}
                 {{ $exposure := index $spring (printf "%s_exposure_m_qm" $site) }}
@@ -40,12 +40,9 @@
         <p class="impact-title">All three policies stayed within the Pointe-Claire target throughout spring.</p>
       {{ end }}
       {{ $arms := slice (slice "Forecast-based MPC" $ordinary) (slice "Stackelberg MPC" $anticipating) }}
-      {{ if and (eq ($ordinary.spring | jsonify) ($anticipating.spring | jsonify)) (eq $ordinary.annual_ottawa_end_storage_m3 $anticipating.annual_ottawa_end_storage_m3) }}
-        {{ $arms = slice (slice "Both MPCs" $ordinary) }}
-      {{ end }}
       {{ range $arms }}
         {{ $arm := index . 1 }}
-        <p class="impact-title"><strong>{{ index . 0 }}</strong> compared with filtered Plan 2014</p>
+        <p class="impact-title"><strong>{{ index . 0 }}</strong> compared with the Plan 2014 baseline</p>
         <dl class="spring-impacts">
           <div><dt>Spring hydropower value</dt><dd>{{ printf "%+.2f" (div (sub $arm.spring.hydropower_value_usd $base.spring.hydropower_value_usd) 1e6) }} million USD</dd></div>
           <div><dt>Spring boating cost</dt><dd>{{ $boating := sub $arm.spring.boating_cost_usd $base.spring.boating_cost_usd }}{{ if eq $boating 0 }}0 USD{{ else }}{{ printf "%+.0f" (div $boating 1e3) }} thousand USD{{ end }}</dd></div>

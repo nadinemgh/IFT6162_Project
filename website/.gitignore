@@ -14,3 +14,6 @@ data/*
 !data/hard_flood.json
 !data/scorecard.yaml
 !data/shared_benchmark.json
+
+# The exporter verifies these study figures against the physical-only manifest.
+!static/physical-figures/*.png

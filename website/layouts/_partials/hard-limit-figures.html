@@ -1,30 +1,27 @@
-{{ $benchmark := hugo.Data.shared_benchmark }}
-{{ $report := printf "https://github.com/vdandenault/IFT6162_Project/blob/%s/SUMMARY_OF_RESULTS.MD" $benchmark.revision }}
 <section class="study-figures" aria-labelledby="spring-policy-figures">
-  <h3 id="spring-policy-figures" tabindex="-1">When did the two MPCs choose different releases?</h3>
-  <p>In a second hard-limit experiment, the team tested earlier Lake Ontario releases, a lower spring storage target on the Ottawa River and an operating check for the start of navigation season. This experiment applied its forecast stage limits to the two MPCs. At each decision both tested the same five forecast scenarios. They had to choose one first Lake Ontario release that left a feasible continuation in every scenario.</p>
-  <div data-replay-panel hidden>
-    {{ partial "replay-controls.html" (dict "label" "Spring policy figures") }}
-  </div>
+  <h3 id="spring-policy-figures" tabindex="-1">The two flood springs</h3>
+  <p>Follow Lake Ontario dam releases, the modeled Ottawa outlet and both shoreline levels from March through June. The historical series shows recorded Lake Ontario releases and measured levels at both shorelines. Ottawa outlet releases come from the modeled reservoir.</p>
+  <div data-replay-panel hidden>{{ partial "replay-controls.html" (dict "label" "Spring policy figures") }}</div>
   {{ range slice "2017" "2019" }}
-    {{ $finding := cond (eq . "2017") "In 2017 both hard-limit paths end before the first April release." "In 2019 the hard-limit release paths diverge slightly. Both planners still stop before the fourth April release." }}
-    {{ partial "study-figure.html" (dict "year" . "file" (printf "spring_flood_replay_%s" .) "width" 2730 "height" 1680
-      "label" (printf "the %s spring policy figure" .) "alt" (printf "March–June %s releases at both dams and levels at Lake Ontario and Pointe-Claire. The team's benchmark continues through June. %s" . $finding)
-      "caption" (printf "%s The vertical line marks that decision. The dashed brown lines mark the flood limits." $finding)) }}
+    {{ $data := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+    {{ $finding := printf "The two MPCs chose different Lake Ontario releases on %d of the twelve April–June %s dates." (int (index $data.years .).different_spring_releases) . }}
+    {{ partial "study-figure.html" (dict "year" . "file" (printf "spring_flood_replay_%s" .) "label" (printf "the %s spring figure" .)
+      "alt" (printf "March to June %s, measured and simulated Lake Ontario releases, lake and Pointe-Claire levels, and the simulated Ottawa outlet. %s" . $finding) "caption" $finding) }}
   {{ end }}
-  <p>The team reports zero flood exposure over the periods each planner completed. Stackelberg MPC finished 15 of 20 historical years and forecast-based MPC finished 14. The difference was 2011, when Stackelberg finished all 48 quarter-months and forecast-based MPC stopped after 19. On the 14 years both finished, Stackelberg’s mean operating cost was 1.9% higher. The <a href="#hard-flood-replay">playable hard-limit replay</a> uses the standard settings, for which we have the quarter-month records. <a href="{{ $report }}#hard-limit-mpc">Team results</a></p>
   <details class="study-sources">
-    <summary>Which years did the planners finish?</summary>
-    {{ partial "study-figure.html" (dict "file" "hard_limit_completion" "width" 2604 "height" 1344 "label" "the completion and cost comparison"
-      "alt" "Both planners stopped in 2005, 2017, 2018, 2019 and 2020. Forecast-based MPC also stopped in 2011."
-      "caption" "On years both planners finished, mean annual cost was 0.08782 for forecast-based MPC and 0.08947 for Stackelberg MPC.") }}
+    <summary>Which annual runs finished?</summary>
+    {{ partial "study-figure.html" (dict "file" "hard_limit_completion" "label" "the annual completion figure" "alt" "All annual simulations completed 48 decisions, including both flood years." "caption" "Plan 2014, forecast-based MPC, Stackelberg MPC and all five PPO seeds completed every year. A flood penalty raises the cost and allows the run to continue.") }}
+    {{ $run := transform.Unmarshal (os.ReadFile "static/physical-replay.json") }}
+    {{ with $run.hard_flood_replays }}
+      <table>
+        <caption>Separate experiment with hard shoreline constraints</caption>
+        <thead><tr><th scope="col">Year</th><th scope="col">Policy</th><th scope="col">Steps completed out of 48</th><th scope="col">Outcome</th></tr></thead>
+        <tbody>{{ range . }}<tr><td>{{ .year }}</td><th scope="row">{{ cond (eq .arm "external_mpc") "Forecast-based MPC" "Stackelberg MPC" }}</th><td>{{ .executed_periods }}</td><td>{{ if eq .status "no_admissible_candidate" }}No candidate passed the forecast checks{{ else if eq .status "commitment_rejected" }}The physical dam check changed the announced release{{ else }}{{ .status | humanize }}{{ end }}</td></tr>{{ end }}</tbody>
+      </table>
+    {{ end }}
   </details>
   <details class="study-sources">
-    <summary>Could earlier releases have made enough room?</summary>
-    <p>Starting in January, the team gave larger feasible releases priority. Lake Ontario was 5.1 cm lower at the 2017 stop and about 1.5 cm lower in 2019. Both stops persisted. In 2017 even the optimistic bound of 12.4 cm fell short of the 22.4 cm needed under the ice limit.</p>
-    <p>The 2019 calculation held Ottawa’s releases fixed and kept Lake Ontario levels at or below the archived path. That allowed at most 2.2 cm of extra room, against 7.2–7.3 cm needed. Four schedules from a search that could move both rivers failed the native operating checks. An earlier coordinated release that Ottawa would choose for itself remains an open question.</p>
-    {{ partial "study-figure.html" (dict "file" "flood_case_headroom" "width" 2604 "height" 1323 "label" "the flood headroom comparison"
-      "alt" "Additional room on Lake Ontario at the missed release in centimetres, comparing January releases, an optimistic upper bound and the issued forecast requirement in each flood year."
-      "caption" "The January experiment measured how much lower the lake could be at the April stop. Its 2019 bound applies only with the archived Ottawa releases and the stated lake-level restriction.") }}
+    <summary>How far above target did the water rise?</summary>
+    {{ partial "study-figure.html" (dict "file" "flood_case_headroom" "label" "the realized target exceedances" "alt" "Maximum realized water-level exceedance at the Lake Ontario shoreline and Pointe-Claire for each simulated policy and the historical record in both flood years." "caption" "Each bar uses the largest difference between that path’s level and its target over the full year. A negative value means water stayed below target all year. PPO averages the five seed-specific maxima.") }}
   </details>
 </section>
