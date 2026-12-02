@@ -1,8 +1,13 @@
+"""Value-approximated MPC for Lake Ontario and the Ottawa follower.
+
+Native regulation, routing and PI scoring follow the pinned LOSLR reference:
+https://github.com/ksemmendinger/loslr_regulation_optimization
+The differentiable objective, terminal learner and MPC are separate modules.
+"""
+
 from dataclasses import dataclass, replace
-from functools import lru_cache
 
 import jax
-import jax.numpy as jnp
 import numpy as np
 from scipy.optimize import minimize, nnls
 
@@ -13,11 +18,7 @@ from reservoir_control.experiments.bva_mpc.ottawa.cosntraints import (
 )
 from reservoir_control.experiments.bva_mpc.ottawa.objective import prepare as prepare_ottawa
 from reservoir_control.experiments.bva_mpc.ottawa.objective import qp_arrays as ottawa_qp_arrays
-from reservoir_control.experiments.va_mpc.loslr.constraints import (
-    CONSTRAINT_NAMES,
-    N_CONSTRAINTS,
-    constraint_jacobian,
-)
+from reservoir_control.experiments.va_mpc.loslr.constraints import constraint_jacobian
 from reservoir_control.experiments.va_mpc.loslr.constraints import (
     constraints as analytical_constraints,
 )
@@ -39,6 +40,7 @@ from reservoir_control.experiments.va_mpc.loslr.terminal_cost import (
 from reservoir_control.experiments.va_mpc.loslr.utils import objective_inputs, physics_inputs
 from reservoir_control.systems.loslr.model import Plan2014
 from reservoir_control.systems.loslr.operator import ontario_stage_costs
+from reservoir_control.systems.loslr.physics import FLOW_SCALE
 from reservoir_control.systems.ottawa.hard_follower import (
     FollowerTolerances,
     HardFollowerProblem,
@@ -76,6 +78,7 @@ class ShootingPlan:
 
     @property
     def feasible(self) -> bool:
+        """Whether forecast water levels stay below the reporting thresholds."""
         return self.max_excess_m <= 1e-9
 
 
@@ -87,7 +90,7 @@ class ShootingProblem:
 
 
 class VAMPC:
-    """Optimize a piecewise-differentiable PI surrogate using exact branch derivatives."""
+    """Single-start SLSQP with learned terminal value and native Bv7 execution."""
 
     def __init__(self, model: OntarioModel, learner, *, fallback_on_failure=False):
         self.model = model
@@ -98,90 +101,110 @@ class VAMPC:
         self.last_audit = {}
         self.scale = 1000.0  # Numerical scaling for SLSQP.
 
-    def terminal_cost(self, state, problem):
-        snapshot = problem.value_snapshot
-        return float(
+    def prepare(self, initial: OntarioState, decision: DecisionInputs, start: DecisionTime):
+        """Build the four decision-time forecasts and freeze the terminal value."""
+        forecast = decision.forecast
+        if len(forecast.nts_m3_s) != 4:
+            raise RuntimeError("Expected four forecast QMs")
+
+        stages = []
+        for k in range(4):
+            year_offset, period = divmod(start.period - 1 + k, 48)
+            time = DecisionTime(
+                start.index + k, start.year + year_offset, period + 1, start.duration_seconds
+            )
+            estimate = decision
+            if k:
+                remaining = forecast.nts_m3_s[k:]
+                estimate = replace(
+                    decision,
+                    forecast=replace(
+                        forecast,
+                        nts_m3_s=remaining + (remaining[-1],) * k,
+                        slon_m3_s=(
+                            forecast.slon_leads_m3_s[k]
+                            if forecast.slon_leads_m3_s is not None
+                            else forecast.slon_m3_s
+                        ),
+                    ),
+                )
+            stages.append((estimate, time))
+
+        return ShootingProblem(initial, tuple(stages), self.learner.snapshot(start, decision))
+
+    def evaluate_sequence(self, controls, problem):
+        """Native forecast rollout and PI scoring; None selects Plan 2014."""
+        if controls is not None and len(controls) != len(problem.stages):
+            raise ValueError("Invalid control sequence length")
+
+        state = problem.initial_state
+        actions, steps = [], []
+        pi_cost = max_excess = total_excess = 0.0
+
+        for k, (decision, time) in enumerate(problem.stages):
+            forecast = decision.forecast
+            if controls is None:
+                action = self.rule.action(state, forecast, time)
+            else:
+                action = self.model.discharge_request(state, float(controls[k]), time)
+
+            # Native regulation and storage transition.
+            limits = self.model.release_limits(state, action, time, decision=decision)
+            release = float(limits["ontFlow"]) * 10
+            following = self.model.advance_storage(
+                state, release, forecast.nts_m3_s[0], decision.ice, time
+            )
+            pc = self.model.reference.utils.round_d(
+                16.57
+                + (decision.pointe_claire_roughness * (release + forecast.slon_m3_s) / 604.0)
+                ** 0.58,
+                2,
+            )
+
+            # Native routing and weighted performance indicators.
+            level = (state.level_m + following.level_m) / 2
+            flow = release / 10
+            inputs = {
+                **decision.routing_metadata,
+                "slonFlow": forecast.slon_m3_s,
+                "iceInd": decision.ice,
+            }
+            inputs["jetty1R"] = inputs["varennesR"]
+            routing = self.model.reference.routing.stLawrenceRouting(level, flow, inputs)
+            data = {
+                **inputs,
+                **routing,
+                "ontLevel": level,
+                "ontFlow": flow,
+                "ontNTS": forecast.nts_m3_s[0],
+                "stlouisontOut": forecast.slon_m3_s,
+                "Year": time.year,
+                "QM": time.period,
+                "Month": (time.period - 1) // 4 + 1,
+            }
+            pi_cost += float(
+                ontario_stage_costs({key: np.asarray([value]) for key, value in data.items()})[0]
+                @ PI_WEIGHTS
+            )
+
+            # Flood-level diagnostics (not additional hard constraints).
+            upstream = max(0.0, following.level_m - self.settings.ontario_max_m)
+            downstream = max(0.0, pc - self.settings.pointe_claire_max_m)
+            max_excess = max(max_excess, upstream, downstream)
+            total_excess += upstream + downstream
+            actions.append(action)
+            steps.append(ForecastStep(following, release, pc))
+            state = following
+
+        terminal = float(
             terminal_cost(
                 state.level_m,
                 problem.stages[-1][1].period % 48 + 1,
                 problem.initial_state.level_m,
                 self.settings.terminal_weight,
-                snapshot.coefficients,
+                problem.value_snapshot.coefficients,
             )
         )
-
-    def forecast_step(self, state, action, decision, time):
-        limits = self.model.release_limits(state, action, time, decision=decision)
-        release = float(limits["ontFlow"]) * 10
-        following = self.model.advance_storage(
-            state, release, decision.forecast.nts_m3_s[0], decision.ice, time
-        )
-        # Same Pointe-Claire rating and rounding as the pinned stlaw routing.
-        combined = release + decision.forecast.slon_m3_s
-        stage = self.model.reference.utils.round_d(
-            16.57 + (decision.pointe_claire_roughness * combined / 604.0) ** 0.58, 2
-        )
-        return ForecastStep(following, release, stage)
-
-    def stage_cost(self, state, step, decision, time):
-        level = (state.level_m + step.state.level_m) / 2
-        flow = step.release_m3_s / 10
-
-        inputs = {
-            **decision.routing_metadata,
-            "slonFlow": decision.forecast.slon_m3_s,
-            "iceInd": decision.ice,
-        }
-        inputs["jetty1R"] = inputs["varennesR"]
-
-        routing = self.model.reference.routing.stLawrenceRouting(level, flow, inputs)
-
-        data = {
-            **inputs,
-            **routing,
-            "ontLevel": level,
-            "ontFlow": flow,
-            "ontNTS": decision.forecast.nts_m3_s[0],
-            "stlouisontOut": decision.forecast.slon_m3_s,
-            "Year": time.year,
-            "QM": time.period,
-            "Month": (time.period - 1) // 4 + 1,
-        }
-
-        data = {k: np.asarray([v]) for k, v in data.items()}
-
-        return float(ontario_stage_costs(data)[0] @ PI_WEIGHTS)
-
-    def _rollout(self, problem, select_action):
-        """Evaluate a control policy using the native Bv7 transition."""
-        state = problem.initial_state
-        pi_cost = 0.0
-
-        actions = []
-        steps = []
-        max_excess = 0.0
-        total_excess = 0.0
-
-        for lead, (estimate, time) in enumerate(problem.stages):
-            action = select_action(state, estimate, time, lead)
-
-            step = self.forecast_step(state, action, estimate, time)
-
-            pi_cost += self.stage_cost(state, step, estimate, time)
-
-            upstream = max(0.0, step.state.level_m - self.settings.ontario_max_m)
-            downstream = max(0.0, step.pointe_claire_m - self.settings.pointe_claire_max_m)
-
-            max_excess = max(max_excess, upstream, downstream)
-            total_excess += upstream + downstream
-
-            actions.append(action)
-            steps.append(step)
-
-            state = step.state
-
-        terminal = self.terminal_cost(state, problem)
-
         return ShootingPlan(
             actions=tuple(actions),
             steps=tuple(steps),
@@ -191,221 +214,104 @@ class VAMPC:
             pi_cost=pi_cost,
         )
 
-    def evaluate_sequence(self, controls, problem):
-        if len(controls) != len(problem.stages):
-            raise ValueError("Invalid control sequence length")
-
-        return self._rollout(
-            problem,
-            lambda state, _, time, k: self.model.discharge_request(state, float(controls[k]), time),
-        )
-
-    def forecast_stages(self, decision: DecisionInputs, start: DecisionTime):
-        forecast = decision.forecast
-
-        for lead in range(len(forecast.nts_m3_s)):
-            year_offset, period = divmod(start.period - 1 + lead, 48)
-
-            time = DecisionTime(
-                start.index + lead, start.year + year_offset, period + 1, start.duration_seconds
-            )
-
-            if lead == 0:
-                estimate = decision
-            else:
-                remaining = forecast.nts_m3_s[lead:]
-
-                estimate = replace(
-                    decision,
-                    forecast=replace(
-                        forecast,
-                        nts_m3_s=remaining + (remaining[-1],) * lead,
-                        slon_m3_s=(
-                            forecast.slon_leads_m3_s[lead]
-                            if forecast.slon_leads_m3_s is not None
-                            else forecast.slon_m3_s
-                        ),
-                    ),
-                )
-
-            yield estimate, time
-
-    def prepare(self, initial: OntarioState, decision: DecisionInputs, start: DecisionTime):
-        stages = tuple(self.forecast_stages(decision, start))
-        if len(stages) != 4:
-            raise RuntimeError("Expected four forecast QMs")
-        snapshot = self.learner.snapshot(start, decision)
-        return ShootingProblem(initial, stages, value_snapshot=snapshot)
-
     def _fallback_plan(self, problem):
-        """Explicit reference-policy fallback; use only decision-time forecasts."""
-
-        def select_action(state, estimate, time, lead):
-            return self.rule.action(state, estimate.forecast, time)
-
-        return self._rollout(problem, select_action)
-
-    def initial_controls(self, state, horizon):
-        """Seed requested discharge sequences in m³/s."""
-        previous_m3_s = float(state.previous_release_m3_s) / 10.0 * 10.0
-        offsets_m3_s = (0.0, 1000.0, -1000.0, 2500.0, -2500.0)
-        return [
-            np.full(horizon, max(0.0, previous_m3_s + offset), dtype=np.float64)
-            for offset in offsets_m3_s
-        ]
+        return self.evaluate_sequence(None, problem)
 
     def plan(self, initial, decision, start):
-        problem = self.prepare(initial, decision, start)
-        horizon = len(problem.stages)
-
+        """Solve the four-QM constrained problem, then evaluate native releases."""
         self.last_audit = {}
 
-        physics = physics_inputs(problem)
-        obj = objective_inputs(self.model, self.settings, problem, physics)
-        scale = self.scale
-        starts = self.initial_controls(initial, horizon)
-        x0 = starts[0]
-
-        @lru_cache(maxsize=128)
-        def evaluate_objective(controls):
-            value, gradient = objective_value_and_grad(
-                jnp.asarray(controls, dtype=jnp.float64), *obj
-            )
-            return float(value), np.asarray(gradient, dtype=np.float64)
-
-        def objective(u):
-            return evaluate_objective(tuple(u))[0]
-
-        def objective_jac(u):
-            return evaluate_objective(tuple(u))[1]
-
-        def constraints(u):
-            return np.asarray(analytical_constraints(jnp.asarray(u), *physics))
-
-        def constraints_jac(u):
-            return np.asarray(constraint_jacobian(jnp.asarray(u), *physics))
-
         with jax.experimental.enable_x64():
-            initial_surrogate = objective(x0)
-            initial_gradient = objective_jac(x0)
-            jax_margins = constraints(x0)
-            jax_jacobian = constraints_jac(x0)
-            if (
-                jax_margins.shape != (N_CONSTRAINTS * horizon,)
-                or jax_jacobian.shape != (N_CONSTRAINTS * horizon, horizon)
-                or not all(
-                    np.all(np.isfinite(v))
-                    for v in (initial_surrogate, initial_gradient, jax_margins, jax_jacobian)
-                )
-            ):
-                raise ValueError("Invalid initial analytical objective or constraint derivatives")
+            problem = self.prepare(initial, decision, start)
+            horizon = len(problem.stages)
+            physics = physics_inputs(problem)
+            obj = objective_inputs(self.model, self.settings, problem, physics)
 
-            # Decision-time-only direct-discharge initial guesses.
-            attempts = []
-            for seed, start_vector in enumerate(starts):
-                candidate = minimize(
-                    lambda z: objective(scale * z),
-                    x0=start_vector / scale,
-                    bounds=[(0.0, None)] * horizon,
-                    jac=lambda z: scale * objective_jac(scale * z),
-                    constraints=[
-                        {
-                            "type": "ineq",
-                            "fun": lambda z: constraints(scale * z),
-                            "jac": lambda z: scale * constraints_jac(scale * z),
-                        }
-                    ],
-                    method="SLSQP",
-                    options={"maxiter": 200, "ftol": 1e-9},
-                )
-                u = scale * candidate.x
-                cost = objective(u)
-                margins = constraints(u)
-                valid = bool(
-                    np.isfinite(u).all()
-                    and np.isfinite(cost)
-                    and np.isfinite(margins).all()
-                    and np.isfinite(objective_jac(u)).all()
-                    and np.isfinite(constraints_jac(u)).all()
-                    and margins.min() >= -1e-5
-                )
-                attempts.append((seed, candidate, cost, valid))
-            accepted = [a for a in attempts if a[3] and a[1].success]
-            # Preserve original success and feasibility requirements. If no
-            # restart succeeds, the original fallback path remains in charge.
-            if not accepted:
-                result = attempts[0][1]
-                self.last_audit = dict(
-                    solver_success=False,
-                    solver_message=str(result.message),
-                    solver_iterations=int(result.nit),
-                    fallback_used=self.fallback_on_failure,
-                    plan_source="rule_curve_fallback" if self.fallback_on_failure else "failed",
-                )
-                if not self.fallback_on_failure:
-                    raise RuntimeError(f"No valid analytical optimization: {result.message}")
-                plan = self._fallback_plan(problem)
+            # Optimize z = u / scale; normalize constraint margins as well.
+            scale = self.scale
+            fac = scale / FLOW_SCALE
+            z0 = np.full(horizon, initial.previous_release_m3_s / scale)
+
+            def objective(z):
+                value, grad = objective_value_and_grad(scale * z, *obj)
+                return float(value), scale * np.asarray(grad)
+
+            def margins(z):
+                return np.asarray(analytical_constraints(scale * z, *physics)) / fac
+
+            def jacobian(z):
+                return np.asarray(constraint_jacobian(scale * z, *physics)) * scale / fac
+
+            def finite(*values):
+                return all(np.isfinite(v).all() for v in values)
+
+            value, grad = objective(z0)
+            if not finite(value, grad, margins(z0), jacobian(z0)):
+                return self._failed_plan(problem, "Nonfinite initial model", 0)
+
+            result = minimize(
+                objective,
+                z0,
+                jac=True,
+                method="SLSQP",
+                bounds=[(0.0, None)] * horizon,
+                constraints=[dict(type="ineq", fun=margins, jac=jacobian)],
+                options=dict(ftol=1e-9, maxiter=200),
+            )
+
+            if not result.success or not finite(result.x, result.fun):
+                return self._failed_plan(problem, str(result.message), int(result.nit))
+
+            g = margins(result.x)
+            _, grad = objective(result.x)
+            if not finite(g, grad, jacobian(result.x)) or g.min() < -1e-7:
+                return self._failed_plan(problem, "Invalid optimized controls", int(result.nit))
+
+            u = scale * result.x
+            levels = np.asarray(rollout(u, physics[0], physics[3]))
+
+            # Evaluate the chosen requests using native Bv7 regulation.
+            try:
+                plan = self.evaluate_sequence(u, problem)
                 self._check_finite_plan(plan)
-                return plan
-            _, result, optimized_surrogate, _ = min(accepted, key=lambda a: a[2])
-
-            optimized_u = scale * result.x
-            analytical_margins = constraints(optimized_u)
-            levels = rollout(optimized_u, physics[0], physics[3])
+            except (ValueError, RuntimeError, ArithmeticError) as exc:
+                return self._failed_plan(problem, str(exc), int(result.nit))
 
             self.last_audit = dict(
                 solver_success=True,
                 solver_message=str(result.message),
                 solver_iterations=int(result.nit),
-                min_tightened_margin=float(analytical_margins.min()),
-                analytical_failed_margins=None,
+                min_tightened_margin=float(g.min() * fac),
                 fallback_used=False,
-                plan_source="optimized",
+                plan_source="optimized_bv7_projected",
+                surrogate_objective=float(result.fun),
+                projected_objective=float(plan.objective),
             )
+            releases = np.array([step.release_m3_s for step in plan.steps])
+            native_levels = np.array([step.state.level_m for step in plan.steps])
+            corrections = releases - np.array([action.m3_s for action in plan.actions])
+            self.last_audit.update(
+                forecast_projection_count=int(np.sum(np.abs(corrections) > 1e-4)),
+                max_forecast_projection_m3_s=float(np.max(np.abs(corrections))),
+                forecast_projection_m3_s=corrections.tolist(),
+                max_surrogate_release_error_m3_s=float(np.max(np.abs(releases - u))),
+                max_surrogate_level_error_m=float(np.max(np.abs(native_levels - levels))),
+            )
+            return plan
 
-        # Execute the optimized controls through native Bv7.
-        # Native simultaneous request margins are diagnostics, never feasibility tests.
-        projected = self.evaluate_sequence(optimized_u, problem)
-        self._check_finite_plan(projected)
-        level_difference = np.array([s.state.level_m for s in projected.steps]) - np.asarray(levels)
-        release_difference = np.array([s.release_m3_s for s in projected.steps]) - optimized_u
-        state = problem.initial_state
-        native_raw = []
-        for action, step, (estimate, time) in zip(
-            projected.actions, projected.steps, problem.stages
-        ):
-            limits = self.model.release_limits(state, action, time, decision=estimate)
-            raw = self.model.constraint_margins(state, action, estimate, time)
-            native_raw.extend(raw)
-            # Validate against native regulation, NOT the raw simultaneous bounds.
-            np.testing.assert_allclose(step.release_m3_s, limits["ontFlow"] * 10, atol=1e-4, rtol=0)
-            state = step.state
-
-        native_raw = np.asarray(native_raw)
-        if not np.all(np.isfinite(native_raw)):
-            raise RuntimeError("Nonfinite native raw-limit diagnostics")
-        corrections = [
-            float(step.release_m3_s - action.m3_s)
-            for action, step in zip(projected.actions, projected.steps)
-        ]
-        self.last_audit.update(
-            plan_source="optimized_bv7_projected",
-            # Retain legacy fields for existing benchmark CSV readers, with
-            # explicitly changed semantics: raw REQUEST margins only.
-            min_native_margin=float(np.min(native_raw)),
-            native_violation_count=int(np.sum(native_raw < -1e-5)),
-            native_margin_semantics="raw_request_limits_not_hard_constraints",
-            raw_native_limit_shortfall_count=int(np.sum(native_raw < -1e-5)),
-            forecast_projection_count=sum(abs(x) > 1e-4 for x in corrections),
-            max_forecast_projection_m3_s=max(map(abs, corrections)),
-            forecast_projection_m3_s=corrections,
-            unprojected_objective=None,
-            projected_objective=float(projected.objective),
-            surrogate_objective=float(optimized_surrogate),
-            max_surrogate_release_error_m3_s=float(np.max(np.abs(release_difference))),
-            max_surrogate_level_error_m=float(np.max(np.abs(level_difference))),
+    def _failed_plan(self, problem, message, iterations):
+        self.last_audit = dict(
+            solver_success=False,
+            solver_message=message,
+            solver_iterations=iterations,
+            fallback_used=self.fallback_on_failure,
+            plan_source="rule_curve_fallback" if self.fallback_on_failure else "failed",
         )
-        return projected
+        if not self.fallback_on_failure:
+            raise RuntimeError(message)
+        plan = self._fallback_plan(problem)
+        self._check_finite_plan(plan)
+        return plan
 
     @staticmethod
     def _check_finite_plan(plan):
