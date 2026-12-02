@@ -1,8 +1,7 @@
 """Explicit operational constraints for VA-MPC.
 
 Operational limit equations (I, L, M, J, F) are adapted from the
-original Plan 2014 Bv7 implementation and expressed as inequalities
-rather than procedural discharge corrections.
+original Plan 2014 Bv7 implementation and expressed as inequalities.
 
 Reference:
 https://github.com/ksemmendinger/loslr_regulation_optimization
@@ -101,7 +100,7 @@ def f_limit(h, slon, r):
 
 
 def constraint_margins(h, hn, q, qp, slon, ice, ip, qm, lr, pr):
-    I, active = i_limit(h, ice, ip, qm, lr)
+    I, active = i_limit(h, ice, ip, qm, lr)  # noqa: E741
     L = l_limit(hn, qm, lr)
     M = m_limit(hn, slon)
     Jmin, Jmax = j_limit(hn, qp, ice, ip)
