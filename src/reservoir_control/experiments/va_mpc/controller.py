@@ -101,6 +101,7 @@ class VAMPC:
         self.last_audit = {}
         self.scale = 1000.0  # Numerical scaling for SLSQP.
 
+    # TODO (nm) remove wrapper
     def prepare(self, initial: OntarioState, decision: DecisionInputs, start: DecisionTime):
         """Build the four decision-time forecasts and freeze the terminal value."""
         forecast = decision.forecast
@@ -132,6 +133,7 @@ class VAMPC:
 
         return ShootingProblem(initial, tuple(stages), self.learner.snapshot(start, decision))
 
+    # TODO (nm) remove need for fallback
     def evaluate_sequence(self, controls, problem):
         """Native forecast rollout and PI scoring; None selects Plan 2014."""
         if controls is not None and len(controls) != len(problem.stages):
