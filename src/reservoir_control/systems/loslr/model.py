@@ -13,6 +13,7 @@ from reservoir_control.systems.loslr.data import (
     baseline_parameters,
 )
 from reservoir_control.systems.loslr.native import NativeReference
+from reservoir_control.systems.loslr.physics import FLOW_SCALE
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ class DecisionInputs:
     ice: int
     longsault_roughness: float
     pointe_claire_roughness: float
+    routing_metadata: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,7 @@ class ReleaseRequest:
     preproject_flow_m3_s: float = math.nan
     rulecurve_adjustment_native: float = math.nan
     rulecurve_regime: str = ""
+    requested_discharge_m3_s: float | None = None
 
 
 class Plan2014:
@@ -142,6 +145,26 @@ class OntarioModel:
         }
         return Transition(next_state, metrics, info)
 
+    def discharge_request(self, state, discharge_m3_s, time):
+        """Convert a total-discharge request using the native September rule."""
+        if not math.isfinite(discharge_m3_s) or discharge_m3_s < 0:
+            raise ValueError("Total discharge must be finite and nonnegative")
+
+        flow, regime = self.reference.september.septemberRule(
+            time.period,
+            state.level_m,
+            discharge_m3_s / FLOW_SCALE,
+            "RF",
+            state.september_level_m,
+            state.september_release_m3_s / FLOW_SCALE,
+            conv=BALANCE_CONVERSION,
+        )
+        return ReleaseRequest(
+            m3_s=float(flow * FLOW_SCALE),
+            regime=str(regime),
+            requested_discharge_m3_s=float(discharge_m3_s),
+        )
+
     def release_limits(
         self,
         state: OntarioState,
@@ -165,10 +188,19 @@ class OntarioModel:
             action = ReleaseRequest(float(action))
         if not math.isfinite(action.m3_s) or action.m3_s < 0:
             raise ValueError("Release request must be finite and nonnegative")
+        requested = action.requested_discharge_m3_s
+        if requested is not None:
+            action = self.discharge_request(state, requested, time)
+
         rnd = self.reference.utils.round_d
         request_native = action.m3_s / 10
         forecast = forcing.forecast if decision is None else decision.forecast
-        difference = rnd((forecast.nts_m3_s[0] / 10 - request_native) / BALANCE_CONVERSION, 6)
+        nts = (
+            forcing.nts_m3_s
+            if requested is not None and decision is None
+            else forecast.nts_m3_s[0]
+        )
+        difference = rnd((nts / 10 - request_native) / BALANCE_CONVERSION, 6)
         preliminary_level = state.level_m + difference
         if action.round_preliminary_level:
             preliminary_level = rnd(preliminary_level, 6)

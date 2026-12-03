@@ -11,8 +11,8 @@ Source: functions/limits/Bv7.py
 import jax
 import jax.numpy as jnp
 
-from reservoir_control.experiments.va_mpc.loslr.dynamics import rollout
 from reservoir_control.systems.loslr.physics import DATUM, FLOW_SCALE, PREPROJECT_SLOPE
+from reservoir_control.va_mpc.loslr.dynamics import rollout
 
 CONSTRAINT_NAMES = ("I", "L", "M", "J-", "J+", "F", "Q")
 N_CONSTRAINTS = len(CONSTRAINT_NAMES)
