@@ -256,7 +256,12 @@ class VAMPC:
                 return float(value), scale * np.asarray(grad)
 
             def margins(z):
-                return np.asarray(analytical_constraints(scale * z, *physics)) / fac
+                g = np.asarray(analytical_constraints(scale * z, *physics)).reshape(-1, 7).copy()
+
+                # Allow native rounding of I, L, M and F.
+                g[:, [0, 1, 2, 5]] += 0.5
+
+                return g.ravel() / fac
 
             def jacobian(z):
                 return np.asarray(constraint_jacobian(scale * z, *physics)) * scale / fac

@@ -4,22 +4,21 @@ Reference: https://github.com/ksemmendinger/loslr_regulation_optimization
 """
 
 from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 import jax
 import jax.numpy as jnp
 import numpy as np
 
-from reservoir_control.systems.loslr.operator import ontario_stage_costs
-from reservoir_control.systems.ottawa.hard_follower import make_problem
-from reservoir_control.systems.ottawa.routing import TransitState
-
 from reservoir_control.systems.loslr.adapter import decision_time
 from reservoir_control.systems.loslr.data import BALANCE_CONVERSION
 from reservoir_control.systems.loslr.model import DecisionInputs, OntarioState, ReleaseRequest
+from reservoir_control.systems.loslr.operator import ontario_stage_costs
 from reservoir_control.systems.loslr.physics import FLOW_SCALE
+from reservoir_control.systems.ottawa.hard_follower import make_problem
+from reservoir_control.systems.ottawa.routing import TransitState
 from reservoir_control.va_mpc.loslr.objectives import PI_WEIGHTS, load_pi_tables
 from reservoir_control.va_mpc.loslr.routing import ROUTING_KEYS
-
 
 # JAX moved this context manager out of experimental in 0.9.
 enable_x64 = jax.enable_x64 if hasattr(jax, "enable_x64") else jax.experimental.enable_x64
@@ -94,11 +93,13 @@ def routing_inputs(problem):
 def objective_inputs(model, settings, problem, physics_inputs):
     """Fixed data for the stage cost and terminal value."""
     routing, erie = routing_inputs(problem)
+
     return (
         physics_inputs,
         routing,
         erie,
         load_pi_tables(str(model.reference.root)),
+        PI_WEIGHTS,
         problem.theta,
         settings.terminal_weight,
     )
@@ -186,6 +187,7 @@ def independent_gauge_inputs(gauges, predictions, year, method="direct_ar", hori
         raise ValueError("Persistence forecast uses the wrong observation")
     return q, prior, bank
 
+
 def independent_problem(problem, scenario, k):
     h = len(problem.duration_seconds)
     bank = np.asarray(scenario["background_forecast_bank_m3_s"], dtype=float)
@@ -231,8 +233,7 @@ def with_slon(problem, slon):
     if len(slon) != len(problem.stages) or not np.isfinite(slon).all():
         raise ValueError("Invalid coupled SLON trajectory")
     stages = tuple(
-        (replace(d, forecast=replace(d.forecast, slon_m3_s=s,
-                                    slon_leads_m3_s=slon[j:])), t)
+        (replace(d, forecast=replace(d.forecast, slon_m3_s=s, slon_leads_m3_s=slon[j:])), t)
         for j, ((d, t), s) in enumerate(zip(problem.stages, slon))
     )
     return replace(problem, stages=stages)
@@ -248,36 +249,90 @@ def score_transition(time, state, realized, result):
 
 
 def learn(learner, time, state, result, cost):
-    learner.update(state.level_m, time.period, cost,
-                   result.state.level_m, time.period % 48 + 1)
+    learner.update(state.level_m, time.period, cost, result.state.level_m, time.period % 48 + 1)
 
 
-def ottawa_year(year, initial, config, capacity, gauges, predictions, *,
-                alpha=0.4, method="direct_ar", tail_target=8500., tail_reserve=250.):
+def ottawa_year(
+    year,
+    initial,
+    config,
+    capacity,
+    gauges,
+    predictions,
+    *,
+    alpha=0.4,
+    method="direct_ar",
+    tail_target=8500.0,
+    tail_reserve=250.0,
+):
     """Causal gauge proxy; not a calibrated physical reservoir inflow."""
-    if not 0 < alpha <= 1 or not np.isfinite([capacity, tail_target, tail_reserve]).all() or capacity <= 0 or min(tail_target, tail_reserve) < 0:
+    if (
+        not 0 < alpha <= 1
+        or not np.isfinite([capacity, tail_target, tail_reserve]).all()
+        or capacity <= 0
+        or min(tail_target, tail_reserve) < 0
+    ):
         raise ValueError("Invalid Ottawa scenario settings")
     q, prior, forecast = independent_gauge_inputs(gauges, predictions, year, method)
     lag = np.r_[prior, q[:-1]]
     background = (1 - alpha) * lag
     bank = alpha * forecast
-    previous = float(np.clip(alpha * prior, config["release_minimum_m3_s"],
-                             config["release_maximum_m3_s"]))
+    previous = float(
+        np.clip(alpha * prior, config["release_minimum_m3_s"], config["release_maximum_m3_s"])
+    )
     dt = config["clock"]["duration_seconds"]
-    scenario = dict(id=f"britannia_{year}", realized_net_inflow_m3_s=(alpha*q).tolist(),
-                    downstream_capacity_m3_s=[float(capacity)]*48, routing_delay_periods=1,
-                    initial_transit_volumes_m3=[previous*dt],
-                    realized_background_m3_s=background.tolist(),
-                    background_forecast_bank_m3_s=((1-alpha)*np.column_stack((lag, forecast[:,:-1]))).tolist(),
-                    tail_target_m3_s=tail_target, tail_reserve_m3_s=tail_reserve)
-    cfg = dict(config, scenarios=[scenario],
-               known_ontario_executable_schedule_m3_s=[initial.previous_release_m3_s]*48,
-               known_other_downstream_forecast_m3_s=[float(background[0])]*48,
-               previous_executed_release_m3_s=previous)
-    return cfg, scenario, bank, TransitState((previous*dt,))
+    scenario = dict(
+        id=f"britannia_{year}",
+        realized_net_inflow_m3_s=(alpha * q).tolist(),
+        downstream_capacity_m3_s=[float(capacity)] * 48,
+        routing_delay_periods=1,
+        initial_transit_volumes_m3=[previous * dt],
+        realized_background_m3_s=background.tolist(),
+        background_forecast_bank_m3_s=(
+            (1 - alpha) * np.column_stack((lag, forecast[:, :-1]))
+        ).tolist(),
+        tail_target_m3_s=tail_target,
+        tail_reserve_m3_s=tail_reserve,
+    )
+    cfg = dict(
+        config,
+        scenarios=[scenario],
+        known_ontario_executable_schedule_m3_s=[initial.previous_release_m3_s] * 48,
+        known_other_downstream_forecast_m3_s=[float(background[0])] * 48,
+        previous_executed_release_m3_s=previous,
+    )
+    return cfg, scenario, bank, TransitState((previous * dt,))
 
 
 def ottawa_problem(config, scenario, bank, k, storage, previous, queue):
-    forecast = bank[k, :min(5, 48-k)]
+    forecast = bank[k, : min(5, 48 - k)]
     p = make_problem(config, scenario, k, storage, previous, queue, forecast)
     return independent_problem(p, scenario, k)
+
+
+class CoupledInfeasible(RuntimeError):
+    """No native-admissible coupled commitment was found."""
+
+
+class Trial(NamedTuple):
+    values: np.ndarray  # [objective, Ottawa feasibility margin, Ontario margins]
+    problem: object
+    ottawa: object
+    margin_dual: np.ndarray
+
+
+def finite_difference(evaluate, z, current, upper):
+    """Differentiate the full bilevel response, including a new Ottawa solve."""
+    J = np.zeros((len(current.values), len(z)))
+    for j in range(len(z)):
+        step = np.zeros(len(z))
+        step[j] = 1e-4  # 0.1 m3/s
+        plus = evaluate(z + step) if z[j] + step[j] <= upper[j] else None
+        minus = evaluate(z - step) if z[j] - step[j] >= 0 else None
+        if plus is not None and minus is not None and plus.ottawa.success and minus.ottawa.success:
+            J[:, j] = (plus.values - minus.values) / (2 * step[j])
+        elif plus is not None and (minus is None or plus.ottawa.success == current.ottawa.success):
+            J[:, j] = (plus.values - current.values) / step[j]
+        elif minus is not None:
+            J[:, j] = (current.values - minus.values) / step[j]
+    return J

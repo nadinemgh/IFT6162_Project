@@ -257,13 +257,14 @@ def compare(
     learner = TerminalCost(gamma=gamma, ridge=ridge, condition_cap=condition_cap)
     rows = []
     if bilevel:
-        from reservoir_control.study_config import (
+        from reservoir_control.study_config import (  # noqa: PLC0415
             COUPLED_CONFIG,
             load_follower_config,
             load_settings,
         )
 
         cfg = load_follower_config()
+        cfg["storage_maximum_m3"] = 12.5e9
         design = load_settings(COUPLED_CONFIG, "annual")
         capacity = design["annual_downstream_capacity_m3_s"] if study_cap is None else study_cap
         gauges = pd.read_csv(ROOT / "ottawa/ottawa_gauge_quarter_months.csv")
