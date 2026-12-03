@@ -22,23 +22,21 @@ from reservoir_control.experiments.va_mpc.loslr.constraints import constraint_ja
 from reservoir_control.experiments.va_mpc.loslr.constraints import (
     constraints as analytical_constraints,
 )
-from reservoir_control.experiments.va_mpc.loslr.differentiable_objective import (
-    objective_value_and_grad,
-)
 from reservoir_control.experiments.va_mpc.loslr.dynamics import rollout
-from reservoir_control.experiments.va_mpc.loslr.model import (
-    DecisionInputs,
-    OntarioModel,
-    OntarioState,
-    ReleaseRequest,
-)
+from reservoir_control.experiments.va_mpc.loslr.objectives import objective_value_and_grad
 from reservoir_control.experiments.va_mpc.loslr.terminal_cost import (
     PI_WEIGHTS,
     ValueSnapshot,
     terminal_cost,
 )
 from reservoir_control.experiments.va_mpc.loslr.utils import objective_inputs, physics_inputs
-from reservoir_control.systems.loslr.model import Plan2014
+from reservoir_control.systems.loslr.model import (
+    DecisionInputs,
+    OntarioModel,
+    OntarioState,
+    Plan2014,
+    ReleaseRequest,
+)
 from reservoir_control.systems.loslr.operator import ontario_stage_costs
 from reservoir_control.systems.loslr.physics import FLOW_SCALE
 from reservoir_control.systems.ottawa.hard_follower import (
@@ -133,7 +131,7 @@ class VAMPC:
 
         return ShootingProblem(initial, tuple(stages), self.learner.snapshot(start, decision))
 
-    # TODO (nm) remove need for fallback
+    # TODO (nm) remove need for
     def evaluate_sequence(self, controls, problem):
         """Native forecast rollout and PI scoring; None selects Plan 2014."""
         if controls is not None and len(controls) != len(problem.stages):
