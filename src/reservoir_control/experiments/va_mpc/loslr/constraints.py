@@ -100,27 +100,44 @@ def f_limit(h, slon, r):
 
 
 def constraint_margins(h, hn, q, qp, slon, ice, ip, qm, lr, pr):
-    I, active = i_limit(h, ice, ip, qm, lr)  # noqa: E741
-    L = l_limit(hn, qm, lr)
-    M = m_limit(hn, slon)
-    Jmin, Jmax = j_limit(hn, qp, ice, ip)
-    F = f_limit(h, slon, pr)
+    """One quarter-month of margins, in CONSTRAINT_NAMES order.
 
-    return jnp.stack([jnp.where(active, I - q, 1.0), L - q, q - M, q - Jmin, Jmax - q, F - q, q])
+    h and hn are start/end levels; q and qp are current/previous releases.
+    """
+    ice_max, active = i_limit(h, ice, ip, qm, lr)
+    channel_max = l_limit(hn, qm, lr)
+    downstream_min = m_limit(hn, slon)
+    release_min, release_max = j_limit(hn, qp, ice, ip)
+    flood_max = f_limit(h, slon, pr)
+
+    return jnp.stack(
+        [
+            jnp.where(active, ice_max - q, 1.0),  # I (inactive: positive margin)
+            channel_max - q,  # L
+            q - downstream_min,  # M
+            q - release_min,  # J-
+            release_max - q,  # J+
+            flood_max - q,  # F
+            q,  # Q
+        ]
+    )
 
 
 @jax.jit
 def constraints(u, *physics):
-    h0, q0, ice0, w, slon, ice, qm, lr, pr, _, _ = physics
+    """Flatten all horizon margins in quarter-month order for SLSQP."""
+    # September state is used by native execution, not these inequalities.
+    h0, q0, ice0, nts, slon, ice, qm, lr, pr, _, _ = physics
 
     q = u / FLOW_SCALE
-    hn = rollout(u, h0, w)
+    h_end = rollout(u, h0, nts)
+    h_start = jnp.concatenate([jnp.atleast_1d(h0), h_end[:-1]])
+    q_prev = jnp.concatenate([jnp.atleast_1d(q0), q[:-1]])
+    ice_prev = jnp.concatenate([jnp.atleast_1d(ice0), ice[:-1]])
 
-    h = jnp.concatenate([jnp.atleast_1d(h0), hn[:-1]])
-    qp = jnp.concatenate([jnp.atleast_1d(q0), q[:-1]])
-    ip = jnp.concatenate([jnp.atleast_1d(ice0), ice[:-1]])
-
-    return jax.vmap(constraint_margins)(h, hn, q, qp, slon, ice, ip, qm, lr, pr).ravel()
+    return jax.vmap(constraint_margins)(
+        h_start, h_end, q, q_prev, slon, ice, ice_prev, qm, lr, pr
+    ).ravel()
 
 
 constraint_jacobian = jax.jit(jax.jacfwd(constraints))
@@ -128,6 +145,7 @@ constraint_jacobian = jax.jit(jax.jacfwd(constraints))
 
 @jax.jit
 def kkt_residual(u, lam, grad_J, *physics):
+    """Stationarity and Fischer–Burmeister complementarity for g(u) >= 0."""
     g = constraints(u, *physics)
     Dg = constraint_jacobian(u, *physics)
 
