@@ -2,12 +2,13 @@
 
 Native regulation, routing and PI scoring follow the pinned LOSLR reference:
 https://github.com/ksemmendinger/loslr_regulation_optimization
-The differentiable objective, terminal learner and MPC are separate modules.
+The MPC objective and solver are defined here.
 """
 
 from dataclasses import dataclass, replace
 
 import jax
+import jax.numpy as jnp
 import numpy as np
 from scipy.optimize import minimize, nnls
 
@@ -23,12 +24,9 @@ from reservoir_control.experiments.va_mpc.loslr.constraints import (
     constraints as analytical_constraints,
 )
 from reservoir_control.experiments.va_mpc.loslr.dynamics import rollout
-from reservoir_control.experiments.va_mpc.loslr.objectives import objective_value_and_grad
-from reservoir_control.experiments.va_mpc.loslr.terminal_cost import (
-    PI_WEIGHTS,
-    ValueSnapshot,
-    terminal_cost,
-)
+from reservoir_control.experiments.va_mpc.loslr.objectives import PI_WEIGHTS, stage_indicators
+from reservoir_control.experiments.va_mpc.loslr.routing import st_lawrence_routing
+from reservoir_control.experiments.va_mpc.loslr.terminal_cost import terminal_cost
 from reservoir_control.experiments.va_mpc.loslr.utils import objective_inputs, physics_inputs
 from reservoir_control.systems.loslr.model import (
     DecisionInputs,
@@ -84,7 +82,25 @@ class ShootingPlan:
 class ShootingProblem:
     initial_state: OntarioState
     stages: tuple
-    value_snapshot: ValueSnapshot
+    theta: np.ndarray
+
+
+def objective(u, physics_inputs, routing_data, erie, tables, theta, beta):
+    """Weighted stage costs plus learned terminal value."""
+    h0, _, _, nts, _, _, qm, *_ = physics_inputs
+    h = jnp.concatenate([jnp.atleast_1d(h0), rollout(u, h0, nts)])
+    h_mean = (h[:-1] + h[1:]) / 2.0
+
+    def stage(h, q, period, erie_out, data):
+        routing = st_lawrence_routing(h, q, data)
+        return stage_indicators(h, q, period, erie_out, routing, tables)
+
+    pi = jax.vmap(stage)(h_mean, u / FLOW_SCALE, qm, erie, routing_data)
+    terminal = terminal_cost(h[-1], qm[-1] % 48 + 1, theta, beta, xp=jnp)
+    return jnp.sum(pi @ PI_WEIGHTS) + terminal
+
+
+objective_value_and_grad = jax.jit(jax.value_and_grad(objective))
 
 
 class VAMPC:
@@ -99,7 +115,6 @@ class VAMPC:
         self.last_audit = {}
         self.scale = 1000.0  # Numerical scaling for SLSQP.
 
-    # TODO (nm) remove wrapper
     def prepare(self, initial: OntarioState, decision: DecisionInputs, start: DecisionTime):
         """Build the four decision-time forecasts and freeze the terminal value."""
         forecast = decision.forecast
@@ -129,9 +144,8 @@ class VAMPC:
                 )
             stages.append((estimate, time))
 
-        return ShootingProblem(initial, tuple(stages), self.learner.snapshot(start, decision))
+        return ShootingProblem(initial, tuple(stages), self.learner.fit())
 
-    # TODO (nm) remove need for
     def evaluate_sequence(self, controls, problem):
         """Native forecast rollout and PI scoring; None selects Plan 2014."""
         if controls is not None and len(controls) != len(problem.stages):
@@ -150,7 +164,7 @@ class VAMPC:
 
             # Native regulation and storage transition.
             limits = self.model.release_limits(state, action, time, decision=decision)
-            release = float(limits["ontFlow"]) * 10
+            release = float(limits["ontFlow"]) * FLOW_SCALE
             following = self.model.advance_storage(
                 state, release, forecast.nts_m3_s[0], decision.ice, time
             )
@@ -163,7 +177,7 @@ class VAMPC:
 
             # Native routing and weighted performance indicators.
             level = (state.level_m + following.level_m) / 2
-            flow = release / 10
+            flow = release / FLOW_SCALE
             inputs = {
                 **decision.routing_metadata,
                 "slonFlow": forecast.slon_m3_s,
@@ -200,9 +214,8 @@ class VAMPC:
             terminal_cost(
                 state.level_m,
                 problem.stages[-1][1].period % 48 + 1,
-                problem.initial_state.level_m,
+                problem.theta,
                 self.settings.terminal_weight,
-                problem.value_snapshot.coefficients,
             )
         )
         return ShootingPlan(

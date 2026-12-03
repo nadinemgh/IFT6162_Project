@@ -1,26 +1,95 @@
-"""LOSLR performance-indicator equations adapted to JAX for VA-MPC.
+"""Native PI equations and PCHIP planning approximation.
 
-Original source:
-https://github.com/ksemmendinger/loslr_regulation_optimization
+Source: https://github.com/ksemmendinger/loslr_regulation_optimization
 Path: objectiveFunctions/legacyPIs/
-
-Hydropower and PI aggregation follow the native equations. Coastal and
-boating lookup tables are replaced by our differentiable Galerkin splines;
-native nearest-neighbor evaluation and rounding are not reproduced here.
+Native scoring is unchanged.
 """
 
-import jax.numpy as jnp
+import json
+from functools import lru_cache
+from pathlib import Path
 
-from reservoir_control.experiments.va_mpc.loslr.interpolation import (
-    BOATING,
-    DOWNSTREAM,
-    NIAGARA_BASIN,
-    NYPA_PRICE,
-    OPG_PRICE,
-    SCENIC_FLOW,
-    UPSTREAM,
-    interpolate,
+import jax.numpy as jnp
+import numpy as np
+import pandas as pd
+from scipy.interpolate import PchipInterpolator
+
+PI_WEIGHTS = np.array([1.015735e-03, 1.627207e-02, 2.250492e-08, 5.480629e-06])
+OBJECTIVES = (
+    "upstream_coastal",
+    "downstream_coastal",
+    "negative_energy_value",
+    "recreational_boating",
 )
+
+data = json.loads(Path(__file__).with_name("pi_data.json").read_text())
+UPSTREAM = tuple(map(tuple, data["UPSTREAM"]))
+DOWNSTREAM = tuple(map(tuple, data["DOWNSTREAM"]))
+BOATING = tuple(map(tuple, data["BOATING"]))
+OPG_PRICE = tuple(data["OPG_PRICE"])
+NYPA_PRICE = tuple(data["NYPA_PRICE"])
+NIAGARA_BASIN = tuple(data["NIAGARA_BASIN"])
+SCENIC_FLOW = tuple(data["SCENIC_FLOW"])
+
+
+def fit_pchip(levels, costs):
+    """Fit shape-preserving cubics on normalized water levels."""
+    x = np.asarray(levels, dtype=np.float64)
+    y = np.asarray(costs, dtype=np.float64)
+    order = np.argsort(x, kind="stable")
+    x, y = x[order], y[..., order]
+    origin, width = x[0], x[-1] - x[0]
+    z = (x - origin) / width
+    spline = PchipInterpolator(z, y, axis=-1)
+    coeff = np.moveaxis(spline.c, (0, 1), (-1, -2))
+    return np.asarray(origin), np.asarray(width), z, coeff
+
+
+@lru_cache(maxsize=4)
+def load_pi_tables(native_root):
+    """Load and interpolate native lookup tables once per root."""
+    root = Path(native_root) / "objectiveFunctions/legacyPIs/data"
+    tables = {}
+
+    for key, name in UPSTREAM + DOWNSTREAM:
+        df = pd.read_csv(root / f"coastal{name}StaticImpacts.csv")
+        tables["coastal_" + key] = fit_pchip(df["waterLevel"], df["buildingsImpacted"])
+
+    static = pd.read_csv(root / "coastalOntarioStaticImpacts.csv")
+    dynamic = pd.read_csv(root / "coastalOntarioDynamicImpacts.csv")
+    lookup = {}
+    for key, value in zip(dynamic["matchString"], dynamic["buildingsImpacted"]):
+        lookup.setdefault(str(key), float(value))
+    levels = static["waterLevel"].to_numpy()
+    monthly = np.array(
+        [[lookup[f"{str(h).rstrip('.0')}_{month}"] for h in levels] for month in range(1, 13)]
+    )
+    tables["dynamic_ontLevel"] = fit_pchip(levels, monthly)
+
+    for key, name in BOATING:
+        df = pd.read_csv(root / f"rb{name}Impacts.csv")
+        monthly = np.stack(
+            [
+                df[str(month)].to_numpy(dtype=np.float64)
+                if 4 <= month <= 11
+                else np.zeros(len(df), dtype=np.float64)
+                for month in range(1, 13)
+            ]
+        )
+        tables["boating_" + key] = fit_pchip(df["waterLevel"], monthly)
+    return tables
+
+
+def interpolate(level, table, month=None):
+    """Evaluate the local cubic polynomial using JAX."""
+    origin, width, breaks, coeff = map(jnp.asarray, table)
+    if month is not None:
+        coeff = coeff[month - 1]
+    z = jnp.clip((level - origin) / width, 0.0, 1.0)
+    i = jnp.clip(jnp.searchsorted(breaks, z, side="right") - 1, 0, len(breaks) - 2)
+    a, b, c, d = coeff[i]
+    t = z - breaks[i]
+    return ((a * t + b) * t + c) * t + d
 
 
 def upstream_coastal(levels, month, tables):
