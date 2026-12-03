@@ -71,7 +71,7 @@ class ShootingProblem:
     theta: np.ndarray
 
 
-def objective_components(u, physics_inputs, routing_data, erie, tables, theta, beta):
+def objective_components(u, physics_inputs, routing_data, erie, tables, weights, theta, beta):
     """Weighted stage costs plus learned terminal value."""
     h0, _, _, nts, _, _, qm, *_ = physics_inputs
     h = jnp.concatenate([jnp.atleast_1d(h0), rollout(u, h0, nts)])
@@ -83,7 +83,7 @@ def objective_components(u, physics_inputs, routing_data, erie, tables, theta, b
 
     pi = jax.vmap(stage)(h_mean, u / FLOW_SCALE, qm, erie, routing_data)
     terminal = terminal_cost(h[-1], qm[-1] % 48 + 1, theta, beta, xp=jnp)
-    return jnp.sum(pi @ PI_WEIGHTS), terminal
+    return jnp.sum(pi @ weights), terminal
 
 
 def objective(u, *inputs):
@@ -94,15 +94,8 @@ def objective(u, *inputs):
 objective_value_and_grad = jax.jit(jax.value_and_grad(objective))
 
 
-@jax.jit
-def metrics(u, slon, physics, routing, erie, tables, theta, beta):
-    physics = (*physics[:4], slon, *physics[5:])
-    routing = dict(routing, slonFlow=slon)
-    stage, terminal = objective_components(u, physics, routing, erie, tables, theta, beta)
-    return jnp.concatenate((jnp.stack((stage, terminal)), analytical_constraints(u, *physics)))
-
-
-metrics_jacobian = jax.jit(jax.jacfwd(metrics, argnums=(0, 1)))
+def finite(*values):
+    return all(np.isfinite(v).all() for v in values)
 
 
 class VAMPC:
@@ -117,7 +110,9 @@ class VAMPC:
         self.last_audit = {}
         self.scale = 1000.0  # Numerical scaling for SLSQP.
 
-    def prepare(self, initial: OntarioState, decision: DecisionInputs, start: DecisionTime, horizon=4):
+    def prepare(
+        self, initial: OntarioState, decision: DecisionInputs, start: DecisionTime, horizon=4
+    ):
         """Build the four decision-time forecasts and freeze the terminal value."""
         forecast = decision.forecast
         if len(forecast.nts_m3_s) != 4:
@@ -129,22 +124,18 @@ class VAMPC:
             time = DecisionTime(
                 start.index + k, start.year + year_offset, period + 1, start.duration_seconds
             )
-            estimate = decision
-            if k:
-                remaining = forecast.nts_m3_s[k:]
-                estimate = replace(
-                    decision,
-                    forecast=replace(
-                        forecast,
-                        nts_m3_s=remaining + (remaining[-1],) * k,
-                        slon_m3_s=(
-                            forecast.slon_leads_m3_s[k]
-                            if forecast.slon_leads_m3_s is not None
-                            else forecast.slon_m3_s
-                        ),
-                    ),
-                )
-            stages.append((estimate, time))
+            if k == 0:
+                stages.append((decision, time))
+                continue
+
+            remaining = forecast.nts_m3_s[k:]
+            slon = (
+                forecast.slon_leads_m3_s[k]
+                if forecast.slon_leads_m3_s is not None
+                else forecast.slon_m3_s
+            )
+            estimate = replace(forecast, nts_m3_s=remaining + (remaining[-1],) * k, slon_m3_s=slon)
+            stages.append((replace(decision, forecast=estimate), time))
 
         return ShootingProblem(initial, tuple(stages), self.learner.fit())
 
@@ -231,17 +222,20 @@ class VAMPC:
             pi_cost=pi_cost,
         )
 
-    def _fallback_plan(self, problem):
-        return self.evaluate_sequence(None, problem)
-
     def plan(self, initial, decision, start):
         return self.optimize(self.prepare(initial, decision, start))
 
     @staticmethod
     def solve_controls(objective, margins, jacobian, z0, bounds, maxiter=200):
-        return minimize(objective, z0, jac=True, method="SLSQP", bounds=bounds,
-                        constraints=[dict(type="ineq", fun=margins, jac=jacobian)],
-                        options=dict(ftol=1e-9, maxiter=maxiter))
+        return minimize(
+            objective,
+            z0,
+            jac=True,
+            method="SLSQP",
+            bounds=bounds,
+            constraints=[dict(type="ineq", fun=margins, jac=jacobian)],
+            options=dict(ftol=1e-9, maxiter=maxiter),
+        )
 
     def optimize(self, problem):
         """Solve the shared Ontario problem and evaluate native releases."""
@@ -257,7 +251,7 @@ class VAMPC:
             fac = scale / FLOW_SCALE
             z0 = np.full(horizon, initial.previous_release_m3_s / scale)
 
-            def objective(z):
+            def value_and_grad(z):
                 value, grad = objective_value_and_grad(scale * z, *obj)
                 return float(value), scale * np.asarray(grad)
 
@@ -267,21 +261,19 @@ class VAMPC:
             def jacobian(z):
                 return np.asarray(constraint_jacobian(scale * z, *physics)) * scale / fac
 
-            def finite(*values):
-                return all(np.isfinite(v).all() for v in values)
-
-            value, grad = objective(z0)
+            value, grad = value_and_grad(z0)
             if not finite(value, grad, margins(z0), jacobian(z0)):
                 return self._failed_plan(problem, "Nonfinite initial model", 0)
 
-            result = self.solve_controls(objective, margins, jacobian, z0,
-                                         [(0., None)] * horizon)
+            result = self.solve_controls(
+                value_and_grad, margins, jacobian, z0, [(0.0, None)] * horizon
+            )
 
             if not result.success or not finite(result.x, result.fun):
                 return self._failed_plan(problem, str(result.message), int(result.nit))
 
             g = margins(result.x)
-            _, grad = objective(result.x)
+            _, grad = value_and_grad(result.x)
             if not finite(g, grad, jacobian(result.x)) or g.min() < -1e-7:
                 return self._failed_plan(problem, "Invalid optimized controls", int(result.nit))
 
@@ -327,7 +319,7 @@ class VAMPC:
         )
         if not self.fallback_on_failure:
             raise RuntimeError(message)
-        plan = self._fallback_plan(problem)
+        plan = self.evaluate_sequence(None, problem)
         self._check_finite_plan(plan)
         return plan
 
