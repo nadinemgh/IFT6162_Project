@@ -43,9 +43,7 @@ class Sensitivity:
         return self.release_jacobian is not None
 
 
-def response_sensitivity(
-    p, H, A, b, x, multipliers, *, active_tol=2e-6, dual_tol=2e-6, condition_cap=1e10
-):
+def response_sensitivity(p, H, A, b, x, multipliers, *, active_tol=2e-6, dual_tol=2e-6, condition_cap=1e10):
     """Differentiate the optimal Ottawa response to Ontario release."""
     n = len(x)
     slack = b - A @ x
