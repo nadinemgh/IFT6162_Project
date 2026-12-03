@@ -9,7 +9,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from reservoir_control.experiments.va_mpc.loslr.interpolation import load_pi_tables
+from reservoir_control.experiments.va_mpc.loslr.objectives import load_pi_tables
 from reservoir_control.experiments.va_mpc.loslr.routing import ROUTING_KEYS
 from reservoir_control.experiments.va_mpc.loslr.terminal_cost import PI_WEIGHTS
 from reservoir_control.systems.loslr.adapter import decision_time
